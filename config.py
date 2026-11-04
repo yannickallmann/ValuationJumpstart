@@ -161,8 +161,86 @@ PRICE_HISTORY_PERIOD = "10y"
 PRICE_HISTORY_INTERVAL = "1mo"
 PRICE_DOWNLOAD_CHUNK_SIZE = 100
 
+# Market indices for our own beta calculation (see data_pipeline/beta.py).
+# Beta measures how strongly a share moves together with "the market", so for
+# every region of companies.csv we need one index that stands for its market.
+# Checked with yfinance 1.8.0 (Nov 2026): all three have 120 months of history.
+#   US           ^GSPC  S&P 500
+#   Switzerland  ^SSHI  SPI (Swiss Performance Index, all Swiss shares). If it
+#                       ever has no history, use ^SSMI (SMI, the 20 largest).
+#   Europe       ^STOXX STOXX Europe 600. Fallback: ^STOXX50E (Euro Stoxx 50).
+# Note: these are PRICE indices (dividends are not included).
+MARKET_INDEX_BY_REGION = {
+    "US": "^GSPC",
+    "Switzerland": "^SSHI",
+    "Europe": "^STOXX",
+}
+MARKET_INDEX_NAMES = {
+    "^GSPC": "S&P 500",
+    "^SSHI": "SPI (Swiss Performance Index)",
+    "^STOXX": "STOXX Europe 600",
+}
+
 # ---------------------------------------------------------------------------
-# Step 3: macro data (interest rates from FRED) and FX rates
+# Step 3: long annual history of US companies from SEC EDGAR
+# ---------------------------------------------------------------------------
+
+# Reduced copies of the SEC "companyfacts" files, one JSON per company
+# (same idea as RAW_CACHE_DIR: an interrupted download continues where it stopped).
+SEC_CACHE_DIR = DATA_DIR / "sec_cache"
+
+# The SEC requires every program to say who it is and how to contact them.
+# Requests without a contact are blocked.
+SEC_USER_AGENT = "Automatic Business Valuation HSG student project allmann.yannick@gmail.com"
+
+# List of all US tickers with their SEC ID number (CIK).
+SEC_TICKER_LIST_URL = "https://www.sec.gov/files/company_tickers.json"
+
+# Tickers where the SEC list gives the wrong CIK for our purpose. When a company
+# puts a new holding company on top of itself, the ticker moves to the new
+# CIK, but the long history stays with the old CIK (checked Nov 2026).
+SEC_CIK_OVERRIDES = {
+    "XOM": 34088,      # ExxonMobil Holdings Corp (new 2026) -> Exxon Mobil Corp
+    "NAVI": 1593538,   # Navient Holdings, Inc. (new 2026) -> Navient LLC
+}
+
+# All XBRL numbers of one company; {cik:010d} = CIK with 10 digits (leading zeros).
+SEC_COMPANY_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
+
+# The SEC allows at most 10 requests per second ("fair access"). We wait this
+# long before every request, so we stay well below (about 4-6 per second).
+SEC_DELAY_SECONDS = 0.15
+
+# Seconds to wait for an answer before giving up on a request.
+SEC_TIMEOUT_SECONDS = 30
+
+# Waiting times (seconds) before the retries when the SEC says "too many
+# requests" (429), is overloaded (503) or the connection fails.
+SEC_RETRY_BACKOFF_SECONDS = [5, 20, 60]
+
+# If this many companies in a row fail, the SEC is down or blocks us: we stop
+# the SEC step (the update continues with the previous SEC data).
+SEC_MAX_CONSECUTIVE_FAILURES = 5
+
+# A cached SEC file younger than this is not downloaded again. Annual numbers
+# change only once a year (new 10-K report), so we can wait longer than for Yahoo.
+SEC_CACHE_MAX_AGE_DAYS = 30
+
+# Only numbers from annual reports are used: 10-K (US companies), 20-F / 40-F
+# (foreign companies listed in the US) and their corrections ("/A" = amendment).
+SEC_ANNUAL_FORMS = ["10-K", "10-K/A", "20-F", "20-F/A", "40-F", "40-F/A"]
+
+# A period counts as a fiscal year if it is this many days long
+# (52/53-week fiscal years have 364 or 371 days).
+SEC_MIN_DAYS_PER_YEAR = 350
+SEC_MAX_DAYS_PER_YEAR = 380
+
+# In financials_history.csv a US company gets the SEC rows only if the SEC has
+# at least this many years with revenue (Yahoo has 4-5); otherwise its Yahoo rows.
+SEC_MIN_YEARS_WITH_REVENUE = 4
+
+# ---------------------------------------------------------------------------
+# Step 4: macro data (interest rates from FRED) and FX rates
 # ---------------------------------------------------------------------------
 
 # FRED (Federal Reserve Bank of St. Louis) offers free CSV downloads without key.
@@ -200,7 +278,7 @@ MINOR_CURRENCY_UNITS = {
 }
 
 # ---------------------------------------------------------------------------
-# Step 4: processing
+# Step 5: processing
 # ---------------------------------------------------------------------------
 
 # An EV/EBITDA multiple above this is treated as not meaningful (e.g. EBITDA
@@ -217,8 +295,24 @@ YEARS_FOR_AVERAGE_RATIOS = 3
 TAX_RATE_MIN = 0.0
 TAX_RATE_MAX = 0.5
 
+# Tax rate used to unlever betas if a company has no tax_rate of its own.
+DEFAULT_TAX_RATE = 0.25
+
+# Beta (regression on monthly returns): use the last 60 months (5 years) and
+# require at least 36 months where both the share and the index have a return.
+BETA_MONTHS = 60
+BETA_MIN_MONTHS = 36
+
+# Betas outside this range are not realistic (usually bad data or a very
+# short / illiquid history) and are set to NaN.
+BETA_MIN = -1.0
+BETA_MAX = 4.0
+
+# Blume adjustment: adjusted beta = BLUME_WEIGHT * raw beta + (1 - BLUME_WEIGHT) * 1
+BLUME_WEIGHT = 0.67
+
 # ---------------------------------------------------------------------------
-# Step 5: validation (quality checks before the new data goes live)
+# Step 6: validation (quality checks before the new data goes live)
 # ---------------------------------------------------------------------------
 
 # Share of tickers in the universe that must have been downloaded successfully.
@@ -236,6 +330,10 @@ MIN_SHARE_WITH_SECTOR = 0.90
 MEDIAN_EV_EBITDA_MIN = 5
 MEDIAN_EV_EBITDA_MAX = 40
 
+# More than this share of companies with a market cap <= 0 is an error
+# (a few single wrong values from Yahoo only give a warning).
+MAX_SHARE_BAD_MARKET_CAP = 0.01
+
 # The median check is only an error if we have at least this many usable
 # companies (in a small test run the median can be off by chance).
 MIN_COMPANIES_FOR_MEDIAN_CHECK = 20
@@ -249,3 +347,17 @@ RISK_FREE_RATE_MAX = 20
 # This catches half-finished downloads (and stops a small test run from
 # replacing a full database).
 MIN_COUNT_VS_PREVIOUS = 0.90
+
+# financials_history.csv: share of US companies that should have SEC rows, and
+# the median number of SEC years per such company. Below these values we only
+# WARN (the SEC step must never block an update). With fewer than
+# MIN_US_COMPANIES_FOR_SEC_CHECK US companies (small --limit test run) the
+# numbers are only reported, because they can be off by chance.
+MIN_SHARE_US_WITH_SEC = 0.70
+MIN_MEDIAN_SEC_YEARS = 8
+MIN_US_COMPANIES_FOR_SEC_CHECK = 20
+
+# Share of companies that should have our own beta (beta_regression). Below
+# this we only WARN (a missing index must not block the update). Only checked
+# with at least MIN_COMPANIES_FOR_MEDIAN_CHECK companies.
+MIN_SHARE_WITH_BETA = 0.80

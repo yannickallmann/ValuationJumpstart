@@ -36,8 +36,23 @@ def load_companies():
 
 
 def load_financials():
-    """Historic annual statements: one row per company and fiscal year."""
+    """Historic annual statements from Yahoo: one row per company and fiscal year (4-5 years)."""
     return read_current_file("financials.csv")
+
+
+def load_financials_history():
+    """Long annual history for ML training: one row per company and fiscal year.
+
+    US companies: 10-15+ years from SEC EDGAR (source = "SEC", in USD).
+    Other companies, and US companies the SEC could not cover: the Yahoo rows
+    of financials.csv (source = "Yahoo", in the reporting currency, column
+    currency). Example: growth of Apple's revenue over the years
+
+        history = load_financials_history()
+        apple = history[history["ticker"] == "AAPL"].sort_values("fiscal_year")
+        apple["revenue_growth"] = apple["revenue"].pct_change()
+    """
+    return read_current_file("financials_history.csv")
 
 
 def load_prices():

@@ -1,5 +1,5 @@
 """
-macro.py - STEP 3 of the data pipeline: interest rates and currency rates.
+macro.py - STEP 4 of the data pipeline: interest rates and currency rates.
 
 1. Interest rates from FRED (the free database of the Federal Reserve Bank of
    St. Louis). We download 10-year government bond yields. In a DCF valuation

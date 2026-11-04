@@ -1,0 +1,2247 @@
+ticker,name,region,country,source_index,index_sector
+A2A.MI,A2A,Europe,Italy,STOXX 600,Utilities
+A5G.IR,Allied Irish Banks,Europe,Ireland,STOXX 600,Banks
+AAF.L,Airtel Africa,Europe,United Kingdom,STOXX 600,Telecommunications
+AAK.ST,AAK,Europe,Sweden,STOXX 600,"Food, Beverage and Tobacco"
+AAL.L,Anglo American plc,Europe,United Kingdom,STOXX 600,Basic Resources
+AALB.AS,Aalberts,Europe,Netherlands,STOXX 600,Industrial Goods and Services
+ABDN.L,Aberdeen Group,Europe,United Kingdom,STOXX 600,Financial Services
+ABF.L,Associated British Foods,Europe,United Kingdom,STOXX 600,"Food, Beverage and Tobacco"
+ABI.BR,AB InBev,Europe,Belgium,STOXX 600,"Food, Beverage and Tobacco"
+ABN.AS,ABN AMRO,Europe,Netherlands,STOXX 600,Banks
+ABVX.PA,Abivax,Europe,France,STOXX 600,Healthcare
+AC.PA,Accor,Europe,France,STOXX 600,Travel and Leisure
+ACA.PA,Crédit Agricole,Europe,France,STOXX 600,Banks
+ACKB.BR,Ackermans & van Haaren,Europe,Belgium,STOXX 600,Construction and Materials
+ACP.WA,Asseco,Europe,Poland,STOXX 600,Technology
+ACS.MC,ACS Group,Europe,Spain,STOXX 600,Construction and Materials
+ACX.MC,Acerinox,Europe,Spain,STOXX 600,Basic Resources
+AD.AS,Ahold Delhaize,Europe,Netherlands,STOXX 600,"Personal Care, Drug and Grocery Stores"
+ADDT-B.ST,Addtech,Europe,Sweden,STOXX 600,Industrial Goods and Services
+ADM.L,Admiral Group,Europe,United Kingdom,STOXX 600,Insurance
+ADP.PA,Groupe ADP,Europe,France,STOXX 600,Industrial Goods and Services
+ADS.DE,Adidas,Europe,Germany,STOXX 600,Consumer Products and Services
+ADYEN.AS,Adyen,Europe,Netherlands,STOXX 600,Industrial Goods and Services
+AED.BR,Aedifica,Europe,Belgium,STOXX 600,Real Estate
+AENA.MC,Aena,Europe,Spain,STOXX 600,Industrial Goods and Services
+AG1.DE,AUTO1 Group,Europe,Germany,STOXX 600,Retail
+AGN.AS,Aegon,Europe,Netherlands,STOXX 600,Insurance
+AGS.BR,Ageas,Europe,Belgium,STOXX 600,Insurance
+AI.PA,Air Liquide,Europe,France,STOXX 600,Chemicals
+AIR.PA,Airbus,Europe,France,STOXX 600,Industrial Goods and Services
+AIXA.DE,Aixtron,Europe,Germany,STOXX 600,Technology
+AKE.PA,Arkema,Europe,France,STOXX 600,Chemicals
+AKER.OL,Aker ASA,Europe,Norway,STOXX 600,Financial Services
+AKRBP.OL,Aker BP,Europe,Norway,STOXX 600,Energy
+AKZA.AS,AkzoNobel,Europe,Netherlands,STOXX 600,Chemicals
+ALE.WA,Allegro SA,Europe,Poland,STOXX 600,Consumer Products and Services
+ALFA.ST,Alfa Laval,Europe,Sweden,STOXX 600,Industrial Goods and Services
+ALK-B.CO,ALK-Abelló,Europe,Denmark,STOXX 600,Healthcare
+ALLFG.AS,Allfunds,Europe,Netherlands,STOXX 600,Financial Services
+ALO.PA,Alstom,Europe,France,STOXX 600,Industrial Goods and Services
+ALPHA.AT,Alpha Bank,Europe,Greece,STOXX 600,Banks
+ALSYDB.CO,Sydbank,Europe,Denmark,STOXX 600,Banks
+ALV.DE,Allianz,Europe,Germany,STOXX 600,Insurance
+AM.PA,Dassault Aviation,Europe,France,STOXX 600,Industrial Goods and Services
+AMS.MC,Amadeus IT Group,Europe,Spain,STOXX 600,Technology
+AMUN.PA,Amundi,Europe,France,STOXX 600,Financial Services
+ANA.MC,Acciona,Europe,Spain,STOXX 600,Construction and Materials
+ANDR.VI,Andritz AG,Europe,Austria,STOXX 600,Industrial Goods and Services
+ANTO.L,Antofagasta plc,Europe,United Kingdom,STOXX 600,Basic Resources
+ARCAD.AS,Arcadis,Europe,Netherlands,STOXX 600,Construction and Materials
+ARGX.BR,Argenx,Europe,Belgium,STOXX 600,Healthcare
+ASM.AS,ASM International,Europe,Netherlands,STOXX 600,Technology
+ASML.AS,ASML,Europe,Netherlands,STOXX 600,Technology
+ASRNL.AS,ASR Nederland,Europe,Netherlands,STOXX 600,Insurance
+ASSA-B.ST,Assa Abloy,Europe,Sweden,STOXX 600,Construction and Materials
+ATCO-A.ST,Atlas Copco,Europe,Sweden,STOXX 600,Industrial Goods and Services
+ATS.VI,AT&S,Europe,Austria,STOXX 600,Technology
+AUTO.L,Autotrader Group,Europe,United Kingdom,STOXX 600,Technology
+AV.L,Aviva,Europe,United Kingdom,STOXX 600,Insurance
+AXFO.ST,Axfood,Europe,Sweden,STOXX 600,"Personal Care, Drug and Grocery Stores"
+AYV.PA,Ayvens,Europe,France,STOXX 600,Consumer Products and Services
+AZA.ST,Avanza,Europe,Sweden,STOXX 600,Banks
+AZM.MI,Azimut Holding,Europe,Italy,STOXX 600,Financial Services
+AZN.L,AstraZeneca,Europe,United Kingdom,STOXX 600,Healthcare
+BA.L,BAE Systems,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+BAB.L,Babcock International,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+BALD-B.ST,Balder,Europe,Sweden,STOXX 600,Real Estate
+BAMI.MI,Banco BPM,Europe,Italy,STOXX 600,Banks
+BAMNB.AS,Royal BAM Group,Europe,Netherlands,STOXX 600,Construction and Materials
+BARC.L,Barclays,Europe,United Kingdom,STOXX 600,Banks
+BAS.DE,BASF,Europe,Germany,STOXX 600,Chemicals
+BATS.L,British American Tobacco,Europe,United Kingdom,STOXX 600,"Food, Beverage and Tobacco"
+BAYN.DE,Bayer,Europe,Germany,STOXX 600,Healthcare
+BBOX.L,Tritax Big Box REIT,Europe,United Kingdom,STOXX 600,Real Estate
+BBVA.MC,Banco Bilbao Vizcaya Argentaria,Europe,Spain,STOXX 600,Banks
+BBY.L,Balfour Beatty,Europe,United Kingdom,STOXX 600,Construction and Materials
+BC.MI,Brunello Cucinelli,Europe,Italy,STOXX 600,Consumer Products and Services
+BC8.DE,Bechtle,Europe,Germany,STOXX 600,Technology
+BCP.LS,Banco Comercial Português,Europe,Portugal,STOXX 600,Banks
+BEI.DE,Beiersdorf,Europe,Germany,STOXX 600,"Personal Care, Drug and Grocery Stores"
+BEIJ-B.ST,Beijer Ref,Europe,Sweden,STOXX 600,Construction and Materials
+BELA.AT,Jumbo S.A.,Europe,Greece,STOXX 600,Retail
+BESI.AS,Besi,Europe,Netherlands,STOXX 600,Technology
+BFT.WA,Benefit Systems,Europe,Poland,STOXX 600,Industrial Goods and Services
+BG.VI,BAWAG PSK,Europe,Austria,STOXX 600,Banks
+BGEO.L,Lion Finance Group,Europe,United Kingdom,STOXX 600,Banks
+BGN.MI,Banca Generali,Europe,Italy,STOXX 600,Banks
+BIM.PA,BioMérieux,Europe,France,STOXX 600,Healthcare
+BIRG.IR,Bank of Ireland,Europe,Ireland,STOXX 600,Banks
+BKG.L,Berkeley Group Holdings,Europe,United Kingdom,STOXX 600,Consumer Products and Services
+BKT.MC,Bankinter,Europe,Spain,STOXX 600,Banks
+BLND.L,British Land,Europe,United Kingdom,STOXX 600,Real Estate
+BME.L,B&M,Europe,United Kingdom,STOXX 600,Retail
+BMED.MI,Banca Mediolanum,Europe,Italy,STOXX 600,Financial Services
+BMPS.MI,Banca Monte dei Paschi di Siena,Europe,Italy,STOXX 600,Banks
+BMW.DE,BMW,Europe,Germany,STOXX 600,Automobiles and Parts
+BN.PA,Danone,Europe,France,STOXX 600,"Food, Beverage and Tobacco"
+BNP.PA,BNP Paribas,Europe,France,STOXX 600,Banks
+BNR.DE,Brenntag,Europe,Germany,STOXX 600,Chemicals
+BNZL.L,Bunzl,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+BOL.PA,Bolloré,Europe,France,STOXX 600,Media
+BOL.ST,Boliden AB,Europe,Sweden,STOXX 600,Basic Resources
+BP.L,BP,Europe,United Kingdom,STOXX 600,Energy
+BPE.MI,BPER Banca,Europe,Italy,STOXX 600,Banks
+BPT.L,Bridgepoint Group,Europe,United Kingdom,STOXX 600,Financial Services
+BRBY.L,Burberry,Europe,United Kingdom,STOXX 600,Consumer Products and Services
+BT-A.L,BT Group,Europe,United Kingdom,STOXX 600,Telecommunications
+BTRW.L,Barratt Redrow,Europe,United Kingdom,STOXX 600,Consumer Products and Services
+BVI.PA,Bureau Veritas,Europe,France,STOXX 600,Industrial Goods and Services
+BWY.L,Bellway,Europe,United Kingdom,STOXX 600,Consumer Products and Services
+BZU.MI,Buzzi Unicem,Europe,Italy,STOXX 600,Construction and Materials
+CA.PA,Groupe Carrefour,Europe,France,STOXX 600,"Personal Care, Drug and Grocery Stores"
+CABK.MC,CaixaBank,Europe,Spain,STOXX 600,Banks
+CAP.PA,Capgemini,Europe,France,STOXX 600,Technology
+CARL-B.CO,Carlsberg Group,Europe,Denmark,STOXX 600,"Food, Beverage and Tobacco"
+CAST.ST,Castellum,Europe,Sweden,STOXX 600,Real Estate
+CBK.DE,Commerzbank,Europe,Germany,STOXX 600,Banks
+CCC.L,Computacenter,Europe,United Kingdom,STOXX 600,Technology
+CCH.L,Coca-Cola HBC,Europe,United Kingdom,STOXX 600,"Food, Beverage and Tobacco"
+CDR.WA,CD Projekt Red,Europe,Poland,STOXX 600,Consumer Products and Services
+CLNX.MC,Cellnex,Europe,Spain,STOXX 600,Telecommunications
+CNA.L,Centrica,Europe,United Kingdom,STOXX 600,Utilities
+COLO-B.CO,Coloplast,Europe,Denmark,STOXX 600,Healthcare
+CON.DE,Continental AG,Europe,Germany,STOXX 600,Automobiles and Parts
+COV.PA,Covivio,Europe,France,STOXX 600,Real Estate
+CPG.L,Compass Group,Europe,United Kingdom,STOXX 600,Consumer Products and Services
+CPR.MI,Campari Group,Europe,Italy,STOXX 600,"Food, Beverage and Tobacco"
+CRDA.L,Croda International,Europe,United Kingdom,STOXX 600,Chemicals
+CS.PA,Axa,Europe,France,STOXX 600,Insurance
+CSG.AS,CSG,Europe,Netherlands,STOXX 600,Industrial Goods and Services
+CTEC.L,Convatec,Europe,United Kingdom,STOXX 600,Healthcare
+CVC.AS,CVC Capital Partners,Europe,Netherlands,STOXX 600,Financial Services
+CWK.L,Cranswick plc,Europe,United Kingdom,STOXX 600,"Food, Beverage and Tobacco"
+DANSKE.CO,Danske Bank,Europe,Denmark,STOXX 600,Banks
+DB1.DE,Deutsche Börse,Europe,Germany,STOXX 600,Financial Services
+DBK.DE,Deutsche Bank,Europe,Germany,STOXX 600,Banks
+DCC.L,DCC Energy,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+DEMANT.CO,Demant,Europe,Denmark,STOXX 600,Healthcare
+DG.PA,Vinci SA,Europe,France,STOXX 600,Construction and Materials
+DGE.L,Diageo,Europe,United Kingdom,STOXX 600,"Food, Beverage and Tobacco"
+DHER.DE,Delivery Hero,Europe,Germany,STOXX 600,Consumer Products and Services
+DHL.DE,DHL Group,Europe,Germany,STOXX 600,Industrial Goods and Services
+DIE.BR,D'Ieteren Group,Europe,Belgium,STOXX 600,Automobiles and Parts
+DIM.PA,Sartorius Stedim Biotech SA,Europe,France,STOXX 600,Healthcare
+DLG.MI,De' Longhi,Europe,Italy,STOXX 600,Consumer Products and Services
+DLN.L,Derwent London,Europe,United Kingdom,STOXX 600,Real Estate
+DNB.OL,DNB Bank,Europe,Norway,STOXX 600,Banks
+DNP.WA,Dino Polska,Europe,Poland,STOXX 600,"Personal Care, Drug and Grocery Stores"
+DPLM.L,Diploma plc,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+DRX.L,Drax Group,Europe,United Kingdom,STOXX 600,Utilities
+DSFIR.AS,DSM-Firmenich,Europe,Netherlands,STOXX 600,"Food, Beverage and Tobacco"
+DSV.CO,DSV,Europe,Denmark,STOXX 600,Industrial Goods and Services
+DSY.PA,Dassault Systèmes,Europe,France,STOXX 600,Technology
+DTE.DE,Deutsche Telekom,Europe,Germany,STOXX 600,Telecommunications
+DTG.DE,Daimler Truck,Europe,Germany,STOXX 600,Industrial Goods and Services
+EBP.WA,Erste Bank Polska,Europe,Poland,STOXX 600,Banks
+EBS.VI,Erste Group,Europe,Austria,STOXX 600,Banks
+EDEN.PA,Edenred,Europe,France,STOXX 600,Industrial Goods and Services
+EDP.LS,EDP Group,Europe,Portugal,STOXX 600,Utilities
+EDPR.LS,EDP Renováveis,Europe,Portugal,STOXX 600,Utilities
+EDV.L,Endeavour Mining,Europe,United Kingdom,STOXX 600,Basic Resources
+EL.PA,EssilorLuxottica,Europe,France,STOXX 600,Healthcare
+ELE.MC,Endesa,Europe,Spain,STOXX 600,Utilities
+ELI.BR,Elia Transmission Belgium,Europe,Belgium,STOXX 600,Utilities
+ELIS.PA,Elis,Europe,France,STOXX 600,Industrial Goods and Services
+ELISA.HE,Elisa,Europe,Finland,STOXX 600,Telecommunications
+EMG.L,Man Group,Europe,United Kingdom,STOXX 600,Financial Services
+EN.PA,Bouygues,Europe,France,STOXX 600,Construction and Materials
+ENEL.MI,Enel,Europe,Italy,STOXX 600,Utilities
+ENG.MC,Enagás,Europe,Spain,STOXX 600,Energy
+ENGI.PA,Engie,Europe,France,STOXX 600,Utilities
+ENI.MI,Eni,Europe,Italy,STOXX 600,Energy
+ENR.DE,Siemens Energy,Europe,Germany,STOXX 600,Energy
+ENT.L,Entain,Europe,United Kingdom,STOXX 600,Travel and Leisure
+ENX.PA,Euronext,Europe,France,STOXX 600,Financial Services
+EOAN.DE,E.ON,Europe,Germany,STOXX 600,Utilities
+EPI-A.ST,Epiroc,Europe,Sweden,STOXX 600,Industrial Goods and Services
+EQNR.OL,Equinor,Europe,Norway,STOXX 600,Energy
+EQT.ST,EQT AB,Europe,Sweden,STOXX 600,Financial Services
+ERF.PA,Eurofins Scientific,Europe,France,STOXX 600,Healthcare
+ERIC-B.ST,Ericsson,Europe,Sweden,STOXX 600,Telecommunications
+ESSITY-B.ST,Essity,Europe,Sweden,STOXX 600,"Personal Care, Drug and Grocery Stores"
+ETE.AT,National Bank of Greece,Europe,Greece,STOXX 600,Banks
+EUROB.AT,Eurobank Ergasias,Europe,Greece,STOXX 600,Banks
+EVD.DE,CTS Eventim,Europe,Germany,STOXX 600,Media
+EVK.DE,Evonik Industries,Europe,Germany,STOXX 600,Chemicals
+EVO.ST,Evolution AB,Europe,Sweden,STOXX 600,Travel and Leisure
+EXO.AS,Exor,Europe,Netherlands,STOXX 600,Financial Services
+EXPN.L,Experian,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+EZJ.L,EasyJet,Europe,United Kingdom,STOXX 600,Travel and Leisure
+FBK.MI,FinecoBank,Europe,Italy,STOXX 600,Banks
+FDJU.PA,FDJ United,Europe,France,STOXX 600,Travel and Leisure
+FER.MC,Ferrovial,Europe,Spain,STOXX 600,Construction and Materials
+FGR.PA,Eiffage,Europe,France,STOXX 600,Construction and Materials
+FLS.CO,FLSmidth,Europe,Denmark,STOXX 600,Construction and Materials
+FME.DE,Fresenius Medical Care,Europe,Germany,STOXX 600,Healthcare
+FNTN.DE,Freenet AG,Europe,Germany,STOXX 600,Telecommunications
+FORTUM.HE,Fortum,Europe,Finland,STOXX 600,Utilities
+FPE3.DE,Fuchs SE (preferred shares),Europe,Germany,STOXX 600,Chemicals
+FR.PA,Valeo,Europe,France,STOXX 600,Automobiles and Parts
+FRE.DE,Fresenius,Europe,Germany,STOXX 600,Healthcare
+FRES.L,Fresnillo plc,Europe,United Kingdom,STOXX 600,Basic Resources
+FRO.OL,Frontline Ltd.,Europe,Norway,STOXX 600,Industrial Goods and Services
+FTK.DE,Flatexdegiro,Europe,Germany,STOXX 600,Financial Services
+G.MI,Assicurazioni Generali,Europe,Italy,STOXX 600,Insurance
+G1A.DE,GEA Group,Europe,Germany,STOXX 600,Industrial Goods and Services
+G24.DE,Scout24,Europe,Germany,STOXX 600,Technology
+GALP.LS,Galp Energia,Europe,Portugal,STOXX 600,Energy
+GAW.L,Games Workshop,Europe,United Kingdom,STOXX 600,Consumer Products and Services
+GBF.DE,Bilfinger,Europe,Germany,STOXX 600,Construction and Materials
+GBLB.BR,Groupe Bruxelles Lambert,Europe,Belgium,STOXX 600,Financial Services
+GEKTERNA.AT,GEK Terna,Europe,Greece,STOXX 600,Construction and Materials
+GET.PA,Getlink,Europe,France,STOXX 600,Industrial Goods and Services
+GETI-B.ST,Getinge Group,Europe,Sweden,STOXX 600,Healthcare
+GFC.PA,Gecina,Europe,France,STOXX 600,Real Estate
+GJF.OL,Gjensidige,Europe,Norway,STOXX 600,Insurance
+GL9.IR,Glanbia,Europe,Ireland,STOXX 600,"Food, Beverage and Tobacco"
+GLE.PA,Société Générale,Europe,France,STOXX 600,Banks
+GLEN.L,Glencore,Europe,United Kingdom,STOXX 600,Basic Resources
+GMAB.CO,Genmab,Europe,Denmark,STOXX 600,Healthcare
+GRF.MC,Grifols,Europe,Spain,STOXX 600,Healthcare
+GSK.L,GSK plc,Europe,United Kingdom,STOXX 600,Healthcare
+GTT.PA,Gaztransport & Technigaz,Europe,France,STOXX 600,Energy
+HAG.DE,Hensoldt,Europe,Germany,STOXX 600,Industrial Goods and Services
+HEI.DE,Heidelberg Materials,Europe,Germany,STOXX 600,Construction and Materials
+HEIA.AS,Heineken N.V.,Europe,Netherlands,STOXX 600,"Food, Beverage and Tobacco"
+HEIO.AS,Heineken Holding,Europe,Netherlands,STOXX 600,"Food, Beverage and Tobacco"
+HEN3.DE,Henkel (preferred shares),Europe,Germany,STOXX 600,Chemicals
+HER.MI,Hera,Europe,Italy,STOXX 600,Utilities
+HEXA-B.ST,Hexagon AB,Europe,Sweden,STOXX 600,Technology
+HIAB.HE,Hydrauliska Industri AB,Europe,Finland,STOXX 600,Industrial Goods and Services
+HIK.L,Hikma Pharmaceuticals,Europe,United Kingdom,STOXX 600,Healthcare
+HILS.L,Hill & Smith,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+HLMA.L,Halma plc,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+HLN.L,Haleon,Europe,United Kingdom,STOXX 600,Healthcare
+HM-B.ST,H&M,Europe,Sweden,STOXX 600,Retail
+HNR1.DE,Hannover Re,Europe,Germany,STOXX 600,Insurance
+HO.PA,Thales Group,Europe,France,STOXX 600,Industrial Goods and Services
+HOC.L,Hochschild Mining,Europe,United Kingdom,STOXX 600,Basic Resources
+HOLM-B.ST,Holmen,Europe,Sweden,STOXX 600,Basic Resources
+HOT.DE,Hochtief,Europe,Germany,STOXX 600,Construction and Materials
+HSBA.L,HSBC,Europe,United Kingdom,STOXX 600,Banks
+HSX.L,Hiscox,Europe,United Kingdom,STOXX 600,Insurance
+HTO.AT,OTE Group,Europe,Greece,STOXX 600,Telecommunications
+HUH1V.HE,Huhtamäki,Europe,Finland,STOXX 600,Industrial Goods and Services
+HWDN.L,Howdens Joinery,Europe,United Kingdom,STOXX 600,Retail
+IAG.L,International Airlines Group,Europe,United Kingdom,STOXX 600,Travel and Leisure
+IBE.MC,Iberdrola,Europe,Spain,STOXX 600,Utilities
+ICG.L,ICG plc,Europe,United Kingdom,STOXX 600,Financial Services
+IDR.MC,Indra Sistemas,Europe,Spain,STOXX 600,Technology
+IFX.DE,Infineon Technologies,Europe,Germany,STOXX 600,Technology
+IG.MI,Italgas,Europe,Italy,STOXX 600,Utilities
+IGG.L,IG Group,Europe,United Kingdom,STOXX 600,Financial Services
+IHG.L,IHG Hotels & Resorts,Europe,United Kingdom,STOXX 600,Travel and Leisure
+III.L,3i,Europe,United Kingdom,STOXX 600,Financial Services
+IMB.L,Imperial Brands,Europe,United Kingdom,STOXX 600,"Food, Beverage and Tobacco"
+IMCD.AS,IMCD NV,Europe,Netherlands,STOXX 600,Chemicals
+IMI.L,IMI plc,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+INCH.L,Inchcape plc,Europe,United Kingdom,STOXX 600,Retail
+INDT.ST,Indutrade,Europe,Sweden,STOXX 600,Industrial Goods and Services
+INDU-C.ST,Industrivärden,Europe,Sweden,STOXX 600,Financial Services
+INF.L,Informa,Europe,United Kingdom,STOXX 600,Media
+ING.WA,ING Bank Śląski,Europe,Poland,STOXX 600,Banks
+INGA.AS,ING Group,Europe,Netherlands,STOXX 600,Banks
+INVE-B.ST,Investor AB,Europe,Sweden,STOXX 600,Financial Services
+INVP.L,Investec,Europe,United Kingdom,STOXX 600,Banks
+IP.MI,Interpump Group,Europe,Italy,STOXX 600,Industrial Goods and Services
+IPN.PA,Ipsen,Europe,France,STOXX 600,Healthcare
+ISP.MI,Intesa Sanpaolo,Europe,Italy,STOXX 600,Banks
+ISS.CO,ISS A/S,Europe,Denmark,STOXX 600,Industrial Goods and Services
+ITRK.L,Intertek,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+ITV.L,ITV plc,Europe,United Kingdom,STOXX 600,Media
+ITX.MC,Inditex,Europe,Spain,STOXX 600,Retail
+IVG.MI,Iveco Group,Europe,Italy,STOXX 600,Industrial Goods and Services
+JMAT.L,Johnson Matthey,Europe,United Kingdom,STOXX 600,Chemicals
+JMT.LS,Jerónimo Martins,Europe,Portugal,STOXX 600,"Personal Care, Drug and Grocery Stores"
+JYSK.CO,Jyske Bank,Europe,Denmark,STOXX 600,Banks
+KBC.BR,KBC Group,Europe,Belgium,STOXX 600,Banks
+KBCA.BR,KBC Ancora NV,Europe,Belgium,STOXX 600,Banks
+KBX.DE,Knorr-Bremse,Europe,Germany,STOXX 600,Industrial Goods and Services
+KCR.HE,Konecranes,Europe,Finland,STOXX 600,Industrial Goods and Services
+KER.PA,Kering,Europe,France,STOXX 600,Consumer Products and Services
+KESKOB.HE,Kesko,Europe,Finland,STOXX 600,"Personal Care, Drug and Grocery Stores"
+KGF.L,Kingfisher plc,Europe,United Kingdom,STOXX 600,Retail
+KGH.WA,KGHM Polska Miedź,Europe,Poland,STOXX 600,Basic Resources
+KGX.DE,KION Group,Europe,Germany,STOXX 600,Industrial Goods and Services
+KNEBV.HE,Kone,Europe,Finland,STOXX 600,Industrial Goods and Services
+KOG.OL,Kongsberg Gruppen,Europe,Norway,STOXX 600,Industrial Goods and Services
+KPN.AS,KPN,Europe,Netherlands,STOXX 600,Telecommunications
+KRX.IR,Kingspan Group,Europe,Ireland,STOXX 600,Construction and Materials
+KRZ.IR,Kerry Group,Europe,Ireland,STOXX 600,"Food, Beverage and Tobacco"
+KTY.WA,Grupa Kęty,Europe,Poland,STOXX 600,Basic Resources
+LAGR-B.ST,Lagercrantz Group,Europe,Sweden,STOXX 600,Technology
+LAND.L,Landsec,Europe,United Kingdom,STOXX 600,Real Estate
+LATO-B.ST,Investment AB Latour,Europe,Sweden,STOXX 600,Industrial Goods and Services
+LDO.MI,Leonardo S.p.A.,Europe,Italy,STOXX 600,Industrial Goods and Services
+LEG.DE,LEG Immobilien,Europe,Germany,STOXX 600,Real Estate
+LGEN.L,Legal & General,Europe,United Kingdom,STOXX 600,Insurance
+LHA.DE,Lufthansa Group,Europe,Germany,STOXX 600,Travel and Leisure
+LI.PA,Klépierre,Europe,France,STOXX 600,Real Estate
+LIFCO-B.ST,Lifco,Europe,Sweden,STOXX 600,Industrial Goods and Services
+LLOY.L,Lloyds Banking Group,Europe,United Kingdom,STOXX 600,Banks
+LMP.L,LondonMetric Property,Europe,United Kingdom,STOXX 600,Real Estate
+LOOMIS.ST,Loomis,Europe,Sweden,STOXX 600,Industrial Goods and Services
+LOTB.BR,Lotus Bakeries,Europe,Belgium,STOXX 600,"Food, Beverage and Tobacco"
+LPP.WA,LPP,Europe,Poland,STOXX 600,Consumer Products and Services
+LR.PA,Legrand,Europe,France,STOXX 600,Industrial Goods and Services
+LSEG.L,London Stock Exchange,Europe,United Kingdom,STOXX 600,Financial Services
+LTMC.MI,Lottomatica,Europe,Italy,STOXX 600,Travel and Leisure
+LUND-B.ST,L E Lundbergföretagen,Europe,Sweden,STOXX 600,Financial Services
+MAERSK-B.CO,Maersk,Europe,Denmark,STOXX 600,Industrial Goods and Services
+MANTA.HE,Mandatum,Europe,Finland,STOXX 600,Financial Services
+MAP.MC,Mapfre,Europe,Spain,STOXX 600,Insurance
+MBG.DE,Mercedes-Benz Group,Europe,Germany,STOXX 600,Automobiles and Parts
+MBK.WA,MBank,Europe,Poland,STOXX 600,Banks
+MC.PA,LVMH,Europe,France,STOXX 600,Consumer Products and Services
+METSO.HE,Metso,Europe,Finland,STOXX 600,Industrial Goods and Services
+MICC.AS,The Magnum Ice Cream Company,Europe,Netherlands,STOXX 600,"Food, Beverage and Tobacco"
+MIL.WA,Bank Millennium,Europe,Poland,STOXX 600,Banks
+MKS.L,Marks & Spencer,Europe,United Kingdom,STOXX 600,"Personal Care, Drug and Grocery Stores"
+ML.PA,Michelin,Europe,France,STOXX 600,Automobiles and Parts
+MNDI.L,Mondi,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+MNG.L,M&G,Europe,United Kingdom,STOXX 600,Financial Services
+MOH.AT,Motor Oil Hellas,Europe,Greece,STOXX 600,Energy
+MONC.MI,Moncler,Europe,Italy,STOXX 600,Consumer Products and Services
+MOWI.OL,Mowi,Europe,Norway,STOXX 600,"Food, Beverage and Tobacco"
+MRK.DE,Merck Group,Europe,Germany,STOXX 600,Healthcare
+MRL.MC,Merlin Properties,Europe,Spain,STOXX 600,Real Estate
+MRO.L,Melrose Industries,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+MT.AS,ArcelorMittal,Europe,France,STOXX 600,Basic Resources
+MTLN.AT,Metlen Energy & Metals,Europe,Greece,STOXX 600,Utilities
+MTO.L,Mitie,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+MTX.DE,MTU Aero Engines,Europe,Germany,STOXX 600,Industrial Goods and Services
+MUV2.DE,Munich Re,Europe,Germany,STOXX 600,Insurance
+MYCR.ST,Mycronic,Europe,Sweden,STOXX 600,Technology
+NDA-FI.HE,Nordea,Europe,Finland,STOXX 600,Banks
+NDA.DE,Aurubis,Europe,Germany,STOXX 600,Basic Resources
+NDX1.DE,Nordex,Europe,Germany,STOXX 600,Energy
+NEM.DE,Nemetschek,Europe,Germany,STOXX 600,Technology
+NESTE.HE,Neste,Europe,Finland,STOXX 600,Energy
+NEX.PA,Nexans,Europe,France,STOXX 600,Industrial Goods and Services
+NEXI.MI,Nexi,Europe,Italy,STOXX 600,Industrial Goods and Services
+NG.L,National Grid plc,Europe,United Kingdom,STOXX 600,Utilities
+NHY.OL,Norsk Hydro,Europe,Norway,STOXX 600,Basic Resources
+NIBE-B.ST,Nibe Industrier,Europe,Sweden,STOXX 600,Construction and Materials
+NKT.CO,NKT A/S,Europe,Denmark,STOXX 600,Industrial Goods and Services
+NN.AS,NN Group,Europe,Netherlands,STOXX 600,Insurance
+NOD.OL,Nordic Semiconductor,Europe,Norway,STOXX 600,Technology
+NOKIA.HE,Nokia,Europe,Finland,STOXX 600,Telecommunications
+NOVO-B.CO,Novo Nordisk,Europe,Denmark,STOXX 600,Healthcare
+NSIS-B.CO,Novonesis,Europe,Denmark,STOXX 600,Healthcare
+NTGY.MC,Naturgy,Europe,Spain,STOXX 600,Utilities
+NWG.L,NatWest Group,Europe,United Kingdom,STOXX 600,Banks
+NXT.L,Next plc,Europe,United Kingdom,STOXX 600,Retail
+OCTV-SDB.ST,Octave Intelligence Sdr PLC,Europe,Sweden,STOXX 600,Technology
+OMV.VI,OMV,Europe,Austria,STOXX 600,Energy
+OR.PA,L'Oréal,Europe,France,STOXX 600,Consumer Products and Services
+ORA.PA,Orange Group,Europe,France,STOXX 600,Telecommunications
+ORK.OL,Orkla ASA,Europe,Norway,STOXX 600,"Food, Beverage and Tobacco"
+ORNBV.HE,Orion Corporation,Europe,Finland,STOXX 600,Healthcare
+ORSTED.CO,Ørsted,Europe,Denmark,STOXX 600,Utilities
+P911.DE,Porsche (preferred shares),Europe,Germany,STOXX 600,Automobiles and Parts
+PAF.L,Pan African Resources,Europe,United Kingdom,STOXX 600,Basic Resources
+PAH3.DE,Porsche SE (preferred shares),Europe,Germany,STOXX 600,Automobiles and Parts
+PEO.WA,Bank Polska Kasa Opieki,Europe,Poland,STOXX 600,Banks
+PHIA.AS,Philips,Europe,Netherlands,STOXX 600,Healthcare
+PHP.L,Primary Health Properties,Europe,United Kingdom,STOXX 600,Real Estate
+PIRC.MI,Pirelli,Europe,Italy,STOXX 600,Automobiles and Parts
+PKN.WA,Orlen,Europe,Poland,STOXX 600,Energy
+PKO.WA,PKO Bank Polski,Europe,Poland,STOXX 600,Banks
+PLUS.L,Plus500,Europe,United Kingdom,STOXX 600,Financial Services
+PNDORA.CO,Pandora,Europe,Denmark,STOXX 600,Consumer Products and Services
+PNN.L,Pennon Group,Europe,United Kingdom,STOXX 600,Utilities
+PPC.AT,Public Power Corporation,Europe,Greece,STOXX 600,Utilities
+PRU.L,Prudential plc,Europe,United Kingdom,STOXX 600,Insurance
+PRX.AS,Prosus,Europe,Netherlands,STOXX 600,Technology
+PRY.MI,Prysmian Group,Europe,Italy,STOXX 600,Industrial Goods and Services
+PSN.L,Persimmon plc,Europe,United Kingdom,STOXX 600,Consumer Products and Services
+PSON.L,Pearson plc,Europe,United Kingdom,STOXX 600,Media
+PST.MI,Poste Italiane,Europe,Italy,STOXX 600,Financial Services
+PUB.PA,Publicis,Europe,France,STOXX 600,Media
+PUIG.MC,Puig,Europe,Spain,STOXX 600,Consumer Products and Services
+PUM.DE,Puma,Europe,Germany,STOXX 600,Consumer Products and Services
+PZU.WA,Powszechny Zakład Ubezpieczeń,Europe,Poland,STOXX 600,Insurance
+QIA.DE,Qiagen,Europe,Germany,STOXX 600,Healthcare
+QLT.L,Quilter plc,Europe,United Kingdom,STOXX 600,Financial Services
+QQ.L,Qinetiq,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+R3NK.DE,Renk,Europe,Germany,STOXX 600,Industrial Goods and Services
+RAA.DE,Rational AG,Europe,Germany,STOXX 600,Consumer Products and Services
+RACE.MI,Ferrari,Europe,Italy,STOXX 600,Automobiles and Parts
+RAND.AS,Randstad,Europe,Netherlands,STOXX 600,Industrial Goods and Services
+RBI.VI,Raiffeisen Bank International,Europe,Austria,STOXX 600,Banks
+RBREW.CO,Royal Unibrew,Europe,Denmark,STOXX 600,"Food, Beverage and Tobacco"
+REC.MI,Recordati,Europe,Italy,STOXX 600,Healthcare
+RED.MC,Red Eléctrica de España,Europe,Spain,STOXX 600,Utilities
+REL.L,RELX,Europe,United Kingdom,STOXX 600,Technology
+REP.MC,Repsol,Europe,Spain,STOXX 600,Energy
+REY.MI,Reply,Europe,Italy,STOXX 600,Technology
+RHM.DE,Rheinmetall,Europe,Germany,STOXX 600,Industrial Goods and Services
+RI.PA,Pernod Ricard,Europe,France,STOXX 600,"Food, Beverage and Tobacco"
+RILBA.CO,Ringkjobing Landbobank,Europe,Denmark,STOXX 600,Banks
+RIO.L,Rio Tinto,Europe,United Kingdom,STOXX 600,Basic Resources
+RKT.L,Reckitt,Europe,United Kingdom,STOXX 600,"Personal Care, Drug and Grocery Stores"
+RMS.PA,Hermès,Europe,France,STOXX 600,Consumer Products and Services
+RMV.L,Rightmove,Europe,United Kingdom,STOXX 600,Real Estate
+RNO.PA,Renault,Europe,France,STOXX 600,Automobiles and Parts
+ROCK-B.CO,Rockwool International,Europe,Denmark,STOXX 600,Construction and Materials
+ROR.L,Rotork,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+ROSE.L,Rosebank Industries,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+RR.L,Rolls-Royce Holdings,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+RS1.L,RS Group plc,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+RTO.L,Rentokil Initial,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+RUI.PA,Rubis,Europe,France,STOXX 600,Retail
+RWE.DE,RWE,Europe,Germany,STOXX 600,Utilities
+RXL.PA,Rexel,Europe,France,STOXX 600,Industrial Goods and Services
+RYA.IR,Ryanair,Europe,Ireland,STOXX 600,Travel and Leisure
+SAAB-B.ST,Saab AB,Europe,Sweden,STOXX 600,Industrial Goods and Services
+SAB.MC,Banco Sabadell,Europe,Spain,STOXX 600,Banks
+SAF.PA,Safran,Europe,France,STOXX 600,Industrial Goods and Services
+SAGA-B.ST,Sagax,Europe,Sweden,STOXX 600,Real Estate
+SALM.OL,SalMar,Europe,Norway,STOXX 600,"Food, Beverage and Tobacco"
+SAMPO.HE,Sampo Group,Europe,Finland,STOXX 600,Insurance
+SAN.MC,Banco Santander,Europe,Spain,STOXX 600,Banks
+SAN.PA,Sanofi,Europe,France,STOXX 600,Healthcare
+SAND.ST,Sandvik,Europe,Sweden,STOXX 600,Industrial Goods and Services
+SAP.DE,SAP,Europe,Germany,STOXX 600,Technology
+SAVE.ST,Nordnet,Europe,Sweden,STOXX 600,Financial Services
+SB1NO.OL,SpareBank 1 Sør-Norge,Europe,Norway,STOXX 600,Banks
+SBMO.AS,SBM Offshore,Europe,Netherlands,STOXX 600,Energy
+SBNOR.OL,Sparebanken Vest,Europe,Norway,STOXX 600,Banks
+SBRY.L,Sainsbury's,Europe,United Kingdom,STOXX 600,"Personal Care, Drug and Grocery Stores"
+SCA-B.ST,SCA,Europe,Sweden,STOXX 600,Basic Resources
+SCR.PA,SCOR SE,Europe,France,STOXX 600,Insurance
+SCT.L,Softcat,Europe,United Kingdom,STOXX 600,Technology
+SCYR.MC,Sacyr,Europe,Spain,STOXX 600,Construction and Materials
+SDF.DE,K+S,Europe,Germany,STOXX 600,Chemicals
+SDLF.L,Standard Life plc,Europe,United Kingdom,STOXX 600,Insurance
+SEB-A.ST,SEB Group,Europe,Sweden,STOXX 600,Banks
+SECT-B.ST,Sectra AB,Europe,Sweden,STOXX 600,Healthcare
+SECU-B.ST,Securitas AB,Europe,Sweden,STOXX 600,Industrial Goods and Services
+SGE.L,Sage Group,Europe,United Kingdom,STOXX 600,Technology
+SGO.PA,Saint-Gobain,Europe,France,STOXX 600,Construction and Materials
+SGRO.L,Segro,Europe,United Kingdom,STOXX 600,Real Estate
+SHB-A.ST,Handelsbanken,Europe,Sweden,STOXX 600,Banks
+SHC.L,Shaftesbury Capital,Europe,United Kingdom,STOXX 600,Real Estate
+SHEL.L,Shell plc,Europe,United Kingdom,STOXX 600,Energy
+SHL.DE,Siemens Healthineers,Europe,Germany,STOXX 600,Healthcare
+SIE.DE,Siemens,Europe,Germany,STOXX 600,Industrial Goods and Services
+SKA-B.ST,Skanska,Europe,Sweden,STOXX 600,Construction and Materials
+SKF-B.ST,SKF,Europe,Sweden,STOXX 600,Basic Resources
+SMIN.L,Smiths Group,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+SN.L,Smith & Nephew,Europe,United Kingdom,STOXX 600,Healthcare
+SOBI.ST,Swedish Orphan Biovitrum,Europe,Sweden,STOXX 600,Healthcare
+SOF.BR,Sofina,Europe,Belgium,STOXX 600,Financial Services
+SOI.PA,Soitec,Europe,France,STOXX 600,Technology
+SOP.PA,Sopra Steria,Europe,France,STOXX 600,Technology
+SPIE.PA,SPIE,Europe,France,STOXX 600,Construction and Materials
+SPM.MI,Saipem,Europe,Italy,STOXX 600,Energy
+SPX.L,Spirax Group,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+SRG.MI,Snam,Europe,Italy,STOXX 600,Energy
+SRP.L,Serco,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+SRT3.DE,Sartorius AG (preferred shares),Europe,Germany,STOXX 600,Healthcare
+SSAB-B.ST,SSAB,Europe,Sweden,STOXX 600,Basic Resources
+SSE.L,SSE plc,Europe,United Kingdom,STOXX 600,Utilities
+STAN.L,Standard Chartered,Europe,United Kingdom,STOXX 600,Banks
+STB.OL,Storebrand,Europe,Norway,STOXX 600,Insurance
+STERV.HE,Stora Enso,Europe,Finland,STOXX 600,Industrial Goods and Services
+STJ.L,St. James's Place plc,Europe,United Kingdom,STOXX 600,Financial Services
+STLAM.MI,Stellantis,Europe,Italy,STOXX 600,Automobiles and Parts
+STMMI.MI,STMicroelectronics,Europe,Italy,STOXX 600,Technology
+SU.PA,Schneider Electric,Europe,France,STOXX 600,Industrial Goods and Services
+SUBC.OL,Subsea 7,Europe,Norway,STOXX 600,Energy
+SVT.L,Severn Trent,Europe,United Kingdom,STOXX 600,Utilities
+SW.PA,Sodexo,Europe,France,STOXX 600,Travel and Leisure
+SWEC-B.ST,Sweco,Europe,Sweden,STOXX 600,Construction and Materials
+SWED-A.ST,Swedbank,Europe,Sweden,STOXX 600,Banks
+SY1.DE,Symrise,Europe,Germany,STOXX 600,Chemicals
+SYENS.BR,Syensqo,Europe,Belgium,STOXX 600,Basic Resources
+TBCG.L,TBC Bank,Europe,United Kingdom,STOXX 600,Banks
+TCAP.L,TP ICAP,Europe,United Kingdom,STOXX 600,Financial Services
+TE.PA,Technip Energies,Europe,France,STOXX 600,Energy
+TEF.MC,Telefónica,Europe,Spain,STOXX 600,Telecommunications
+TEG.DE,TAG Tegernsee Immobilien und Beteiligung,Europe,Germany,STOXX 600,Real Estate
+TEL.OL,Telenor,Europe,Norway,STOXX 600,Telecommunications
+TEL2-B.ST,Tele2,Europe,Sweden,STOXX 600,Telecommunications
+TELIA.ST,Telia Company,Europe,Sweden,STOXX 600,Telecommunications
+TEN.MI,Tenaris,Europe,Italy,STOXX 600,Energy
+TEP.PA,Teleperformance,Europe,France,STOXX 600,Industrial Goods and Services
+TGS.OL,TGS-NOPEC Geophysical Company,Europe,Norway,STOXX 600,Energy
+TKA.DE,ThyssenKrupp,Europe,Germany,STOXX 600,Industrial Goods and Services
+TLX.DE,Talanx,Europe,Germany,STOXX 600,Insurance
+TOM.OL,Tomra,Europe,Norway,STOXX 600,Industrial Goods and Services
+TPEIR.AT,Piraeus Bank,Europe,Greece,STOXX 600,Banks
+TPRO.MI,Technoprobe,Europe,Italy,STOXX 600,Technology
+TREL-B.ST,Trelleborg,Europe,Sweden,STOXX 600,Industrial Goods and Services
+TRN.MI,Terna Group,Europe,Italy,STOXX 600,Utilities
+TRYG.CO,Tryg,Europe,Denmark,STOXX 600,Insurance
+TSCO.L,Tesco,Europe,United Kingdom,STOXX 600,"Personal Care, Drug and Grocery Stores"
+TTE.PA,TotalEnergies,Europe,France,STOXX 600,Energy
+TUB.BR,Financière de Tubize,Europe,Belgium,STOXX 600,Healthcare
+TUI1.DE,TUI Group,Europe,Germany,STOXX 600,Travel and Leisure
+TW.L,Taylor Wimpey,Europe,United Kingdom,STOXX 600,Consumer Products and Services
+UCB.BR,UCB,Europe,Belgium,STOXX 600,Healthcare
+UCG.MI,UniCredit,Europe,Italy,STOXX 600,Banks
+ULVR.L,Unilever,Europe,United Kingdom,STOXX 600,"Personal Care, Drug and Grocery Stores"
+UMG.AS,Universal Music Group,Europe,Netherlands,STOXX 600,Media
+UMI.BR,Umicore,Europe,Belgium,STOXX 600,Chemicals
+UNI.MC,Unicaja Banco,Europe,Spain,STOXX 600,Banks
+UNI.MI,Unipol,Europe,Italy,STOXX 600,Insurance
+UPM.HE,UPM,Europe,Finland,STOXX 600,Basic Resources
+URW.PA,Unibail-Rodamco-Westfield,Europe,France,STOXX 600,Real Estate
+UTG.L,Unite Students,Europe,United Kingdom,STOXX 600,Real Estate
+UU.L,United Utilities,Europe,United Kingdom,STOXX 600,Utilities
+VALMT.HE,Valmet,Europe,Finland,STOXX 600,Industrial Goods and Services
+VAR.OL,Vår Energi,Europe,Norway,STOXX 600,Energy
+VEND.OL,Vend Marketplaces ASA,Europe,Norway,STOXX 600,Technology
+VER.VI,Verbund,Europe,Austria,STOXX 600,Utilities
+VIE.PA,Veolia,Europe,France,STOXX 600,Utilities
+VK.PA,Vallourec,Europe,France,STOXX 600,Energy
+VNA.DE,Vonovia,Europe,Germany,STOXX 600,Real Estate
+VOD.L,Vodafone,Europe,United Kingdom,STOXX 600,Telecommunications
+VOE.VI,Voestalpine,Europe,Austria,STOXX 600,Basic Resources
+VOLV-B.ST,Volvo,Europe,Sweden,STOXX 600,Industrial Goods and Services
+VOW3.DE,Volkswagen Group (preferred shares),Europe,Germany,STOXX 600,Automobiles and Parts
+VPK.AS,Vopak,Europe,Netherlands,STOXX 600,Energy
+VSURE.ST,Verisure,Europe,Sweden,STOXX 600,Industrial Goods and Services
+VWS.CO,Vestas,Europe,Denmark,STOXX 600,Energy
+WDP.BR,Warehouses De Pauw,Europe,Belgium,STOXX 600,Real Estate
+WEIR.L,Weir plc,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+WISE.L,Wise,Europe,United Kingdom,STOXX 600,Industrial Goods and Services
+WKL.AS,Wolters Kluwer,Europe,Netherlands,STOXX 600,Industrial Goods and Services
+WPP.L,WPP plc,Europe,United Kingdom,STOXX 600,Media
+WRT1V.HE,Wärtsilä,Europe,Finland,STOXX 600,Industrial Goods and Services
+WTB.L,Whitbread,Europe,United Kingdom,STOXX 600,Travel and Leisure
+XTB.WA,XTB S.A.,Europe,Poland,STOXX 600,Financial Services
+YAR.OL,Yara International,Europe,Norway,STOXX 600,Chemicals
+ZAB.WA,Żabka,Europe,Poland,STOXX 600,"Personal Care, Drug and Grocery Stores"
+ZAL.DE,Zalando,Europe,Germany,STOXX 600,Retail
+ZEAL.CO,Zealand Pharma,Europe,Denmark,STOXX 600,Healthcare
+ZEG.L,Zegona Communications,Europe,United Kingdom,STOXX 600,Telecommunications
+ABBN.SW,ABB,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+ACLN.SW,Accelleron Industries AG,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+ADEN.SW,Adecco,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+ADVN.SW,Adval Tech Holding,Switzerland,Switzerland,SPI,
+ADXN.SW,Addex Pharmaceuticals,Switzerland,Switzerland,SPI,
+AERO.SW,Montana Aerospace,Switzerland,Switzerland,SPI,
+AEVS.SW,Aevis Victoria,Switzerland,Switzerland,SPI,
+ALC.SW,Alcon,Switzerland,Switzerland,STOXX 600; SPI,Healthcare
+ALLN.SW,Allreal Holding AG,Switzerland,Switzerland,STOXX 600; SPI,Real Estate
+ALSN.SW,ALSO Holding,Switzerland,Switzerland,SPI,
+AMRZ.SW,Amrize,Switzerland,Switzerland,SPI,
+AMS.SW,ams AG,Switzerland,Switzerland,SPI,
+APGN.SW,APG SGA AG,Switzerland,Switzerland,SPI,
+ARBN.SW,Arbonia,Switzerland,Switzerland,SPI,
+ARYN.SW,Aryzta,Switzerland,Switzerland,SPI,
+ASCN.SW,Ascom,Switzerland,Switzerland,SPI,
+ASWN.SW,ASmallWorld,Switzerland,Switzerland,SPI,
+AUTN.SW,Autoneum,Switzerland,Switzerland,SPI,
+AVOL.SW,Avolta,Switzerland,Switzerland,STOXX 600; SPI,Retail
+BAER.SW,Julius Baer Group,Switzerland,Switzerland,STOXX 600; SPI,Financial Services
+BANB.SW,Bachem Holding,Switzerland,Switzerland,SPI,
+BARN.SW,Barry Callebaut,Switzerland,Switzerland,STOXX 600; SPI,"Food, Beverage and Tobacco"
+BBN.SW,Bellevue Group,Switzerland,Switzerland,SPI,
+BCGE.SW,Banque Cantonale de Genève,Switzerland,Switzerland,SPI,
+BCHN.SW,Burckhardt Compression,Switzerland,Switzerland,SPI,
+BCJ.SW,Banque Cantonale du Jura,Switzerland,Switzerland,SPI,
+BCVN.SW,Banque Cantonale Vaudoise,Switzerland,Switzerland,STOXX 600; SPI,Banks
+BEAN.SW,BELIMO Holding,Switzerland,Switzerland,STOXX 600; SPI,Construction and Materials
+BEKN.SW,Berner Kantonalbank,Switzerland,Switzerland,SPI,
+BELL.SW,Bell Food Group,Switzerland,Switzerland,SPI,
+BION.SW,BB Biotech,Switzerland,Switzerland,SPI,
+BIOV.SW,Bioversys,Switzerland,Switzerland,SPI,
+BKW.SW,BKW Energie,Switzerland,Switzerland,STOXX 600; SPI,Utilities
+BLKB.SW,Basellandschaftliche Kantonalbank,Switzerland,Switzerland,SPI,
+BMAG.SW,Bajaj Mobility,Switzerland,Switzerland,SPI,
+BOSN.SW,Bossard Holding,Switzerland,Switzerland,SPI,
+BRKN.SW,Burkhalter Holding,Switzerland,Switzerland,SPI,
+BSKP.SW,Basler Kantonalbank,Switzerland,Switzerland,SPI,
+BSLN.SW,Basilea Pharmaceutica,Switzerland,Switzerland,SPI,
+BUCN.SW,Bucher Industries,Switzerland,Switzerland,SPI,
+BVZN.SW,BVZ Holding,Switzerland,Switzerland,SPI,
+BYS.SW,Bystronic AG,Switzerland,Switzerland,SPI,
+CALN.SW,Calida,Switzerland,Switzerland,SPI,
+CFR.SW,Richemont,Switzerland,Switzerland,STOXX 600; SPI,Consumer Products and Services
+CFT.SW,Compagnie financière Tradition,Switzerland,Switzerland,SPI,
+CHAM.SW,Cham Swiss Properties,Switzerland,Switzerland,SPI,
+CICN.SW,Cicor Technologies,Switzerland,Switzerland,SPI,
+CLN.SW,Clariant,Switzerland,Switzerland,SPI,
+CLTN.SW,Coltene Holding,Switzerland,Switzerland,SPI,
+CMBN.SW,Cembra Money Bank,Switzerland,Switzerland,STOXX 600; SPI,Banks
+CNTL.SW,Centiel,Switzerland,Switzerland,SPI,
+COPN.SW,Cosmo Pharmaceuticals,Switzerland,Switzerland,SPI,
+COTN.SW,Comet Holding AG,Switzerland,Switzerland,STOXX 600; SPI,Technology
+CPHN.SW,CPH Chemie + Papier,Switzerland,Switzerland,SPI,
+CURN.SW,Curatis,Switzerland,Switzerland,SPI,
+DAE.SW,Dätwyler Holding,Switzerland,Switzerland,SPI,
+DESN.SW,Dottikon ES,Switzerland,Switzerland,SPI,
+DKSH.SW,DKSH,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+DOCM.SW,DocMorris,Switzerland,Switzerland,SPI,
+DOKA.SW,Dormakaba,Switzerland,Switzerland,SPI,
+DSFIR.SW,DSM-Firmenich,Switzerland,Switzerland,SPI,
+EFGN.SW,EFG International,Switzerland,Switzerland,SPI,
+ELMN.SW,Elma Electronic,Switzerland,Switzerland,SPI,
+EMMN.SW,Emmi,Switzerland,Switzerland,SPI,
+EMSN.SW,Ems-Chemie,Switzerland,Switzerland,STOXX 600; SPI,Chemicals
+EPIC.SW,Epic[disambiguation needed],Switzerland,Switzerland,SPI,
+ESUN.SW,Edisun Power,Switzerland,Switzerland,SPI,
+EVE.SW,Evonext,Switzerland,Switzerland,SPI,
+FHZN.SW,Flughafen Zürich AG,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+FORN.SW,Forbo Holding,Switzerland,Switzerland,SPI,
+FREN.SW,Fundamenta Real Estate AG,Switzerland,Switzerland,SPI,
+FTON.SW,Feintool International Holding,Switzerland,Switzerland,SPI,
+GALD.SW,Galderma,Switzerland,Switzerland,STOXX 600; SPI,Healthcare
+GALE.SW,Galenica,Switzerland,Switzerland,STOXX 600; SPI,"Personal Care, Drug and Grocery Stores"
+GAM.SW,GAM,Switzerland,Switzerland,SPI,
+GAV.SW,Carlo Gavazzi Holding,Switzerland,Switzerland,SPI,
+GEBN.SW,Geberit,Switzerland,Switzerland,STOXX 600; SPI,Construction and Materials
+GF.SW,Georg Fischer,Switzerland,Switzerland,STOXX 600; SPI,Construction and Materials
+GIVN.SW,Givaudan,Switzerland,Switzerland,STOXX 600; SPI,Chemicals
+GLKBN.SW,Glarner Kantonalbank,Switzerland,Switzerland,SPI,
+GMI.SW,Groupe Minoteries SA,Switzerland,Switzerland,SPI,
+GRKP.SW,Graubündner Kantonalbank,Switzerland,Switzerland,SPI,
+GURN.SW,Gurit Holding,Switzerland,Switzerland,SPI,
+HBAN.SW,Helvetia Insurance,Switzerland,Switzerland,STOXX 600; SPI,Insurance
+HBLN.SW,Hypothekarbank Lenzburg,Switzerland,Switzerland,SPI,
+HIAG.SW,HIAG Immobilien,Switzerland,Switzerland,SPI,
+HLEE.SW,Highlight Event and Entertainment,Switzerland,Switzerland,SPI,
+HOLN.SW,Holcim Group,Switzerland,Switzerland,STOXX 600; SPI,Construction and Materials
+HUBN.SW,Huber + Suhner,Switzerland,Switzerland,STOXX 600; SPI,Telecommunications
+IDIA.SW,Idorsia,Switzerland,Switzerland,SPI,
+IFCN.SW,INFICON,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+IMPN.SW,Implenia,Switzerland,Switzerland,SPI,
+INFRAC.SW,Infracore,Switzerland,Switzerland,SPI,
+INRN.SW,Interroll,Switzerland,Switzerland,SPI,
+IREN.SW,Investis,Switzerland,Switzerland,SPI,
+ISN.SW,Intershop Holding,Switzerland,Switzerland,SPI,
+JFN.SW,Jungfraubahn,Switzerland,Switzerland,SPI,
+KARN.SW,Kardex Group,Switzerland,Switzerland,SPI,
+KLIN.SW,Klingelnberg,Switzerland,Switzerland,SPI,
+KNIN.SW,Kuehne + Nagel,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+KOMN.SW,Komax Holding,Switzerland,Switzerland,SPI,
+KUD.SW,Kudelski,Switzerland,Switzerland,SPI,
+KURN.SW,Kuros Biosciences,Switzerland,Switzerland,SPI,
+LAND.SW,Landis+Gyr,Switzerland,Switzerland,SPI,
+LECN.SW,Leclanché,Switzerland,Switzerland,SPI,
+LEHN.SW,Lem Holding,Switzerland,Switzerland,SPI,
+LEON.SW,Leonteq,Switzerland,Switzerland,SPI,
+LISN.SW,Lindt & Sprüngli,Switzerland,Switzerland,SPI,
+LISP.SW,Lindt,Switzerland,Switzerland,STOXX 600; SPI,"Food, Beverage and Tobacco"
+LLBN.SW,Liechtensteinische Landesbank,Switzerland,Switzerland,SPI,
+LMN.SW,lastminute.com,Switzerland,Switzerland,SPI,
+LOGN.SW,Logitech,Switzerland,Switzerland,STOXX 600; SPI,Technology
+LONN.SW,Lonza Group,Switzerland,Switzerland,STOXX 600; SPI,Healthcare
+LUKN.SW,Luzerner Kantonalbank,Switzerland,Switzerland,SPI,
+MCHN.SW,MCH Group,Switzerland,Switzerland,SPI,
+MED.SW,Medartis,Switzerland,Switzerland,SPI,
+MEDX.SW,medmix,Switzerland,Switzerland,SPI,
+METN.SW,Metall Zug,Switzerland,Switzerland,SPI,
+MIKN.SW,Mikron Holding,Switzerland,Switzerland,SPI,
+MMTX.SW,Mindmaze Therapeutics,Switzerland,Switzerland,SPI,
+MOBN.SW,Mobimo Holding AG,Switzerland,Switzerland,STOXX 600; SPI,Real Estate
+MOLN.SW,Molecular Partners,Switzerland,Switzerland,SPI,
+MOVE.SW,Medacta Group,Switzerland,Switzerland,SPI,
+MOZN.SW,Mobilezone,Switzerland,Switzerland,SPI,
+MTG.SW,Meier Tobler,Switzerland,Switzerland,SPI,
+NESN.SW,Nestlé,Switzerland,Switzerland,STOXX 600; SPI,"Food, Beverage and Tobacco"
+NOVN.SW,Novartis,Switzerland,Switzerland,STOXX 600; SPI,Healthcare
+NREN.SW,Novavest Real Estate,Switzerland,Switzerland,SPI,
+NWRN.SW,Newron Pharmaceuticals,Switzerland,Switzerland,SPI,
+OERL.SW,OC Oerlikon,Switzerland,Switzerland,SPI,
+OFN.SW,Orell Füssli,Switzerland,Switzerland,SPI,
+ORON.SW,Orior,Switzerland,Switzerland,SPI,
+PEAN.SW,Peach Property,Switzerland,Switzerland,SPI,
+PEDU.SW,Perrot Duval Holding,Switzerland,Switzerland,SPI,
+PEHN.SW,Private Equity Holding,Switzerland,Switzerland,SPI,
+PGHN.SW,Partners Group,Switzerland,Switzerland,STOXX 600; SPI,Financial Services
+PLAN.SW,Plazza,Switzerland,Switzerland,SPI,
+PMN.SW,Phoenix Mecano,Switzerland,Switzerland,SPI,
+PPGN.SW,Polypeptide,Switzerland,Switzerland,SPI,
+PSPN.SW,PSP Swiss Property,Switzerland,Switzerland,STOXX 600; SPI,Real Estate
+REHN.SW,Romande Énergie,Switzerland,Switzerland,SPI,
+RIEN.SW,Rieter,Switzerland,Switzerland,SPI,
+RO.SW,Roche I,Switzerland,Switzerland,SPI,
+ROP.SW,Roche,Switzerland,Switzerland,STOXX 600; SPI,Healthcare
+RSGN.SW,R&S Group,Switzerland,Switzerland,SPI,
+SANN.SW,Santhera Pharmaceuticals Holding,Switzerland,Switzerland,SPI,
+SCHN.SW,Schindler Holding,Switzerland,Switzerland,SPI,
+SCHP.SW,Schindler Group,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+SCMN.SW,Swisscom,Switzerland,Switzerland,STOXX 600; SPI,Telecommunications
+SDZ.SW,Sandoz,Switzerland,Switzerland,STOXX 600; SPI,Healthcare
+SENS.SW,Sensirion Holding,Switzerland,Switzerland,SPI,
+SFPN.SW,SF Urban Properties,Switzerland,Switzerland,SPI,
+SFSN.SW,SFS Group,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+SFZN.SW,Siegfried Holding AG,Switzerland,Switzerland,STOXX 600; SPI,Healthcare
+SGKN.SW,St.Galler Kantonalbank,Switzerland,Switzerland,SPI,
+SGSN.SW,SGS S.A.,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+SHLTN.SW,SHL Telemedicine,Switzerland,Switzerland,SPI,
+SIGN.SW,SIG Group,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+SIKA.SW,Sika AG,Switzerland,Switzerland,STOXX 600; SPI,Construction and Materials
+SKAN.SW,Skan,Switzerland,Switzerland,SPI,
+SLHN.SW,Swiss Life,Switzerland,Switzerland,STOXX 600; SPI,Insurance
+SMG.SW,Swiss Marketplace Group,Switzerland,Switzerland,SPI,
+SNBN.SW,Schweizerische Nationalbank,Switzerland,Switzerland,SPI,
+SOON.SW,Sonova,Switzerland,Switzerland,STOXX 600; SPI,Healthcare
+SPSN.SW,Swiss Prime Site,Switzerland,Switzerland,STOXX 600; SPI,Real Estate
+SQN.SW,Swissquote,Switzerland,Switzerland,STOXX 600; SPI,Financial Services
+SRAIL.SW,Stadler Rail,Switzerland,Switzerland,SPI,
+SREN.SW,Swiss Re,Switzerland,Switzerland,STOXX 600; SPI,Insurance
+STGN.SW,StarragTornos,Switzerland,Switzerland,SPI,
+STMN.SW,Straumann,Switzerland,Switzerland,STOXX 600; SPI,Healthcare
+STRN.SW,Schlatter Holding,Switzerland,Switzerland,SPI,
+SUN.SW,Sulzer,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+SUNN.SW,Sunrise,Switzerland,Switzerland,STOXX 600; SPI,Telecommunications
+SWON.SW,SoftwareONE,Switzerland,Switzerland,SPI,
+SWTQ.SW,Schweiter Technologies,Switzerland,Switzerland,SPI,
+TECN.SW,Tecan,Switzerland,Switzerland,SPI,
+TEMN.SW,Temenos AG,Switzerland,Switzerland,STOXX 600; SPI,Technology
+TIBN.SW,Titlis Bergbahnen,Switzerland,Switzerland,SPI,
+TKBP.SW,Thurgauer Kantonalbank,Switzerland,Switzerland,SPI,
+TXGN.SW,TX Group,Switzerland,Switzerland,SPI,
+UBSG.SW,UBS,Switzerland,Switzerland,STOXX 600; SPI,Financial Services
+UHR.SW,The Swatch Group,Switzerland,Switzerland,STOXX 600; SPI,Consumer Products and Services
+UHRN.SW,Swatch Group,Switzerland,Switzerland,SPI,
+VACN.SW,VAT Group,Switzerland,Switzerland,STOXX 600; SPI,Industrial Goods and Services
+VAHN.SW,Vaudoise Assurances,Switzerland,Switzerland,SPI,
+VARN.SW,Varia US Properties,Switzerland,Switzerland,SPI,
+VATN.SW,Valiant Bank,Switzerland,Switzerland,STOXX 600; SPI,Banks
+VBSN.SW,IVF Hartmann Holding,Switzerland,Switzerland,SPI,
+VETN.SW,Vetropack Holding,Switzerland,Switzerland,SPI,
+VILN.SW,Villars Holding,Switzerland,Switzerland,SPI,
+VLRT.SW,Valartis Group,Switzerland,Switzerland,SPI,
+VONN.SW,Vontobel,Switzerland,Switzerland,STOXX 600; SPI,Financial Services
+VPBN.SW,VP Bank,Switzerland,Switzerland,SPI,
+VZN.SW,VZ Holding,Switzerland,Switzerland,STOXX 600; SPI,Financial Services
+VZUG.SW,V-Zug,Switzerland,Switzerland,SPI,
+WARN.SW,Warteck Invest,Switzerland,Switzerland,SPI,
+WIHN.SW,WISeKey,Switzerland,Switzerland,SPI,
+XLS.SW,Xlife Sciences,Switzerland,Switzerland,SPI,
+YPSN.SW,Ypsomed Holding,Switzerland,Switzerland,SPI,
+ZEHN.SW,Zehnder Group,Switzerland,Switzerland,SPI,
+ZUBN.SW,Züblin Immobilien Holding,Switzerland,Switzerland,SPI,
+ZUGER.SW,Zuger Kantonalbank,Switzerland,Switzerland,SPI,
+ZUGN.SW,Zug Estates,Switzerland,Switzerland,SPI,
+ZURN.SW,Zurich Insurance Group,Switzerland,Switzerland,STOXX 600; SPI,Insurance
+A,Agilent Technologies,US,United States,S&P 500,Health Care
+AA,Alcoa,US,United States,S&P 400,Materials
+AAL,American Airlines Group,US,United States,S&P 400,Industrials
+AAMI,Acadian Asset Management Inc.,US,United States,S&P 600,Financials
+AAON,AAON,US,United States,S&P 400,Industrials
+AAP,"Advance Auto Parts, Inc.",US,United States,S&P 600,Consumer Discretionary
+AAPL,Apple Inc.,US,United States,S&P 500,Information Technology
+AAT,American Assets Trust,US,United States,S&P 600,Real Estate
+ABBV,AbbVie,US,United States,S&P 500,Health Care
+ABCB,Ameris Bancorp,US,United States,S&P 600,Financials
+ABG,Asbury Automotive Group,US,United States,S&P 600,Consumer Discretionary
+ABM,"ABM Industries, Inc.",US,United States,S&P 600,Industrials
+ABNB,Airbnb,US,United States,S&P 500,Consumer Discretionary
+ABR,Arbor Realty Trust,US,United States,S&P 600,Financials
+ABT,Abbott Laboratories,US,United States,S&P 500,Health Care
+ACA,"Arcosa, Inc.",US,United States,S&P 600,Industrials
+ACAD,Acadia Pharmaceuticals,US,United States,S&P 600,Health Care
+ACGL,Arch Capital Group,US,United States,S&P 500,Financials
+ACHC,Acadia Healthcare,US,United States,S&P 600,Health Care
+ACI,Albertsons,US,United States,S&P 400,Consumer Staples
+ACIW,ACI Worldwide,US,United States,S&P 600,Information Technology
+ACLS,"Axcelis Technologies, Inc.",US,United States,S&P 600,Information Technology
+ACM,AECOM,US,United States,S&P 400,Industrials
+ACMR,"ACM Research, Inc.",US,United States,S&P 600,Information Technology
+ACN,Accenture,US,United States,S&P 500,Information Technology
+ACT,"Enact Holdings, Inc.",US,United States,S&P 600,Financials
+ADAM,"Adamas Trust, Inc.",US,United States,S&P 600,Real Estate
+ADBE,Adobe Inc.,US,United States,S&P 500,Information Technology
+ADC,Agree Realty,US,United States,S&P 400,Real Estate
+ADEA,"Adeia, Inc.",US,United States,S&P 600,Information Technology
+ADI,Analog Devices,US,United States,S&P 500,Information Technology
+ADIG,ADI Global Distribution,US,United States,S&P 600,Information Technology
+ADM,Archer Daniels Midland,US,United States,S&P 500,Consumer Staples
+ADMA,"ADMA Biologics, Inc.",US,United States,S&P 600,Health Care
+ADNT,Adient,US,United States,S&P 600,Consumer Discretionary
+ADP,Automatic Data Processing,US,United States,S&P 500,Industrials
+ADSK,Autodesk,US,United States,S&P 500,Information Technology
+ADT,ADT Inc.,US,United States,S&P 600,Consumer Discretionary
+ADUS,Addus HomeCare Corp.,US,United States,S&P 600,Health Care
+AEE,Ameren,US,United States,S&P 500,Utilities
+AEIS,Advanced Energy,US,United States,S&P 400,Information Technology
+AEO,American Eagle Outfitters,US,United States,S&P 600,Consumer Discretionary
+AEP,American Electric Power,US,United States,S&P 500,Utilities
+AES,AES Corporation,US,United States,S&P 500,Utilities
+AESI,"Atlas Energy Solutions, Inc.",US,United States,S&P 600,Energy
+AFG,American Financial Group,US,United States,S&P 400,Financials
+AFL,Aflac,US,United States,S&P 500,Financials
+AGCO,AGCO,US,United States,S&P 400,Industrials
+AGNC,AGNC Investment,US,United States,S&P 400,Financials
+AGNT,"eXp World Holdings, Inc.",US,United States,S&P 600,Real Estate
+AGO,Assured Guaranty Ltd.,US,United States,S&P 600,Financials
+AGX,"Argan, Inc.",US,United States,S&P 600,Industrials
+AGYS,"Agilysys, Inc.",US,United States,S&P 600,Information Technology
+AHCO,AdaptHealth Corp.,US,United States,S&P 600,Health Care
+AHR,American Healthcare REIT,US,United States,S&P 400,Real Estate
+AIG,American International Group,US,United States,S&P 500,Financials
+AIN,Albany International Corp.,US,United States,S&P 600,Industrials
+AIR,AAR Corp.,US,United States,S&P 600,Industrials
+AIT,Applied Industrial Technologies,US,United States,S&P 400,Industrials
+AIZ,Assurant,US,United States,S&P 500,Financials
+AJG,Arthur J. Gallagher & Co.,US,United States,S&P 500,Financials
+AKAM,Akamai Technologies,US,United States,S&P 500,Information Technology
+AKR,Acadia Realty Trust,US,United States,S&P 600,Real Estate
+ALB,Albemarle Corporation,US,United States,S&P 500,Materials
+ALG,Alamo Group,US,United States,S&P 600,Industrials
+ALGM,Allegro MicroSystems,US,United States,S&P 400,Information Technology
+ALGN,Align Technology,US,United States,S&P 500,Health Care
+ALGT,Allegiant Travel Company,US,United States,S&P 600,Industrials
+ALHC,"Alignment Healthcare, Inc.",US,United States,S&P 600,Health Care
+ALK,Alaska Air Group,US,United States,S&P 400,Industrials
+ALKS,Alkermes plc,US,United States,S&P 600,Health Care
+ALL,Allstate,US,United States,S&P 500,Financials
+ALLE,Allegion,US,United States,S&P 500,Industrials
+ALLY,Ally Financial,US,United States,S&P 400,Financials
+ALRM,"Alarm.Com, Inc.",US,United States,S&P 600,Financials
+ALSN,Allison Transmission,US,United States,S&P 400,Industrials
+ALV,Autoliv,US,United States,S&P 400,Consumer Discretionary
+AM,Antero Midstream,US,United States,S&P 400,Energy
+AMAT,Applied Materials,US,United States,S&P 500,Information Technology
+AMCR,Amcor,US,United States,S&P 500,Materials
+AMD,Advanced Micro Devices,US,United States,S&P 500,Information Technology
+AME,Ametek,US,United States,S&P 500,Industrials
+AMG,Affiliated Managers Group,US,United States,S&P 400,Financials
+AMGN,Amgen,US,United States,S&P 500,Health Care
+AMH,American Homes 4 Rent,US,United States,S&P 400,Real Estate
+AMKR,Amkor Technology,US,United States,S&P 400,Information Technology
+AMN,"Amn Healthcare Services, Inc.",US,United States,S&P 600,Health Care
+AMP,Ameriprise Financial,US,United States,S&P 500,Financials
+AMPH,"Amphstar Pharmaceuticals, Inc.",US,United States,S&P 600,Health Care
+AMR,"Alpha Metallurgical Resources, Inc.",US,United States,S&P 600,Materials
+AMRX,Amneal Pharmaceuticals,US,United States,S&P 600,Health Care
+AMSF,"Amerisafe, Inc.",US,United States,S&P 600,Financials
+AMT,American Tower,US,United States,S&P 500,Real Estate
+AMTM,Amentum,US,United States,S&P 600,Industrials
+AMZN,Amazon,US,United States,S&P 500,Consumer Discretionary
+AN,AutoNation,US,United States,S&P 400,Consumer Discretionary
+ANDE,"The Andersons, Inc.",US,United States,S&P 600,Consumer Staples
+ANET,Arista Networks,US,United States,S&P 500,Information Technology
+ANF,Abercrombie & Fitch,US,United States,S&P 400,Consumer Discretionary
+ANIP,"ANI Pharmaceuticals, Inc.",US,United States,S&P 600,Health Care
+AON,Aon plc,US,United States,S&P 500,Financials
+AORT,Artivion,US,United States,S&P 600,Health Care
+AOS,A. O. Smith,US,United States,S&P 500,Industrials
+AOSL,"Alpha and Omega Semiconductor, Ltd.",US,United States,S&P 600,Information Technology
+APA,APA Corporation,US,United States,S&P 500,Energy
+APAM,"Artisan Partners Asset Management, Inc.",US,United States,S&P 600,Financials
+APD,Air Products,US,United States,S&P 500,Materials
+APG,APi Group,US,United States,S&P 400,Industrials
+APH,Amphenol,US,United States,S&P 500,Information Technology
+APLE,"Apple Hospitality REIT, Inc.",US,United States,S&P 600,Real Estate
+APO,Apollo Global Management,US,United States,S&P 500,Financials
+APOG,"Apogee Enterprises, Inc.",US,United States,S&P 600,Industrials
+APP,AppLovin,US,United States,S&P 500,Communication Services
+APPF,AppFolio,US,United States,S&P 400,Information Technology
+APTV,Aptiv,US,United States,S&P 500,Consumer Discretionary
+AR,Antero Resources,US,United States,S&P 400,Energy
+ARCB,ArcBest Corp.,US,United States,S&P 600,Industrials
+ARE,Alexandria Real Estate Equities,US,United States,S&P 500,Real Estate
+ARES,Ares Management,US,United States,S&P 500,Financials
+ARLO,Arlo Technologies,US,United States,S&P 600,Information Technology
+ARMK,Aramark,US,United States,S&P 400,Consumer Discretionary
+AROC,"Archrock, Inc.",US,United States,S&P 600,Energy
+ARR,Armour Residential REIT,US,United States,S&P 600,Real Estate
+ARW,Arrow Electronics,US,United States,S&P 400,Information Technology
+ARWR,Arrowhead Pharmaceuticals,US,United States,S&P 400,Health Care
+ASB,Associated Bank,US,United States,S&P 400,Financials
+ASH,Ashland Global,US,United States,S&P 400,Materials
+ASO,Academy Sports + Outdoors,US,United States,S&P 600,Consumer Discretionary
+ASTE,"Astec Industries, Inc.",US,United States,S&P 600,Industrials
+ASTH,"Astrana Health, Inc.",US,United States,S&P 600,Health Care
+ATEN,"A10 Networks, Inc.",US,United States,S&P 600,Information Technology
+ATI,ATI Inc.,US,United States,S&P 400,Industrials
+ATMU,Atmus Filtration Technologies Inc.,US,United States,S&P 600,Industrials
+ATO,Atmos Energy,US,United States,S&P 500,Utilities
+ATR,AptarGroup,US,United States,S&P 400,Materials
+AUB,"Atlantic Union Bankshares, Corp.",US,United States,S&P 600,Financials
+AVA,Avista Corporation,US,United States,S&P 600,Utilities
+AVAV,AeroVironment,US,United States,S&P 400,Industrials
+AVGO,Broadcom,US,United States,S&P 500,Information Technology
+AVNT,Avient,US,United States,S&P 400,Materials
+AVT,Avnet,US,United States,S&P 400,Information Technology
+AVTR,Avantor,US,United States,S&P 400,Health Care
+AVY,Avery Dennison,US,United States,S&P 500,Materials
+AWI,"Armstrong World Industries, Inc.",US,United States,S&P 600,Industrials
+AWK,American Water Works,US,United States,S&P 500,Utilities
+AWR,American States Water Company,US,United States,S&P 600,Utilities
+AX,"Axos Financial, Inc.",US,United States,S&P 600,Financials
+AXON,Axon Enterprise,US,United States,S&P 500,Industrials
+AXP,American Express,US,United States,S&P 500,Financials
+AXTA,Axalta,US,United States,S&P 400,Materials
+AYI,Acuity Brands,US,United States,S&P 400,Industrials
+AZO,AutoZone,US,United States,S&P 500,Consumer Discretionary
+AZTA,"Azenta, Inc.",US,United States,S&P 600,Health Care
+AZZ,"AZZ, Inc.",US,United States,S&P 600,Industrials
+BA,Boeing,US,United States,S&P 500,Industrials
+BAC,Bank of America,US,United States,S&P 500,Financials
+BAH,Booz Allen Hamilton,US,United States,S&P 400,Industrials
+BALL,Ball Corporation,US,United States,S&P 500,Materials
+BANC,"Banc Of California, Inc.",US,United States,S&P 600,Financials
+BANF,Bancfirst Corp,US,United States,S&P 600,Financials
+BANR,Banner Corporation,US,United States,S&P 600,Financials
+BAX,Baxter International,US,United States,S&P 500,Health Care
+BBT,Beacon Financial Corp.,US,United States,S&P 600,Financials
+BBWI,"Bath & Body Works, Inc.",US,United States,S&P 400,Consumer Discretionary
+BBY,Best Buy,US,United States,S&P 500,Consumer Discretionary
+BC,Brunswick,US,United States,S&P 400,Consumer Discretionary
+BCC,Boise Cascade,US,United States,S&P 600,Industrials
+BCO,Brink's,US,United States,S&P 400,Industrials
+BCPC,Balchem Corporation,US,United States,S&P 600,Materials
+BDC,Belden Inc.,US,United States,S&P 400,Information Technology
+BDX,Becton Dickinson,US,United States,S&P 500,Health Care
+BE,Bloom Energy,US,United States,S&P 500,Industrials
+BEN,Franklin Resources,US,United States,S&P 500,Financials
+BF-B,Brown–Forman,US,United States,S&P 500,Consumer Staples
+BFAM,Bright Horizons Family Solutions Inc.,US,United States,S&P 600,Consumer Discretionary
+BFH,"Bread Financial Holdings, Inc.",US,United States,S&P 600,Financials
+BFS,"Saul Centers, Inc.",US,United States,S&P 600,Real Estate
+BG,Bunge Global,US,United States,S&P 500,Consumer Staples
+BGC,"BGC Group, Inc.",US,United States,S&P 600,Financials
+BHE,"Benchmark Electronics, Inc.",US,United States,S&P 600,Information Technology
+BHF,Brighthouse Financial,US,United States,S&P 400,Financials
+BIIB,Biogen,US,United States,S&P 500,Health Care
+BILL,Bill Holdings,US,United States,S&P 400,Information Technology
+BIO,Bio-Rad Laboratories,US,United States,S&P 400,Health Care
+BJ,BJ's Wholesale Club,US,United States,S&P 400,Consumer Staples
+BJRI,"BJ's Restaurants, Inc.",US,United States,S&P 600,Consumer Discretionary
+BKE,"The Buckle, Inc.",US,United States,S&P 600,Consumer Discretionary
+BKH,Black Hills Corporation,US,United States,S&P 400,Utilities
+BKNG,Booking Holdings,US,United States,S&P 500,Consumer Discretionary
+BKR,Baker Hughes,US,United States,S&P 500,Energy
+BKU,"BankUnited, Inc.",US,United States,S&P 600,Financials
+BL,"BlackLine Systems, Inc.",US,United States,S&P 600,Information Technology
+BLFS,"BioLife Solutions, Inc.",US,United States,S&P 600,Health Care
+BLK,BlackRock,US,United States,S&P 500,Financials
+BLKB,Blackbaud,US,United States,S&P 600,Information Technology
+BMI,"Badger Meter, Inc.",US,United States,S&P 600,Information Technology
+BMRN,BioMarin Pharmaceutical,US,United States,S&P 400,Health Care
+BMY,Bristol Myers Squibb,US,United States,S&P 500,Health Care
+BNL,"Broadstone Net Lease, Inc.",US,United States,S&P 600,Real Estate
+BNY,BNY Mellon,US,United States,S&P 500,Financials
+BOH,Bank of Hawaii,US,United States,S&P 600,Financials
+BOOT,"Boot Barn Holdings, Inc.",US,United States,S&P 600,Consumer Discretionary
+BOX,"Box, Inc.",US,United States,S&P 600,Information Technology
+BR,Broadridge Financial Solutions,US,United States,S&P 500,Industrials
+BRC,Brady Corporation,US,United States,S&P 600,Industrials
+BRK-B,Berkshire Hathaway,US,United States,S&P 500,Financials
+BRKR,Bruker,US,United States,S&P 400,Health Care
+BRO,Brown & Brown,US,United States,S&P 500,Financials
+BROS,Dutch Bros Inc.,US,United States,S&P 400,Consumer Discretionary
+BRX,Brixmor Property Group,US,United States,S&P 400,Real Estate
+BSX,Boston Scientific,US,United States,S&P 500,Health Care
+BSY,Bentley Systems,US,United States,S&P 400,Information Technology
+BTSG,BrightSpring Health Services,US,United States,S&P 400,Health Care
+BTU,"Peabody Energy, Inc.",US,United States,S&P 600,Energy
+BURL,Burlington Stores,US,United States,S&P 400,Consumer Discretionary
+BWA,BorgWarner,US,United States,S&P 400,Consumer Discretionary
+BWXT,BWX Technologies,US,United States,S&P 400,Industrials
+BX,Blackstone Inc.,US,United States,S&P 500,Financials
+BXMT,"Blackstone Mortgage Trust, Inc.",US,United States,S&P 600,Financials
+BXP,"BXP, Inc.",US,United States,S&P 500,Real Estate
+BYD,Boyd Gaming,US,United States,S&P 400,Consumer Discretionary
+C,Citigroup,US,United States,S&P 500,Financials
+CACC,Credit Acceptance,US,United States,S&P 600,Financials
+CACI,CACI International,US,United States,S&P 400,Industrials
+CAG,Conagra Brands,US,United States,S&P 600,Consumer Staples
+CAH,Cardinal Health,US,United States,S&P 500,Health Care
+CAKE,"The Cheesecake Factory, Inc.",US,United States,S&P 600,Consumer Discretionary
+CALM,"Cal-Maine Foods, Inc.",US,United States,S&P 600,Consumer Staples
+CALX,Calix,US,United States,S&P 600,Information Technology
+CALY,Callaway Golf Company,US,United States,S&P 600,Consumer Discretionary
+CAR,Avis Budget Group,US,United States,S&P 400,Industrials
+CARG,CarGurus,US,United States,S&P 600,Communication Services
+CARR,Carrier Global,US,United States,S&P 500,Industrials
+CART,Maplebear Inc.,US,United States,S&P 400,Consumer Staples
+CASH,"Pathward Financial, Inc.",US,United States,S&P 600,Financials
+CASY,Casey's,US,United States,S&P 500,Consumer Staples
+CAT,Caterpillar Inc.,US,United States,S&P 500,Industrials
+CATY,Cathay General Bancorp,US,United States,S&P 600,Financials
+CAVA,Cava Group,US,United States,S&P 400,Consumer Discretionary
+CB,Chubb Limited,US,United States,S&P 500,Financials
+CBOE,Cboe Global Markets,US,United States,S&P 500,Financials
+CBRE,CBRE Group,US,United States,S&P 500,Real Estate
+CBRL,Cracker Barrel,US,United States,S&P 600,Consumer Discretionary
+CBSH,Commerce Bancshares,US,United States,S&P 400,Financials
+CBT,Cabot Corp,US,United States,S&P 400,Materials
+CBU,"Community Bank System, Inc.",US,United States,S&P 600,Financials
+CC,Chemours,US,United States,S&P 600,Materials
+CCI,Crown Castle,US,United States,S&P 500,Real Estate
+CCK,Crown Holdings,US,United States,S&P 400,Materials
+CCL,Carnival Corporation,US,United States,S&P 500,Consumer Discretionary
+CCOI,"Cogent Communications Holdings, Inc.",US,United States,S&P 600,Communication Services
+CCS,"Century Communities, Inc.",US,United States,S&P 600,Consumer Discretionary
+CDE,Coeur Mining,US,United States,S&P 400,Materials
+CDNS,Cadence Design Systems,US,United States,S&P 500,Information Technology
+CDP,COPT Defense Properties,US,United States,S&P 400,Real Estate
+CDW,CDW Corporation,US,United States,S&P 500,Information Technology
+CE,Celanese,US,United States,S&P 600,Materials
+CEG,Constellation Energy,US,United States,S&P 500,Utilities
+CELH,Celsius Holdings,US,United States,S&P 400,Consumer Staples
+CENT,Central Garden & Pet Company,US,United States,S&P 600,Consumer Staples
+CENTA,Central Garden & Pet Company (Class A),US,United States,S&P 600,Consumer Staples
+CENX,Century Aluminum Company,US,United States,S&P 600,Materials
+CERT,"Certara, Inc.",US,United States,S&P 600,Health Care
+CF,CF Industries,US,United States,S&P 500,Materials
+CFFN,Capitol Federal Savings Bank,US,United States,S&P 600,Financials
+CFG,Citizens Financial Group,US,United States,S&P 500,Financials
+CFR,Frost Bank,US,United States,S&P 400,Financials
+CG,Carlyle Group (The),US,United States,S&P 400,Financials
+CGNX,Cognex,US,United States,S&P 400,Information Technology
+CHCO,City Holding Company,US,United States,S&P 600,Financials
+CHD,Church & Dwight,US,United States,S&P 500,Consumer Staples
+CHDN,Churchill Downs Inc.,US,United States,S&P 400,Consumer Discretionary
+CHE,Chemed Corp.,US,United States,S&P 400,Health Care
+CHEF,"Chefs' Warehouse, Inc.",US,United States,S&P 600,Consumer Staples
+CHH,Choice Hotels,US,United States,S&P 400,Consumer Discretionary
+CHRD,Chord Energy,US,United States,S&P 400,Energy
+CHRW,C.H. Robinson,US,United States,S&P 500,Industrials
+CHTR,Charter Communications,US,United States,S&P 500,Communication Services
+CHWY,Chewy,US,United States,S&P 400,Consumer Discretionary
+CI,Cigna,US,United States,S&P 500,Health Care
+CIEN,Ciena,US,United States,S&P 500,Information Technology
+CINF,Cincinnati Financial,US,United States,S&P 500,Financials
+CL,Colgate-Palmolive,US,United States,S&P 500,Consumer Staples
+CLF,Cleveland-Cliffs,US,United States,S&P 400,Materials
+CLH,Clean Harbors,US,United States,S&P 400,Industrials
+CLSK,"CleanSpark, Inc.",US,United States,S&P 600,Information Technology
+CLX,Clorox,US,United States,S&P 500,Consumer Staples
+CMC,Commercial Metals,US,United States,S&P 400,Materials
+CMCSA,Comcast,US,United States,S&P 500,Communication Services
+CME,CME Group,US,United States,S&P 500,Financials
+CMG,Chipotle Mexican Grill,US,United States,S&P 500,Consumer Discretionary
+CMI,Cummins,US,United States,S&P 500,Industrials
+CMS,CMS Energy,US,United States,S&P 500,Utilities
+CNC,Centene Corporation,US,United States,S&P 500,Health Care
+CNH,CNH Industrial,US,United States,S&P 400,Industrials
+CNK,"Cinemark Holdings, Inc.",US,United States,S&P 600,Communication Services
+CNM,Core & Main,US,United States,S&P 400,Industrials
+CNMD,CONMED Corporation,US,United States,S&P 600,Health Care
+CNO,CNO Financial Group,US,United States,S&P 400,Financials
+CNP,CenterPoint Energy,US,United States,S&P 500,Utilities
+CNR,"Core Natural Resources, Inc.",US,United States,S&P 600,Energy
+CNS,"Cohen & Steers, Inc.",US,United States,S&P 600,Financials
+CNX,CNX Resources,US,United States,S&P 400,Energy
+CNXC,Concentrix,US,United States,S&P 600,Industrials
+CNXN,"PC Connection, Inc.",US,United States,S&P 600,Information Technology
+COCO,The Vita Coco Company,US,United States,S&P 600,Consumer Staples
+COF,Capital One,US,United States,S&P 500,Financials
+COHR,Coherent Corp.,US,United States,S&P 500,Information Technology
+COHU,"Cohu, Inc.",US,United States,S&P 600,Information Technology
+COIN,Coinbase,US,United States,S&P 500,Financials
+COKE,Coca-Cola Consolidated,US,United States,S&P 400,Consumer Staples
+COLB,Columbia Banking System,US,United States,S&P 400,Financials
+COLL,"Collegium Pharmaceutical, Inc.",US,United States,S&P 600,Health Care
+COLM,Columbia Sportswear,US,United States,S&P 400,Consumer Discretionary
+CON,"Concentra Group Holdings Parent, Inc.",US,United States,S&P 600,Health Care
+COO,Cooper Companies (The),US,United States,S&P 500,Health Care
+COP,ConocoPhillips,US,United States,S&P 500,Energy
+COR,Cencora,US,United States,S&P 500,Health Care
+CORT,Corcept Therapeutics,US,United States,S&P 400; S&P 600,Health Care
+COST,Costco,US,United States,S&P 500,Consumer Staples
+COTY,Coty,US,United States,S&P 600,Consumer Staples
+CPAY,Corpay,US,United States,S&P 500,Financials
+CPB,The Campbell's Company,US,United States,S&P 600,Consumer Staples
+CPF,Central Pacific Financial Corp.,US,United States,S&P 600,Financials
+CPK,Chesapeake Utilities Corp.,US,United States,S&P 600,Utilities
+CPRT,Copart,US,United States,S&P 500,Industrials
+CPT,Camden Property Trust,US,United States,S&P 500,Real Estate
+CR,Crane,US,United States,S&P 400,Industrials
+CRBG,Corebridge Financial,US,United States,S&P 400,Financials
+CRC,California Resources Corporation,US,United States,S&P 600,Energy
+CRGY,Crescent Energy Company,US,United States,S&P 600,Energy
+CRH,CRH plc,US,United States,S&P 500,Materials
+CRI,"Carter's, Inc.",US,United States,S&P 600,Consumer Discretionary
+CRK,"Comstock Resources, Inc.",US,United States,S&P 600,Energy
+CRL,Charles River Laboratories,US,United States,S&P 500,Health Care
+CRM,Salesforce,US,United States,S&P 500,Information Technology
+CROX,Crocs,US,United States,S&P 400,Consumer Discretionary
+CRS,Carpenter Technology,US,United States,S&P 400,Industrials
+CRSR,Corsair Gaming,US,United States,S&P 600,Information Technology
+CRUS,Cirrus Logic,US,United States,S&P 400,Information Technology
+CRVL,CorVel Corporation,US,United States,S&P 600,Health Care
+CRWD,CrowdStrike,US,United States,S&P 500,Information Technology
+CSCO,Cisco,US,United States,S&P 500,Information Technology
+CSGP,CoStar Group,US,United States,S&P 500,Real Estate
+CSL,Carlisle Companies,US,United States,S&P 400,Industrials
+CSR,Centerspace Trust,US,United States,S&P 600,Real Estate
+CSW,"CSW Industrials, Inc.",US,United States,S&P 600,Industrials
+CSX,CSX Corporation,US,United States,S&P 500,Industrials
+CTAS,Cintas,US,United States,S&P 500,Industrials
+CTRE,CareTrust REIT,US,United States,S&P 400,Real Estate
+CTS,CTS Corporation,US,United States,S&P 600,Information Technology
+CTSH,Cognizant,US,United States,S&P 500,Information Technology
+CTVA,Corteva,US,United States,S&P 400,Materials
+CUBE,CubeSmart,US,United States,S&P 400,Real Estate
+CUBI,"Customers Bancorp, Inc.",US,United States,S&P 600,Financials
+CURB,Curbline Properties Corp.,US,United States,S&P 600,Real Estate
+CUZ,Cousins Properties,US,United States,S&P 400,Real Estate
+CVBF,CVB Financial Corp.,US,United States,S&P 600,Financials
+CVCO,"Cavco Industries, Inc.",US,United States,S&P 600,Consumer Discretionary
+CVI,"CVR Energy, Inc.",US,United States,S&P 600,Energy
+CVLT,CommVault Systems,US,United States,S&P 400,Information Technology
+CVNA,Carvana,US,United States,S&P 500,Consumer Discretionary
+CVS,CVS Health,US,United States,S&P 500,Health Care
+CVSA,Covista Inc.,US,United States,S&P 600,Consumer Discretionary
+CVX,Chevron Corporation,US,United States,S&P 500,Energy
+CW,Curtiss-Wright,US,United States,S&P 400,Industrials
+CWEN,"Clearway Energy, Inc. (Class C)",US,United States,S&P 600,Utilities
+CWEN-A,"Clearway Energy, Inc. (Class A)",US,United States,S&P 600,Utilities
+CWK,Cushman & Wakefield plc,US,United States,S&P 600,Real Estate
+CWST,"Casella Waste Systems, Inc.",US,United States,S&P 600,Industrials
+CWT,California Water Service Group,US,United States,S&P 600,Utilities
+CXM,"Sprinklr, Inc.",US,United States,S&P 600,Information Technology
+CXT,Crane NXT,US,United States,S&P 400,Information Technology
+CXW,CoreCivic,US,United States,S&P 600,Industrials
+CYTK,Cytokinetics,US,United States,S&P 400,Health Care
+CZR,Caesars Entertainment,US,United States,S&P 600,Consumer Discretionary
+D,Dominion Energy,US,United States,S&P 500,Utilities
+DAL,Delta Air Lines,US,United States,S&P 500,Industrials
+DAN,Dana Incorporated,US,United States,S&P 600,Consumer Discretionary
+DAR,Darling Ingredients,US,United States,S&P 400,Consumer Staples
+DASH,DoorDash,US,United States,S&P 500,Consumer Discretionary
+DAVE,"Dave, Inc.",US,United States,S&P 600,Financials
+DBD,Diebold Nixdorf,US,United States,S&P 600,Information Technology
+DBX,Dropbox,US,United States,S&P 400,Information Technology
+DCH,Dauch Corporation,US,United States,S&P 600,Consumer Discretionary
+DCI,Donaldson Company,US,United States,S&P 400,Industrials
+DCOM,"Dime Community Bancshares, Inc.",US,United States,S&P 600,Financials
+DD,DuPont,US,United States,S&P 500,Industrials
+DDOG,Datadog,US,United States,S&P 500,Information Technology
+DE,Deere & Company,US,United States,S&P 500,Industrials
+DEA,"Easterly Government Properties, Inc.",US,United States,S&P 600,Real Estate
+DECK,Deckers Brands,US,United States,S&P 500,Consumer Discretionary
+DEI,Douglas Emmett,US,United States,S&P 600,Real Estate
+DELL,Dell Technologies,US,United States,S&P 500,Information Technology
+DFH,"Dream Finders Homes, Inc.",US,United States,S&P 600,Consumer Discretionary
+DFIN,"Donnelley Financial Solutions, Inc.",US,United States,S&P 600,Financials
+DG,Dollar General,US,United States,S&P 500,Consumer Staples
+DGII,Digi International Inc.,US,United States,S&P 600,Information Technology
+DGX,Quest Diagnostics,US,United States,S&P 500,Health Care
+DHI,D. R. Horton,US,United States,S&P 500,Consumer Discretionary
+DHR,Danaher Corporation,US,United States,S&P 500,Health Care
+DINO,HF Sinclair,US,United States,S&P 400,Energy
+DIOD,Diodes Incorporated,US,United States,S&P 600,Information Technology
+DIS,Walt Disney Company (The),US,United States,S&P 500,Communication Services
+DKS,Dick's Sporting Goods,US,United States,S&P 400,Consumer Discretionary
+DLB,Dolby,US,United States,S&P 400,Information Technology
+DLR,Digital Realty,US,United States,S&P 500,Real Estate
+DLTR,Dollar Tree,US,United States,S&P 500,Consumer Staples
+DLX,Deluxe Corporation,US,United States,S&P 600,Industrials
+DMC,Del Monte Corporation,US,United States,S&P 600,Consumer Staples
+DNOW,NOW Inc,US,United States,S&P 600,Industrials
+DOC,Healthpeak Properties,US,United States,S&P 500,Real Estate
+DOCN,DigitalOcean,US,United States,S&P 400,Information Technology
+DOCS,Doximity,US,United States,S&P 400,Health Care
+DOCU,Docusign,US,United States,S&P 400,Information Technology
+DORM,"Dorman Products, Inc.",US,United States,S&P 600,Consumer Discretionary
+DOV,Dover Corporation,US,United States,S&P 500,Industrials
+DOW,Dow Inc.,US,United States,S&P 500,Materials
+DPZ,Domino's,US,United States,S&P 500,Consumer Discretionary
+DRH,DiamondRock Hospitality Company,US,United States,S&P 600,Real Estate
+DRI,Darden Restaurants,US,United States,S&P 500,Consumer Discretionary
+DT,Dynatrace,US,United States,S&P 400,Information Technology
+DTE,DTE Energy,US,United States,S&P 500,Utilities
+DTM,DT Midstream,US,United States,S&P 400,Energy
+DUK,Duke Energy,US,United States,S&P 500,Utilities
+DUOL,Duolingo,US,United States,S&P 400,Consumer Discretionary
+DV,DoubleVerify Holdings Inc.,US,United States,S&P 600,Communication Services
+DVA,DaVita,US,United States,S&P 500,Health Care
+DVN,Devon Energy,US,United States,S&P 500,Energy
+DXC,DXC Technology,US,United States,S&P 600,Information Technology
+DXCM,Dexcom,US,United States,S&P 500,Health Care
+DXPE,"DXP Enterprises, Inc.",US,United States,S&P 600,Industrials
+DY,Dycom Industries,US,United States,S&P 400,Industrials
+EAT,Brinker International,US,United States,S&P 400; S&P 600,Consumer Discretionary
+EBAY,eBay Inc.,US,United States,S&P 500,Consumer Discretionary
+EBC,"Eastern Bankshares, Inc.",US,United States,S&P 600,Financials
+ECG,"Everus Construction Group, Inc.",US,United States,S&P 600,Industrials
+ECHO,EchoStar,US,United States,S&P 500,Communication Services
+ECL,Ecolab,US,United States,S&P 500,Materials
+ECPG,"Encore Capital Group, Inc.",US,United States,S&P 600,Financials
+ED,Consolidated Edison,US,United States,S&P 500,Utilities
+EEFT,Euronet Worldwide,US,United States,S&P 400,Financials
+EFC,"Ellington Financial, Inc.",US,United States,S&P 600,Financials
+EFOR,Everforth Inc.,US,United States,S&P 600,Information Technology
+EFX,Equifax,US,United States,S&P 500,Industrials
+EG,Everest Group,US,United States,S&P 500,Financials
+EGBN,Eagle Bancorp Inc,US,United States,S&P 600,Financials
+EGP,EastGroup Properties,US,United States,S&P 400,Real Estate
+EHC,Encompass Health,US,United States,S&P 400,Health Care
+EIG,"Employers Holdings, Inc.",US,United States,S&P 600,Financials
+EIX,Edison International,US,United States,S&P 500,Utilities
+EL,Estée Lauder Companies (The),US,United States,S&P 500,Consumer Staples
+ELAN,Elanco,US,United States,S&P 400,Health Care
+ELF,e.l.f. Beauty,US,United States,S&P 400,Consumer Staples
+ELS,Equity Lifestyle Properties,US,United States,S&P 400,Real Estate
+ELV,Elevance Health,US,United States,S&P 500,Health Care
+EME,Emcor,US,United States,S&P 500,Industrials
+EMN,Eastman Chemical Company,US,United States,S&P 600,Materials
+EMR,Emerson Electric,US,United States,S&P 500,Industrials
+ENOV,Enovis,US,United States,S&P 600,Health Care
+ENPH,Enphase Energy,US,United States,S&P 600,Information Technology
+ENR,Energizer,US,United States,S&P 600,Consumer Staples
+ENS,EnerSys,US,United States,S&P 400,Industrials
+ENSG,Ensign Group,US,United States,S&P 400,Health Care
+ENTG,Entegris,US,United States,S&P 400,Information Technology
+ENVA,"Enova International, Inc.",US,United States,S&P 600,Financials
+EOG,EOG Resources,US,United States,S&P 500,Energy
+EPAC,Enerpac Tool Group,US,United States,S&P 600,Industrials
+EPAM,EPAM Systems,US,United States,S&P 600,Information Technology
+EPC,Edgewell Personal Care,US,United States,S&P 600,Consumer Staples
+EPR,EPR Properties,US,United States,S&P 400,Real Estate
+EPRT,"Essential Properties Realty Trust, Inc.",US,United States,S&P 600,Real Estate
+EQH,Equitable Holdings,US,United States,S&P 400,Financials
+EQIX,Equinix,US,United States,S&P 500,Real Estate
+EQT,EQT Corporation,US,United States,S&P 500,Energy
+ERIE,Erie Indemnity,US,United States,S&P 500,Financials
+ES,Eversource Energy,US,United States,S&P 500,Utilities
+ESAB,ESAB,US,United States,S&P 400,Industrials
+ESE,ESCO Technologies Inc.,US,United States,S&P 600,Industrials
+ESI,Element Solutions,US,United States,S&P 600,Materials
+ESNT,Essent Group Ltd.,US,United States,S&P 400,Financials
+ESS,Essex Property Trust,US,United States,S&P 500,Real Estate
+ETN,Eaton Corporation,US,United States,S&P 500,Industrials
+ETR,Entergy,US,United States,S&P 500,Utilities
+ETSY,Etsy,US,United States,S&P 600,Consumer Discretionary
+EVR,Evercore,US,United States,S&P 400,Financials
+EVRG,Evergy,US,United States,S&P 500,Utilities
+EVTC,"EVERTEC, Inc.",US,United States,S&P 600,Financials
+EW,Edwards Lifesciences,US,United States,S&P 500,Health Care
+EWBC,East West Bancorp,US,United States,S&P 400,Financials
+EXC,Exelon,US,United States,S&P 500,Utilities
+EXE,Expand Energy,US,United States,S&P 500,Energy
+EXEL,Exelixis,US,United States,S&P 400,Health Care
+EXLS,EXL Service,US,United States,S&P 400,Industrials
+EXP,Eagle Materials,US,United States,S&P 400,Materials
+EXPD,Expeditors International,US,United States,S&P 500,Industrials
+EXPE,Expedia Group,US,United States,S&P 500,Consumer Discretionary
+EXPO,"Exponent, Inc.",US,United States,S&P 400,Industrials
+EXR,Extra Space Storage,US,United States,S&P 500,Real Estate
+EXTR,"Extreme Networks, Inc.",US,United States,S&P 600,Information Technology
+EYE,National Vision Holdings,US,United States,S&P 600,Consumer Discretionary
+EZPW,"EZCORP, Inc.",US,United States,S&P 600,Financials
+F,Ford Motor Company,US,United States,S&P 500,Consumer Discretionary
+FA,First Advantage Corporation,US,United States,S&P 600,Industrials
+FAF,First American Financial Corporation,US,United States,S&P 400,Financials
+FANG,Diamondback Energy,US,United States,S&P 500,Energy
+FAST,Fastenal,US,United States,S&P 500,Industrials
+FBIN,Fortune Brands Innovations,US,United States,S&P 400,Industrials
+FBK,FB Financial Corp.,US,United States,S&P 600,Financials
+FBNC,First Bancorp (Southern Pines NC),US,United States,S&P 600,Financials
+FBP,First BanCorp (Puerto Rico),US,United States,S&P 600,Financials
+FBRT,"Franklin BSP Realty Trust, Inc.",US,United States,S&P 600,Real Estate
+FCF,"First Commonwealth Financial, Corp.",US,United States,S&P 600,Financials
+FCFS,FirstCash,US,United States,S&P 400,Financials
+FCN,FTI Consulting,US,United States,S&P 400,Industrials
+FCPT,"Four Corners Property Trust, Inc.",US,United States,S&P 600,Real Estate
+FCX,Freeport-McMoRan,US,United States,S&P 500,Materials
+FDS,FactSet,US,United States,S&P 500,Financials
+FDX,FedEx,US,United States,S&P 500,Industrials
+FDXF,FedEx Freight,US,United States,S&P 500,Industrials
+FE,FirstEnergy,US,United States,S&P 500,Utilities
+FELE,Franklin Electric,US,United States,S&P 600,Industrials
+FERG,Ferguson Enterprises,US,United States,S&P 500,Industrials
+FFBC,First Financial Bancorp,US,United States,S&P 600,Financials
+FFIN,First Financial Bankshares,US,United States,S&P 400,Financials
+FFIV,"F5, Inc.",US,United States,S&P 500,Information Technology
+FG,"F&G Annuities & Life, Inc.",US,United States,S&P 600,Financials
+FHB,"First Hawaiian, Inc.",US,United States,S&P 600,Financials
+FHI,Federated Hermes,US,United States,S&P 400,Financials
+FHN,First Horizon,US,United States,S&P 400,Financials
+FIBK,"First Interstate BancSystem, Inc.",US,United States,S&P 600,Financials
+FICO,Fair Isaac,US,United States,S&P 500,Information Technology
+FIS,Fidelity National Information Services,US,United States,S&P 500,Financials
+FISV,Fiserv,US,United States,S&P 500,Financials
+FITB,Fifth Third Bancorp,US,United States,S&P 500,Financials
+FIVE,Five Below,US,United States,S&P 400,Consumer Discretionary
+FIVN,"Five9, Inc.",US,United States,S&P 600,Information Technology
+FIX,Comfort Systems USA,US,United States,S&P 500,Industrials
+FIZZ,National Beverage Corp.,US,United States,S&P 600,Consumer Staples
+FLEX,Flex Ltd.,US,United States,S&P 500,Information Technology
+FLG,Flagstar Bank,US,United States,S&P 400,Financials
+FLO,Flowers Foods,US,United States,S&P 600,Consumer Staples
+FLR,Fluor,US,United States,S&P 400,Industrials
+FLS,Flowserve,US,United States,S&P 400,Industrials
+FMC,FMC Corporation,US,United States,S&P 600,Materials
+FN,Fabrinet,US,United States,S&P 400,Information Technology
+FNB,FNB Corporation,US,United States,S&P 400,Financials
+FND,Floor & Decor,US,United States,S&P 400,Consumer Discretionary
+FNF,Fidelity National Financial,US,United States,S&P 400,Financials
+FORM,"FormFactor, Inc.",US,United States,S&P 400; S&P 600,Information Technology
+FOUR,Shift4,US,United States,S&P 400,Financials
+FOX,Fox Corporation (Class B),US,United States,S&P 500,Communication Services
+FOXA,Fox Corporation (Class A),US,United States,S&P 500,Communication Services
+FOXF,Fox Factory,US,United States,S&P 600,Consumer Discretionary
+FR,First Industrial Realty Trust,US,United States,S&P 400,Real Estate
+FRPT,Freshpet,US,United States,S&P 600,Consumer Staples
+FRT,Federal Realty Investment Trust,US,United States,S&P 500,Real Estate
+FSLR,First Solar,US,United States,S&P 500,Information Technology
+FSS,Federal Signal Corporation,US,United States,S&P 600,Industrials
+FTDR,"Frontdoor, Inc.",US,United States,S&P 600,Consumer Discretionary
+FTI,TechnipFMC,US,United States,S&P 400,Energy
+FTNT,Fortinet,US,United States,S&P 500,Information Technology
+FTRE,Fortrea,US,United States,S&P 600,Health Care
+FTV,Fortive,US,United States,S&P 500,Industrials
+FUL,H.B. Fuller Company,US,United States,S&P 600,Materials
+FULT,Fulton Financial Corporation,US,United States,S&P 600,Financials
+FUN,Six Flags,US,United States,S&P 600,Consumer Discretionary
+G,Genpact,US,United States,S&P 400,Industrials
+GAP,Gap Inc.,US,United States,S&P 400,Consumer Discretionary
+GATX,GATX,US,United States,S&P 400,Industrials
+GBCI,Glacier Bancorp,US,United States,S&P 400,Financials
+GBX,"The Greenbrier Companies, Inc.",US,United States,S&P 600,Industrials
+GD,General Dynamics,US,United States,S&P 500,Industrials
+GDDY,GoDaddy,US,United States,S&P 500,Information Technology
+GE,GE Aerospace,US,United States,S&P 500,Industrials
+GEF,"Greif, Inc.",US,United States,S&P 400,Materials
+GEHC,GE HealthCare,US,United States,S&P 500,Health Care
+GEN,Gen Digital,US,United States,S&P 500,Information Technology
+GEO,"GEO Group, Inc.",US,United States,S&P 600,Industrials
+GEV,GE Vernova,US,United States,S&P 500,Industrials
+GFF,Griffon Corporation,US,United States,S&P 600,Industrials
+GGG,Graco Inc.,US,United States,S&P 400,Industrials
+GHC,Graham Holdings,US,United States,S&P 400,Consumer Discretionary
+GIII,"G-III Apparel Group, Ltd.",US,United States,S&P 600,Consumer Discretionary
+GILD,Gilead Sciences,US,United States,S&P 500,Health Care
+GIS,General Mills,US,United States,S&P 500,Consumer Staples
+GKOS,Glaukos,US,United States,S&P 400; S&P 600,Health Care
+GL,Globe Life,US,United States,S&P 500,Financials
+GLPI,Gaming and Leisure Properties,US,United States,S&P 400,Real Estate
+GLW,Corning Inc.,US,United States,S&P 500,Information Technology
+GM,General Motors,US,United States,S&P 500,Consumer Discretionary
+GME,GameStop,US,United States,S&P 400,Consumer Discretionary
+GMED,Globus Medical,US,United States,S&P 400,Health Care
+GNL,"Global Net Lease, Inc.",US,United States,S&P 600,Real Estate
+GNRC,Generac,US,United States,S&P 500,Industrials
+GNTX,Gentex,US,United States,S&P 400,Consumer Discretionary
+GNW,"Genworth Financial, Inc.",US,United States,S&P 600,Financials
+GO,Grocery Outlet,US,United States,S&P 600,Consumer Staples
+GOLF,Acushnet Company,US,United States,S&P 600,Consumer Discretionary
+GOOG,Alphabet Inc. (Class C),US,United States,S&P 500,Communication Services
+GOOGL,Alphabet Inc. (Class A),US,United States,S&P 500,Communication Services
+GPC,Genuine Parts Company,US,United States,S&P 500,Consumer Discretionary
+GPI,"Group 1 Automotive, Inc.",US,United States,S&P 600,Consumer Discretionary
+GPK,Graphic Packaging,US,United States,S&P 400,Materials
+GPN,Global Payments,US,United States,S&P 500,Financials
+GPOR,Gulfport Energy Corporation,US,United States,S&P 600,Energy
+GRBK,"Green Brick Partners, Inc.",US,United States,S&P 600,Consumer Discretionary
+GRMN,Garmin,US,United States,S&P 500,Consumer Discretionary
+GS,Goldman Sachs,US,United States,S&P 500,Financials
+GSHD,"Goosehead Insurance, Inc.",US,United States,S&P 600,Financials
+GT,Goodyear Tire and Rubber Company,US,United States,S&P 600,Consumer Discretionary
+GTES,Gates Corporation,US,United States,S&P 600,Industrials
+GTM,ZoomInfo,US,United States,S&P 600,Communication Services
+GTY,Getty Realty Corp.,US,United States,S&P 600,Real Estate
+GVA,"Granite Construction, Inc.",US,United States,S&P 600,Industrials
+GWRE,Guidewire Software,US,United States,S&P 400,Information Technology
+GWW,W. W. Grainger,US,United States,S&P 500,Industrials
+GXO,GXO Logistics,US,United States,S&P 400,Industrials
+H,Hyatt,US,United States,S&P 400,Consumer Discretionary
+HAE,Haemonetics,US,United States,S&P 400,Health Care
+HAFC,Hanmi Financial Corporation,US,United States,S&P 600,Financials
+HAL,Halliburton,US,United States,S&P 500,Energy
+HALO,Halozyme,US,United States,S&P 400,Health Care
+HAS,Hasbro,US,United States,S&P 500,Consumer Discretionary
+HASI,"Hannon Armstrong Sustainable Infrastructure Capital, Inc.",US,United States,S&P 600,Financials
+HAYW,"Hayward Holdings, Inc.",US,United States,S&P 600,Industrials
+HBAN,Huntington Bancshares,US,United States,S&P 500,Financials
+HCA,HCA Healthcare,US,United States,S&P 500,Health Care
+HCC,"Warrior Met Coal, Inc.",US,United States,S&P 600,Materials
+HCI,"HCI Group, Inc.",US,United States,S&P 600,Financials
+HCSG,"Healthcare Services Group, Inc.",US,United States,S&P 600,Industrials
+HD,Home Depot (The),US,United States,S&P 500,Consumer Discretionary
+HE,"Hawaiian Electric Industries, Inc.",US,United States,S&P 600,Utilities
+HFWA,Heritage Financial Corporation,US,United States,S&P 600,Financials
+HGV,Hilton Grand Vacations,US,United States,S&P 400,Consumer Discretionary
+HIG,Hartford (The),US,United States,S&P 500,Financials
+HII,Huntington Ingalls Industries,US,United States,S&P 500,Industrials
+HIMS,Hims & Hers Health,US,United States,S&P 400,Health Care
+HIW,Highwoods Properties,US,United States,S&P 600,Real Estate
+HL,Hecla Mining,US,United States,S&P 400,Materials
+HLI,Houlihan Lokey,US,United States,S&P 400,Financials
+HLIT,Harmonic Inc.,US,United States,S&P 600,Information Technology
+HLNE,Hamilton Lane,US,United States,S&P 400,Financials
+HLT,Hilton Worldwide,US,United States,S&P 500,Consumer Discretionary
+HLX,"Helix Energy Solutions Group, Inc.",US,United States,S&P 600,Energy
+HMN,Horace Mann Educators Corporation,US,United States,S&P 600,Financials
+HNI,HNI Corporation,US,United States,S&P 600,Industrials
+HOG,Harley-Davidson,US,United States,S&P 400,Consumer Discretionary
+HOMB,Home BancShares,US,United States,S&P 400,Financials
+HON,Honeywell Technologies,US,United States,S&P 500,Industrials
+HONA,Honeywell Aerospace,US,United States,S&P 500,Industrials
+HOOD,Robinhood Markets,US,United States,S&P 500,Financials
+HOPE,"Hope Bancorp, Inc.",US,United States,S&P 600,Financials
+HP,"Helmerich & Payne, Inc.",US,United States,S&P 600,Energy
+HPE,Hewlett Packard Enterprise,US,United States,S&P 500,Information Technology
+HPQ,HP Inc.,US,United States,S&P 500,Information Technology
+HQY,HealthEquity,US,United States,S&P 400,Health Care
+HR,Healthcare Realty Trust,US,United States,S&P 400,Real Estate
+HRB,H&R Block,US,United States,S&P 400,Consumer Discretionary
+HRL,Hormel Foods,US,United States,S&P 500,Consumer Staples
+HRMY,"Harmony Biosciences Holdings, Inc.",US,United States,S&P 600,Health Care
+HSIC,Henry Schein,US,United States,S&P 500,Health Care
+HST,Host Hotels & Resorts,US,United States,S&P 500,Real Estate
+HSTM,"HealthStream, Inc.",US,United States,S&P 600,Health Care
+HSY,Hershey Company (The),US,United States,S&P 500,Consumer Staples
+HTH,Hilltop Holdings Inc.,US,United States,S&P 600,Financials
+HTLD,"Heartland Express, Inc.",US,United States,S&P 600,Industrials
+HTO,H2O America,US,United States,S&P 600,Utilities
+HUBB,Hubbell Incorporated,US,United States,S&P 500,Industrials
+HUBG,"Hub Group, Inc.",US,United States,S&P 600,Industrials
+HUBS,HubSpot,US,United States,S&P 400,Information Technology
+HUM,Humana,US,United States,S&P 500,Health Care
+HWC,Hancock Whitney,US,United States,S&P 400,Financials
+HWKN,"Hawkins, Inc.",US,United States,S&P 600,Materials
+HWM,Howmet Aerospace,US,United States,S&P 500,Industrials
+HXL,Hexcel,US,United States,S&P 400,Industrials
+HZO,"MarineMax, Inc.",US,United States,S&P 600,Consumer Discretionary
+IART,Integra Lifesciences Holdings,US,United States,S&P 600,Health Care
+IBKR,Interactive Brokers,US,United States,S&P 500,Financials
+IBM,IBM,US,United States,S&P 500,Information Technology
+IBOC,Intl Bancshares Corp,US,United States,S&P 400,Financials
+IBP,"Installed Building Products, Inc.",US,United States,S&P 600,Consumer Discretionary
+ICE,Intercontinental Exchange,US,United States,S&P 500,Financials
+ICHR,"Ichor Holdings, Ltd.",US,United States,S&P 600,Information Technology
+ICUI,ICU Medical,US,United States,S&P 600,Health Care
+IDA,Idacorp,US,United States,S&P 400,Utilities
+IDCC,InterDigital,US,United States,S&P 400,Information Technology
+IDXX,Idexx Laboratories,US,United States,S&P 500,Health Care
+IESC,IES Holdings,US,United States,S&P 400,Industrials
+IEX,IDEX Corporation,US,United States,S&P 500,Industrials
+IFF,International Flavors & Fragrances,US,United States,S&P 500,Materials
+IIPR,"Innovative Industrial Properties, Inc.",US,United States,S&P 600,Real Estate
+ILMN,"Illumina, Inc.",US,United States,S&P 500,Health Care
+INCY,Incyte,US,United States,S&P 500,Health Care
+INDB,Independent Bank Corp.,US,United States,S&P 600,Financials
+INDV,Indivior,US,United States,S&P 600,Health Care
+INGR,Ingredion,US,United States,S&P 400,Consumer Staples
+INSP,"Inspire Medical Systems, Inc.",US,United States,S&P 600,Health Care
+INSW,"International Seaways, Inc.",US,United States,S&P 600,Energy
+INTC,Intel,US,United States,S&P 500,Information Technology
+INTU,Intuit,US,United States,S&P 500,Information Technology
+INVA,"Innoviva, Inc.",US,United States,S&P 600,Health Care
+INVH,Invitation Homes,US,United States,S&P 500,Real Estate
+INVX,"Innovex International, Inc.",US,United States,S&P 600,Energy
+IOSP,"Innospec, Inc.",US,United States,S&P 600,Materials
+IP,International Paper,US,United States,S&P 500,Materials
+IPAR,"Inter Parfums, Inc.",US,United States,S&P 600,Consumer Staples
+IPGP,IPG Photonics,US,United States,S&P 400,Information Technology
+IQV,IQVIA,US,United States,S&P 500,Health Care
+IR,Ingersoll Rand,US,United States,S&P 500,Industrials
+IRDM,Iridium Communications,US,United States,S&P 600,Communication Services
+IRM,Iron Mountain,US,United States,S&P 500,Real Estate
+IRT,Independence Realty Trust,US,United States,S&P 400,Real Estate
+ISRG,Intuitive Surgical,US,United States,S&P 500,Health Care
+IT,Gartner,US,United States,S&P 500,Information Technology
+ITGR,Integer Holdings Corporation,US,United States,S&P 600,Health Care
+ITRI,"Itron, Inc.",US,United States,S&P 600,Information Technology
+ITT,ITT Inc.,US,United States,S&P 400,Industrials
+ITW,Illinois Tool Works,US,United States,S&P 500,Industrials
+IVT,InvenTrust Properties,US,United States,S&P 600,Real Estate
+IVZ,Invesco,US,United States,S&P 500,Financials
+J,Jacobs Solutions,US,United States,S&P 500,Industrials
+JAZZ,Jazz Pharmaceuticals,US,United States,S&P 400,Health Care
+JBGS,JBG Smith,US,United States,S&P 600,Real Estate
+JBHT,J.B. Hunt,US,United States,S&P 500,Industrials
+JBL,Jabil,US,United States,S&P 500,Information Technology
+JBLU,JetBlue,US,United States,S&P 600,Industrials
+JBSS,"John B. Sanfilippo & Son, Inc.",US,United States,S&P 600,Consumer Staples
+JBTM,JBT Marel Corporation,US,United States,S&P 600,Industrials
+JCI,Johnson Controls,US,United States,S&P 500,Industrials
+JEF,Jefferies,US,United States,S&P 400,Financials
+JJSF,J&J Snack Foods Corp.,US,United States,S&P 600,Consumer Staples
+JKHY,Jack Henry & Associates,US,United States,S&P 500,Financials
+JLL,Jones Lang LaSalle,US,United States,S&P 400,Real Estate
+JNJ,Johnson & Johnson,US,United States,S&P 500,Health Care
+JOE,St. Joe Company,US,United States,S&P 600,Real Estate
+JPM,JPMorgan Chase,US,United States,S&P 500,Financials
+JXN,"Jackson Financial, Inc.",US,United States,S&P 600,Financials
+KAI,Kadant Inc.,US,United States,S&P 600,Industrials
+KALU,Kaiser Aluminum Corporation,US,United States,S&P 600,Materials
+KBH,KB Home,US,United States,S&P 400,Consumer Discretionary
+KBR,"KBR, Inc.",US,United States,S&P 400,Industrials
+KD,Kyndryl,US,United States,S&P 400,Information Technology
+KDP,Keurig Dr Pepper,US,United States,S&P 500,Consumer Staples
+KEX,Kirby Corporation,US,United States,S&P 400,Industrials
+KEY,KeyCorp,US,United States,S&P 500,Financials
+KEYS,Keysight Technologies,US,United States,S&P 500,Information Technology
+KFY,Korn/Ferry International,US,United States,S&P 600,Industrials
+KGS,"Kodiak Gas Services, Inc.",US,United States,S&P 600,Energy
+KHC,Kraft Heinz,US,United States,S&P 500,Consumer Staples
+KIM,Kimco Realty,US,United States,S&P 500,Real Estate
+KKR,KKR & Co.,US,United States,S&P 500,Financials
+KLAC,KLA Corporation,US,United States,S&P 500,Information Technology
+KLIC,"Kulicke and Soffa Industries, Inc.",US,United States,S&P 600,Information Technology
+KMB,Kimberly-Clark,US,United States,S&P 500,Consumer Staples
+KMI,Kinder Morgan,US,United States,S&P 500,Energy
+KMPR,Kemper Corporation,US,United States,S&P 600,Financials
+KMT,Kennametal,US,United States,S&P 600,Industrials
+KMX,"CarMax, Inc.",US,United States,S&P 600,Consumer Discretionary
+KN,Knowles Corporation,US,United States,S&P 600,Information Technology
+KNF,Knife River Corporation,US,United States,S&P 400,Materials
+KNSL,Kinsale Capital Group,US,United States,S&P 400,Financials
+KNTK,"Kinetik Holdings, Inc.",US,United States,S&P 600,Energy
+KNX,Knight-Swift,US,United States,S&P 400,Industrials
+KO,Coca-Cola Company (The),US,United States,S&P 500,Consumer Staples
+KOP,"Koppers Holdings, Inc.",US,United States,S&P 600,Materials
+KR,Kroger,US,United States,S&P 500,Consumer Staples
+KRC,Kilroy Realty Corp,US,United States,S&P 400,Real Estate
+KRG,Kite Realty Group Trust,US,United States,S&P 400,Real Estate
+KRMN,Karman Holdings,US,United States,S&P 600,Industrials
+KRYS,Krystal Biotech,US,United States,S&P 400,Health Care
+KSS,Kohl's Corp.,US,United States,S&P 600,Consumer Discretionary
+KTB,Kontoor Brands,US,United States,S&P 600,Consumer Discretionary
+KTOS,Kratos Defense & Security Solutions,US,United States,S&P 400,Industrials
+KWR,Quaker Chemical Corporation,US,United States,S&P 600,Materials
+L,Loews Corporation,US,United States,S&P 500,Financials
+LAD,Lithia Motors,US,United States,S&P 400,Consumer Discretionary
+LAMR,Lamar Advertising Company,US,United States,S&P 400,Real Estate
+LAUR,"Laureate Education, Inc.",US,United States,S&P 600,Consumer Discretionary
+LAZ,Lazard,US,United States,S&P 600,Financials
+LBRT,"Liberty Energy, Inc.",US,United States,S&P 600,Energy
+LCII,LCI Industries,US,United States,S&P 600,Consumer Discretionary
+LDOS,Leidos,US,United States,S&P 500,Industrials
+LEA,Lear,US,United States,S&P 400,Consumer Discretionary
+LECO,Lincoln Electric,US,United States,S&P 400,Industrials
+LEG,Leggett & Platt,US,United States,S&P 600,Consumer Discretionary
+LEN,Lennar,US,United States,S&P 500,Consumer Discretionary
+LEU,Centrus Energy Corp.,US,United States,S&P 600,Energy
+LFST,Lifestance Health,US,United States,S&P 600,Health Care
+LFUS,Littelfuse,US,United States,S&P 400,Information Technology
+LGIH,LGI Homes,US,United States,S&P 600,Consumer Discretionary
+LGND,"Ligand Pharmaceuticals, Inc.",US,United States,S&P 600,Health Care
+LH,Labcorp,US,United States,S&P 500,Health Care
+LHX,L3Harris,US,United States,S&P 500,Industrials
+LIF,Life360,US,United States,S&P 600,Information Technology
+LII,Lennox International,US,United States,S&P 500,Industrials
+LIN,Linde plc,US,United States,S&P 500,Materials
+LITE,Lumentum,US,United States,S&P 500,Information Technology
+LIVN,LivaNova,US,United States,S&P 400,Health Care
+LKFN,Lakeland Financial,US,United States,S&P 600,Financials
+LKQ,LKQ Corporation,US,United States,S&P 600,Consumer Discretionary
+LLY,Lilly (Eli),US,United States,S&P 500,Health Care
+LMAT,LeMaitre Vascular,US,United States,S&P 600,Health Care
+LMT,Lockheed Martin,US,United States,S&P 500,Industrials
+LNC,Lincoln Financial,US,United States,S&P 600,Financials
+LNN,Lindsay Corporation,US,United States,S&P 600,Materials
+LNT,Alliant Energy,US,United States,S&P 500,Utilities
+LNTH,Lantheus Holdings,US,United States,S&P 400,Health Care
+LOPE,Grand Canyon Education,US,United States,S&P 400,Consumer Discretionary
+LOW,Lowe's,US,United States,S&P 500,Consumer Discretionary
+LPG,Dorian LPG Ltd.,US,United States,S&P 600,Energy
+LPX,Louisiana-Pacific,US,United States,S&P 400,Industrials
+LQDA,Liquidia Corporation,US,United States,S&P 600,Health Care
+LQDT,"Liquidity Services, Inc.",US,United States,S&P 600,Industrials
+LRCX,Lam Research,US,United States,S&P 500,Information Technology
+LRN,"Stride, Inc.",US,United States,S&P 600,Consumer Discretionary
+LSCC,Lattice Semiconductor,US,United States,S&P 400,Information Technology
+LSTR,Landstar System,US,United States,S&P 400,Industrials
+LTC,"LTC Properties, Inc.",US,United States,S&P 600,Real Estate
+LTH,"Life Time Group Holdings, Inc.",US,United States,S&P 600,Consumer Discretionary
+LULU,Lululemon Athletica,US,United States,S&P 500,Consumer Discretionary
+LUMN,Lumen Technologies,US,United States,S&P 600,Communication Services
+LUV,Southwest Airlines,US,United States,S&P 500,Industrials
+LVS,Las Vegas Sands,US,United States,S&P 500,Consumer Discretionary
+LW,Lamb Weston,US,United States,S&P 600,Consumer Staples
+LXP,Lexington Realty Trust,US,United States,S&P 600,Real Estate
+LYB,LyondellBasell,US,United States,S&P 500,Materials
+LYFT,"Lyft, Inc.",US,United States,S&P 600,Industrials
+LYV,Live Nation Entertainment,US,United States,S&P 500,Communication Services
+LZ,"LegalZoom.com, Inc.",US,United States,S&P 600,Industrials
+LZB,"La-Z-Boy, Inc.",US,United States,S&P 600,Consumer Discretionary
+M,Macy's,US,United States,S&P 400,Consumer Discretionary
+MA,Mastercard,US,United States,S&P 500,Financials
+MAA,Mid-America Apartment Communities,US,United States,S&P 500,Real Estate
+MAC,Macerich,US,United States,S&P 600,Real Estate
+MAN,ManpowerGroup,US,United States,S&P 600,Industrials
+MANH,Manhattan Associates,US,United States,S&P 400,Information Technology
+MAR,Marriott International,US,United States,S&P 500,Consumer Discretionary
+MARA,"MARA Holdings, Inc.",US,United States,S&P 600,Information Technology
+MAS,Masco,US,United States,S&P 500,Industrials
+MAT,Mattel,US,United States,S&P 400,Consumer Discretionary
+MATW,Matthews International Corporation,US,United States,S&P 600,Consumer Discretionary
+MATX,"Matson, Inc.",US,United States,S&P 600,Industrials
+MBC,"MasterBrand, Inc.",US,United States,S&P 600,Industrials
+MBGL,"Mobility Global, Inc.",US,United States,S&P 600,Industrials
+MBIN,Merchants Bancorp,US,United States,S&P 600,Financials
+MC,Moelis & Company,US,United States,S&P 600,Financials
+MCD,McDonald's,US,United States,S&P 500,Consumer Discretionary
+MCHP,Microchip Technology,US,United States,S&P 500,Information Technology
+MCK,McKesson,US,United States,S&P 500,Health Care
+MCO,Moody's Corporation,US,United States,S&P 500,Financials
+MCRI,"Monarch Casino & Resort, Inc.",US,United States,S&P 600,Consumer Discretionary
+MCY,Mercury General,US,United States,S&P 600,Financials
+MD,Pediatrix Medical Group,US,United States,S&P 600,Health Care
+MDLZ,Mondelez International,US,United States,S&P 500,Consumer Staples
+MDT,Medtronic,US,United States,S&P 500,Health Care
+MDU,"MDU Resources Group, Inc.",US,United States,S&P 600,Utilities
+MEDP,Medpace,US,United States,S&P 400,Health Care
+MET,MetLife,US,United States,S&P 500,Financials
+META,Meta Platforms,US,United States,S&P 500,Communication Services
+MFP,"Midera Food Processing, Inc.",US,United States,S&P 600,Industrials
+MGEE,"MGE Energy, Inc.",US,United States,S&P 600,Utilities
+MGM,MGM Resorts,US,United States,S&P 500,Consumer Discretionary
+MGY,"Magnolia Oil & Gas, Corp.",US,United States,S&P 600,Energy
+MHK,Mohawk Industries,US,United States,S&P 600,Consumer Discretionary
+MHO,"M/I Homes, Inc.",US,United States,S&P 600,Consumer Discretionary
+MIDD,Middleby,US,United States,S&P 400,Industrials
+MIR,"Mirion Technologies, Inc.",US,United States,S&P 600,Information Technology
+MKC,McCormick & Company,US,United States,S&P 500,Consumer Staples
+MKSI,MKS Instruments,US,United States,S&P 400,Information Technology
+MKTX,MarketAxess,US,United States,S&P 600,Financials
+MLI,Mueller Industries,US,United States,S&P 400,Industrials
+MLKN,"MillerKnoll, Inc.",US,United States,S&P 600,Industrials
+MLM,Martin Marietta Materials,US,United States,S&P 500,Materials
+MMI,"Marcus & Millichap, Inc.",US,United States,S&P 600,Real Estate
+MMM,3M,US,United States,S&P 500,Industrials
+MMS,Maximus Inc.,US,United States,S&P 400,Industrials
+MMSI,"Merit Medical Systems, Inc.",US,United States,S&P 600,Health Care
+MNST,Monster Beverage,US,United States,S&P 500,Consumer Staples
+MO,Altria,US,United States,S&P 500,Consumer Staples
+MOG-A,Moog Inc.,US,United States,S&P 400,Industrials
+MOH,Molina Healthcare,US,United States,S&P 400,Health Care
+MORN,"Morningstar, Inc.",US,United States,S&P 400,Financials
+MOS,Mosaic Company (The),US,United States,S&P 500,Materials
+MP,MP Materials,US,United States,S&P 400,Materials
+MPC,Marathon Petroleum,US,United States,S&P 500,Energy
+MPT,Medical Properties Trust,US,United States,S&P 600,Real Estate
+MPWR,Monolithic Power Systems,US,United States,S&P 500,Information Technology
+MRCY,Mercury Systems,US,United States,S&P 600,Industrials
+MRK,Merck & Co.,US,United States,S&P 500,Health Care
+MRNA,Moderna,US,United States,S&P 500,Health Care
+MRP,"Millrose Properties, Inc.",US,United States,S&P 600,Real Estate
+MRSH,Marsh McLennan,US,United States,S&P 500,Financials
+MRTN,"Marten Transport, Ltd.",US,United States,S&P 600,Industrials
+MRVL,Marvell Technology,US,United States,S&P 500,Information Technology
+MS,Morgan Stanley,US,United States,S&P 500,Financials
+MSA,MSA Safety,US,United States,S&P 400,Industrials
+MSCI,MSCI,US,United States,S&P 500,Financials
+MSEX,Middlesex Water Company,US,United States,S&P 600,Utilities
+MSFT,Microsoft,US,United States,S&P 500,Information Technology
+MSGS,Madison Square Garden Sports Corp.,US,United States,S&P 600,Communication Services
+MSI,Motorola Solutions,US,United States,S&P 500,Information Technology
+MSM,MSC Industrial Direct,US,United States,S&P 400,Industrials
+MTB,M&T Bank,US,United States,S&P 500,Financials
+MTCH,Match Group,US,United States,S&P 600,Communication Services
+MTD,Mettler Toledo,US,United States,S&P 500,Health Care
+MTDR,Matador Resources,US,United States,S&P 400,Energy
+MTG,MGIC Investment Corporation,US,United States,S&P 400,Financials
+MTH,Meritage Homes Corporation,US,United States,S&P 600,Consumer Discretionary
+MTN,Vail Resorts,US,United States,S&P 400,Consumer Discretionary
+MTRN,Materion Corp.,US,United States,S&P 600,Materials
+MTSI,MACOM Technology Solutions,US,United States,S&P 400,Information Technology
+MTUS,Metallus Inc,US,United States,S&P 600,Materials
+MTX,Minerals Technologies,US,United States,S&P 600,Materials
+MTZ,MasTec,US,United States,S&P 400,Industrials
+MU,Micron Technology,US,United States,S&P 500,Information Technology
+MUR,Murphy Oil,US,United States,S&P 400,Energy
+MUSA,Murphy USA,US,United States,S&P 400,Consumer Discretionary
+MWA,Mueller Water Products,US,United States,S&P 600,Industrials
+MXL,"MaxLinear, Inc.",US,United States,S&P 600,Information Technology
+MYRG,"MYR Group, Inc.",US,United States,S&P 600,Industrials
+MZTI,The Marzetti Company,US,United States,S&P 400,Consumer Staples
+NABL,"N-able, Inc.",US,United States,S&P 600,Information Technology
+NATL,NCR Atleos,US,United States,S&P 600,Financials
+NAVI,Navient,US,United States,S&P 600,Financials
+NBHC,National Bank Holdings Corporation,US,United States,S&P 600,Financials
+NBIX,Neurocrine Biosciences,US,United States,S&P 400,Health Care
+NBTB,"NBT Bancorp, Inc.",US,United States,S&P 600,Financials
+NCLH,Norwegian Cruise Line Holdings,US,United States,S&P 500,Consumer Discretionary
+NDAQ,"Nasdaq, Inc.",US,United States,S&P 500,Financials
+NDSN,Nordson Corporation,US,United States,S&P 500,Industrials
+NE,Noble Corporation,US,United States,S&P 600,Energy
+NEE,NextEra Energy,US,United States,S&P 500,Utilities
+NEM,Newmont,US,United States,S&P 500,Materials
+NEO,"NeoGenomics Laboratories, Inc.",US,United States,S&P 600,Health Care
+NEOG,Neogen,US,United States,S&P 600,Health Care
+NEU,NewMarket Corporation,US,United States,S&P 400,Materials
+NFG,National Fuel Gas,US,United States,S&P 400,Utilities
+NFLX,Netflix,US,United States,S&P 500,Communication Services
+NGVT,"Ingevity, Corp.",US,United States,S&P 600,Materials
+NHC,"National Healthcare, Corp.",US,United States,S&P 600,Health Care
+NHI,"National Health Investors, Inc.",US,United States,S&P 600,Real Estate
+NI,NiSource,US,United States,S&P 500,Utilities
+NIC,Nicolet Bankshares,US,United States,S&P 600,Financials
+NJR,New Jersey Resources,US,United States,S&P 400,Utilities
+NKE,"Nike, Inc.",US,United States,S&P 500,Consumer Discretionary
+NLY,Annaly Capital Management,US,United States,S&P 400,Financials
+NMIH,"NMI Holdings, Inc.",US,United States,S&P 600,Financials
+NNN,NNN Reit,US,United States,S&P 400,Real Estate
+NOC,Northrop Grumman,US,United States,S&P 500,Industrials
+NOG,"Northern Oil and Gas, Inc.",US,United States,S&P 600,Energy
+NOV,NOV Inc.,US,United States,S&P 400,Energy
+NOVT,Novanta,US,United States,S&P 400,Information Technology
+NOW,ServiceNow,US,United States,S&P 500,Information Technology
+NPK,"National Presto Industries, Inc.",US,United States,S&P 600,Industrials
+NPO,"EnPro Industries, Inc.",US,United States,S&P 600,Industrials
+NRG,NRG Energy,US,United States,S&P 500,Utilities
+NSC,Norfolk Southern,US,United States,S&P 500,Industrials
+NSIT,"Insight Enterprises, Inc.",US,United States,S&P 600,Industrials
+NSP,Insperity,US,United States,S&P 600,Industrials
+NSSC,Napco Security Technologies,US,United States,S&P 600,Information Technology
+NTAP,NetApp,US,United States,S&P 500,Information Technology
+NTCT,"NETSCOUT Systems, Inc.",US,United States,S&P 600,Information Technology
+NTNX,Nutanix,US,United States,S&P 400,Information Technology
+NTRS,Northern Trust,US,United States,S&P 500,Financials
+NTST,NETSTREIT Corp.,US,United States,S&P 600,Real Estate
+NUE,Nucor,US,United States,S&P 500,Materials
+NVDA,Nvidia,US,United States,S&P 500,Information Technology
+NVR,"NVR, Inc.",US,United States,S&P 500,Consumer Discretionary
+NVST,Envista Holdings,US,United States,S&P 400,Health Care
+NVT,nVent Electric plc,US,United States,S&P 400,Industrials
+NWBI,"Northwest Bancshares, Inc.",US,United States,S&P 600,Financials
+NWE,NorthWestern Energy,US,United States,S&P 400,Utilities
+NWL,Newell Brands,US,United States,S&P 600,Consumer Discretionary
+NWN,NW Natural,US,United States,S&P 600,Utilities
+NWS,News Corp (Class B),US,United States,S&P 500,Communication Services
+NWSA,News Corp (Class A),US,United States,S&P 500,Communication Services
+NX,Quanex Building Products Corporation,US,United States,S&P 600,Industrials
+NXPI,NXP Semiconductors,US,United States,S&P 500,Information Technology
+NXRT,"NexPoint Residential Trust, Inc.",US,United States,S&P 600,Real Estate
+NXST,Nexstar Media Group,US,United States,S&P 400,Communication Services
+NXT,Nextpower,US,United States,S&P 400,Industrials
+NYT,New York Times Company,US,United States,S&P 400,Communication Services
+O,Realty Income,US,United States,S&P 500,Real Estate
+OC,Owens Corning,US,United States,S&P 400,Industrials
+ODFL,Old Dominion,US,United States,S&P 500,Industrials
+OFG,OFG Bancorp,US,United States,S&P 600,Financials
+OGE,OGE Energy,US,United States,S&P 400,Utilities
+OGN,Organon & Co.,US,United States,S&P 600,Health Care
+OGS,One Gas,US,United States,S&P 400,Utilities
+OHI,Omega Healthcare Investors,US,United States,S&P 400,Real Estate
+OI,"O-I Glass, Inc.",US,United States,S&P 600,Materials
+OII,"Oceaneering International, Inc.",US,United States,S&P 600,Energy
+OKE,Oneok,US,United States,S&P 500,Energy
+OKTA,"Okta, Inc.",US,United States,S&P 500,Information Technology
+OLED,Universal Display,US,United States,S&P 400,Information Technology
+OLLI,Ollie's Bargain Outlet,US,United States,S&P 400,Consumer Discretionary
+OMC,Omnicom Group,US,United States,S&P 500,Communication Services
+OMCL,Omnicell,US,United States,S&P 600,Health Care
+ON,ON Semiconductor,US,United States,S&P 500,Information Technology
+ONB,Old National Bank,US,United States,S&P 400,Financials
+ONTO,Onto Innovation,US,United States,S&P 400,Information Technology
+OPCH,Option Care Health,US,United States,S&P 400,Health Care
+OPLN,"OPENLANE, Inc.",US,United States,S&P 600,Industrials
+ORA,Ormat Technologies,US,United States,S&P 400,Utilities
+ORCL,Oracle Corporation,US,United States,S&P 500,Information Technology
+ORI,Old Republic International,US,United States,S&P 400,Financials
+ORLY,O'Reilly Automotive,US,United States,S&P 500,Consumer Discretionary
+OSIS,"OSI Systems, Inc.",US,United States,S&P 600,Information Technology
+OSK,Oshkosh,US,United States,S&P 400,Industrials
+OSW,OneSpaWorld Holdings Limited,US,United States,S&P 600,Consumer Discretionary
+OTIS,Otis Worldwide,US,United States,S&P 500,Industrials
+OTTR,Otter Tail Corporation,US,United States,S&P 600,Utilities
+OUT,Outfront Media,US,United States,S&P 600,Real Estate
+OVV,Ovintiv,US,United States,S&P 400,Energy
+OXY,Occidental Petroleum,US,United States,S&P 500,Energy
+OZK,Bank OZK,US,United States,S&P 400,Financials
+P,Everpure,US,United States,S&P 500,Information Technology
+PAG,Penske Automotive Group,US,United States,S&P 400,Consumer Discretionary
+PAHC,Phibro Animal Health,US,United States,S&P 600,Health Care
+PANW,Palo Alto Networks,US,United States,S&P 500,Information Technology
+PARR,"Par Pacific Holdings, Inc.",US,United States,S&P 600,Energy
+PATH,UiPath,US,United States,S&P 400,Information Technology
+PATK,"Patrick Industries, Inc.",US,United States,S&P 600,Consumer Discretionary
+PAYC,Paycom,US,United States,S&P 600,Industrials
+PAYO,Payoneer Global Inc.,US,United States,S&P 600,Financials
+PAYX,Paychex,US,United States,S&P 500,Industrials
+PB,Prosperity Bancshares,US,United States,S&P 400,Financials
+PBF,PBF Energy,US,United States,S&P 400,Energy
+PBH,Prestige Consumer Healthcare,US,United States,S&P 600,Health Care
+PBI,"Pitney Bowes, Inc.",US,United States,S&P 600,Industrials
+PCAR,Paccar,US,United States,S&P 500,Industrials
+PCG,PG&E Corporation,US,United States,S&P 500,Utilities
+PCRX,"Pacira BioSciences, Inc.",US,United States,S&P 600,Health Care
+PCTY,Paylocity,US,United States,S&P 400,Industrials
+PDFS,"PDF Solutions, Inc.",US,United States,S&P 600,Information Technology
+PEB,Pebblebrook Hotel Trust,US,United States,S&P 600,Real Estate
+PECO,Phillips Edison & Company,US,United States,S&P 600,Real Estate
+PEG,Public Service Enterprise Group,US,United States,S&P 500,Utilities
+PEGA,Pegasystems,US,United States,S&P 400,Information Technology
+PEN,"Penumbra, Inc.",US,United States,S&P 400,Health Care
+PENG,"Penguin Solutions, Inc.",US,United States,S&P 600,Information Technology
+PENN,Penn Entertainment,US,United States,S&P 600,Consumer Discretionary
+PEP,PepsiCo,US,United States,S&P 500,Consumer Staples
+PFBC,Preferred Bank,US,United States,S&P 600,Financials
+PFE,Pfizer,US,United States,S&P 500,Health Care
+PFG,Principal Financial Group,US,United States,S&P 500,Financials
+PFGC,Performance Food Group,US,United States,S&P 400,Consumer Staples
+PFS,"Provident Financial Services, Inc.",US,United States,S&P 600,Financials
+PG,Procter & Gamble,US,United States,S&P 500,Consumer Staples
+PGNY,"Progyny, Inc.",US,United States,S&P 600,Health Care
+PGR,Progressive Corporation,US,United States,S&P 500,Financials
+PH,Parker Hannifin,US,United States,S&P 500,Industrials
+PHIN,"PHINIA, Inc.",US,United States,S&P 600,Consumer Discretionary
+PHM,PulteGroup,US,United States,S&P 500,Consumer Discretionary
+PI,"Impinj, Inc.",US,United States,S&P 600,Information Technology
+PII,Polaris,US,United States,S&P 400,Consumer Discretionary
+PINS,Pinterest,US,United States,S&P 400,Communication Services
+PIPR,Piper Sandler Companies,US,United States,S&P 600,Financials
+PJT,"PJT Partners, Inc.",US,United States,S&P 600,Financials
+PK,Park Hotels & Resorts,US,United States,S&P 400,Real Estate
+PKG,Packaging Corporation of America,US,United States,S&P 500,Materials
+PLAB,"Photronics, Inc.",US,United States,S&P 600,Information Technology
+PLD,Prologis,US,United States,S&P 500,Real Estate
+PLMR,"Palomar Holdings, Inc.",US,United States,S&P 600,Financials
+PLNT,Planet Fitness,US,United States,S&P 400,Consumer Discretionary
+PLTR,Palantir Technologies,US,United States,S&P 500,Information Technology
+PLUS,"ePlus, Inc.",US,United States,S&P 600,Information Technology
+PLXS,Plexus Corp.,US,United States,S&P 600,Information Technology
+PM,Philip Morris International,US,United States,S&P 500,Consumer Staples
+PMT,PennyMac Mortgage Investment Trust,US,United States,S&P 600,Real Estate
+PNC,PNC Financial Services,US,United States,S&P 500,Financials
+PNFP,Pinnacle Financial Partners,US,United States,S&P 400,Financials
+PNR,Pentair,US,United States,S&P 500,Industrials
+PNW,Pinnacle West Capital,US,United States,S&P 500,Utilities
+PODD,Insulet Corporation,US,United States,S&P 500,Health Care
+POOL,Pool Corporation,US,United States,S&P 600,Consumer Discretionary
+POR,Portland General Electric,US,United States,S&P 400,Utilities
+POST,Post Holdings,US,United States,S&P 400,Consumer Staples
+POWI,Power Integrations,US,United States,S&P 600,Information Technology
+POWL,"Powell Industries, Inc.",US,United States,S&P 600,Industrials
+PPC,Pilgrim's Pride,US,United States,S&P 400,Consumer Staples
+PPG,PPG Industries,US,United States,S&P 500,Materials
+PPL,PPL Corporation,US,United States,S&P 500,Utilities
+PPLI,People Inc.,US,United States,S&P 600,Communication Services
+PR,Permian Resources,US,United States,S&P 400,Energy
+PRDO,Perdoceo Education Corp.,US,United States,S&P 600,Consumer Discretionary
+PRG,"PROG Holdings, Inc.",US,United States,S&P 600,Financials
+PRGO,Perrigo,US,United States,S&P 600,Health Care
+PRGS,Progress Software Corporation,US,United States,S&P 600,Information Technology
+PRI,Primerica,US,United States,S&P 400,Financials
+PRIM,Primoris Services Corporation,US,United States,S&P 600,Industrials
+PRK,Park National Corp.,US,United States,S&P 600,Financials
+PRKS,United Parks & Resorts,US,United States,S&P 600,Consumer Discretionary
+PRLB,Protolabs,US,United States,S&P 600,Industrials
+PRSU,"Pursuit Attractions & Hospitality, Inc.",US,United States,S&P 600,Consumer Discretionary
+PRU,Prudential Financial,US,United States,S&P 500,Financials
+PRVA,"Privia Health Group, Inc.",US,United States,S&P 600,Health Care
+PSA,Public Storage,US,United States,S&P 500,Real Estate
+PSMT,PriceSmart,US,United States,S&P 600,Consumer Staples
+PSN,Parsons Corporation,US,United States,S&P 400,Industrials
+PSX,Phillips 66,US,United States,S&P 500,Energy
+PTC,PTC Inc.,US,United States,S&P 500,Information Technology
+PTCT,"PTC Therapeutics, Inc.",US,United States,S&P 600,Health Care
+PTEN,"Patterson-UTI Energy, Inc.",US,United States,S&P 600,Energy
+PTGX,"Protagonist Therapeutics, Inc.",US,United States,S&P 600,Health Care
+PTON,"Peloton Interactive, Inc.",US,United States,S&P 600,Consumer Discretionary
+PVH,PVH Corp.,US,United States,S&P 400,Consumer Discretionary
+PWR,Quanta Services,US,United States,S&P 500,Industrials
+PYPL,PayPal,US,United States,S&P 500,Financials
+PZZA,Papa John's Pizza,US,United States,S&P 600,Consumer Discretionary
+Q,Qnity Electronics,US,United States,S&P 500,Information Technology
+QCOM,Qualcomm,US,United States,S&P 500,Information Technology
+QDEL,QuidelOrtho,US,United States,S&P 600,Health Care
+QLYS,Qualys,US,United States,S&P 400,Information Technology
+QNST,"QuinStreet, Inc.",US,United States,S&P 600,Communication Services
+QRVO,Qorvo,US,United States,S&P 600,Information Technology
+QTWO,"Q2 Holdings, Inc.",US,United States,S&P 600,Information Technology
+R,Ryder,US,United States,S&P 400,Industrials
+RAL,Ralliant Corp,US,United States,S&P 600,Information Technology
+RAMP,"LiveRamp Holdings, Inc.",US,United States,S&P 600,Information Technology
+RBA,RB Global,US,United States,S&P 400,Industrials
+RBC,RBC Bearings,US,United States,S&P 400,Industrials
+RCL,Royal Caribbean Group,US,United States,S&P 500,Consumer Discretionary
+RCUS,"Arcus Biosciences, Inc.",US,United States,S&P 600,Health Care
+RDDT,Reddit,US,United States,S&P 500,Communication Services
+RDN,"Radian Group, Inc.",US,United States,S&P 600,Financials
+RDNT,"RadNet, Inc.",US,United States,S&P 600,Health Care
+REG,Regency Centers,US,United States,S&P 500,Real Estate
+REGN,Regeneron Pharmaceuticals,US,United States,S&P 500,Health Care
+RELY,Remitly,US,United States,S&P 600,Financials
+RES,"RPC, Inc.",US,United States,S&P 600,Energy
+REX,REX American Resources Corporation,US,United States,S&P 600,Energy
+REXR,Rexford Industrial Realty,US,United States,S&P 400,Real Estate
+REYN,Reynolds Consumer Products,US,United States,S&P 600,Consumer Staples
+REZI,"Resideo Technologies, Inc.",US,United States,S&P 600,Industrials
+RF,Regions Financial Corporation,US,United States,S&P 500,Financials
+RGA,Reinsurance Group of America,US,United States,S&P 400,Financials
+RGEN,Repligen,US,United States,S&P 400,Health Care
+RGLD,Royal Gold,US,United States,S&P 400,Materials
+RH,RH,US,United States,S&P 400,Consumer Discretionary
+RHI,Robert Half,US,United States,S&P 600,Industrials
+RHP,Ryman Hospitality Properties,US,United States,S&P 600,Real Estate
+RITM,Rithm Capital,US,United States,S&P 600,Financials
+RJF,Raymond James Financial,US,United States,S&P 500,Financials
+RL,Ralph Lauren Corporation,US,United States,S&P 500,Consumer Discretionary
+RLI,RLI Corp.,US,United States,S&P 400,Financials
+RMBS,Rambus,US,United States,S&P 400,Information Technology
+RMD,ResMed,US,United States,S&P 500,Health Care
+RNG,"RingCentral, Inc.",US,United States,S&P 600,Information Technology
+RNR,RenaissanceRe,US,United States,S&P 400,Financials
+RNST,Renasant Corp.,US,United States,S&P 600,Financials
+ROAD,"Construction Partners, Inc.",US,United States,S&P 600,Industrials
+ROCK,"Gibraltar Industries, Inc.",US,United States,S&P 600,Industrials
+ROG,Rogers Corporation,US,United States,S&P 600,Information Technology
+ROIV,Roivant Sciences,US,United States,S&P 400,Health Care
+ROK,Rockwell Automation,US,United States,S&P 500,Industrials
+ROKU,"Roku, Inc.",US,United States,S&P 400,Communication Services
+ROL,"Rollins, Inc.",US,United States,S&P 500,Industrials
+ROP,Roper Technologies,US,United States,S&P 500,Information Technology
+ROST,Ross Stores,US,United States,S&P 500,Consumer Discretionary
+RPM,RPM International,US,United States,S&P 400,Materials
+RRC,Range Resources,US,United States,S&P 400,Energy
+RRR,"Red Rock Resorts, Inc.",US,United States,S&P 600,Consumer Discretionary
+RRX,Regal Rexnord,US,United States,S&P 400,Industrials
+RS,"Reliance, Inc.",US,United States,S&P 400,Materials
+RSG,Republic Services,US,United States,S&P 500,Industrials
+RSI,"Rush Street Interactive, Inc.",US,United States,S&P 600,Consumer Discretionary
+RTX,RTX Corporation,US,United States,S&P 500,Industrials
+RUN,Sunrun,US,United States,S&P 600,Industrials
+RUSHA,Rush Enterprises,US,United States,S&P 600,Industrials
+RVTY,Revvity,US,United States,S&P 500,Health Care
+RXO,"RXO, Inc.",US,United States,S&P 600,Industrials
+RYAN,Ryan Specialty,US,United States,S&P 400,Financials
+RYN,Rayonier,US,United States,S&P 400,Real Estate
+SABR,Sabre,US,United States,S&P 600,Consumer Discretionary
+SAFE,"Safehold, Inc.",US,United States,S&P 600,Real Estate
+SAFT,"Safety Insurance Group, Inc.",US,United States,S&P 600,Financials
+SAH,"Sonic Automotive, Inc.",US,United States,S&P 600,Consumer Discretionary
+SAIA,Saia,US,United States,S&P 400,Industrials
+SAIC,Science Applications Intl Corp,US,United States,S&P 400,Industrials
+SANM,Sanmina Corporation,US,United States,S&P 400,Information Technology
+SARO,StandardAero,US,United States,S&P 400,Industrials
+SBAC,SBA Communications,US,United States,S&P 500,Real Estate
+SBCF,Seacoast Banking Corporation of Florida,US,United States,S&P 600,Financials
+SBH,"Sally Beauty Holdings, Inc.",US,United States,S&P 600,Consumer Discretionary
+SBRA,Sabra Health Care REIT,US,United States,S&P 400,Real Estate
+SBSI,"Southside Bancshares, Inc.",US,United States,S&P 600,Financials
+SBUX,Starbucks,US,United States,S&P 500,Consumer Discretionary
+SCHL,Scholastic Corporation,US,United States,S&P 600,Consumer Discretionary
+SCHW,Charles Schwab Corporation,US,United States,S&P 500,Financials
+SCI,Service Corp Intl,US,United States,S&P 400,Consumer Discretionary
+SCL,Stepan Company,US,United States,S&P 600,Materials
+SCSC,"ScanSource, Inc.",US,United States,S&P 600,Information Technology
+SDGR,"Schrödinger, Inc.",US,United States,S&P 600,Health Care
+SEDG,SolarEdge,US,United States,S&P 600,Information Technology
+SEI,"Solaris Energy Infrastructure, Inc.",US,United States,S&P 600,Energy
+SEIC,SEI Investments Company,US,United States,S&P 400,Financials
+SEZL,Sezzle,US,United States,S&P 600,Financials
+SF,Stifel,US,United States,S&P 400,Financials
+SFBS,"ServisFirst Bancshares, Inc.",US,United States,S&P 600,Financials
+SFM,Sprouts Farmers Market,US,United States,S&P 400,Consumer Staples
+SFNC,Simmons First National Corporation,US,United States,S&P 600,Financials
+SGI,Somnigroup International,US,United States,S&P 400,Consumer Discretionary
+SHAK,"Shake Shack, Inc.",US,United States,S&P 600,Consumer Discretionary
+SHC,Sotera Health,US,United States,S&P 400,Health Care
+SHEN,Shenandoah Telecommunications Co,US,United States,S&P 600,Communication Services
+SHO,"Sunstone Hotel Investors, Inc.",US,United States,S&P 600,Real Estate
+SHOO,"Steven Madden, Ltd.",US,United States,S&P 600,Consumer Discretionary
+SHW,Sherwin-Williams,US,United States,S&P 500,Materials
+SIG,Signet Jewelers,US,United States,S&P 600,Consumer Discretionary
+SIGI,Selective Insurance Group,US,United States,S&P 400,Financials
+SIRI,SiriusXM,US,United States,S&P 400,Communication Services
+SITM,SiTime,US,United States,S&P 400,Information Technology
+SJM,J.M. Smucker Company (The),US,United States,S&P 500,Consumer Staples
+SKT,"Tanger Factory Outlet Centers, Inc.",US,United States,S&P 600,Real Estate
+SKY,"Champion Homes, Inc.",US,United States,S&P 600,Consumer Discretionary
+SKYD,Skydance,US,United States,S&P 500,Communication Services
+SKYW,"SkyWest, Inc.",US,United States,S&P 600,Industrials
+SLAB,Silicon Labs,US,United States,S&P 400,Information Technology
+SLB,Schlumberger,US,United States,S&P 500,Energy
+SLG,SL Green Realty,US,United States,S&P 600,Real Estate
+SLGN,Silgan Holdings,US,United States,S&P 400,Materials
+SLM,SLM Corp,US,United States,S&P 400,Financials
+SLVM,Sylvamo Corp.,US,United States,S&P 600,Materials
+SM,SM Energy Company,US,United States,S&P 600,Energy
+SMCI,Supermicro,US,United States,S&P 500,Information Technology
+SMG,Scotts Miracle-Gro Company,US,United States,S&P 400,Materials
+SMP,"Standard Motor Products, Inc.",US,United States,S&P 600,Consumer Discretionary
+SMPL,Simply Good Foods Company,US,United States,S&P 600,Consumer Staples
+SMTC,Semtech,US,United States,S&P 400,Information Technology
+SN,SharkNinja,US,United States,S&P 400,Consumer Discretionary
+SNA,Snap-on,US,United States,S&P 500,Industrials
+SNDK,Sandisk,US,United States,S&P 500,Information Technology
+SNDR,Schneider National,US,United States,S&P 600,Industrials
+SNEX,StoneX Group Inc.,US,United States,S&P 600,Financials
+SNPS,Synopsys,US,United States,S&P 500,Information Technology
+SNX,TD Synnex,US,United States,S&P 400,Information Technology
+SO,Southern Company,US,United States,S&P 500,Utilities
+SOLS,Solstice Advanced Materials,US,United States,S&P 400,Materials
+SOLV,Solventum,US,United States,S&P 500,Health Care
+SON,Sonoco,US,United States,S&P 400,Materials
+SONO,"Sonos, Inc.",US,United States,S&P 600,Consumer Discretionary
+SPG,Simon Property Group,US,United States,S&P 500,Real Estate
+SPGI,S&P Global,US,United States,S&P 500,Financials
+SPHR,Sphere Entertainment,US,United States,S&P 600,Communication Services
+SPNT,SiriusPoint Ltd.,US,United States,S&P 600,Financials
+SPSC,"SPS Commerce, Inc.",US,United States,S&P 600,Information Technology
+SPXC,SPX Technologies,US,United States,S&P 400,Industrials
+SR,Spire,US,United States,S&P 400,Utilities
+SRE,Sempra,US,United States,S&P 500,Utilities
+SRPT,Sarepta Therapeutics,US,United States,S&P 600,Health Care
+SSB,South State Bank,US,United States,S&P 400,Financials
+SSD,Simpson Manufacturing,US,United States,S&P 400,Industrials
+ST,Sensata Technologies,US,United States,S&P 400,Industrials
+STAA,STAAR Surgical Company,US,United States,S&P 600,Health Care
+STAG,STAG Industrial,US,United States,S&P 400,Real Estate
+STBA,"S&T Bancorp, Inc.",US,United States,S&P 600,Financials
+STC,Stewart Information Services Corporation,US,United States,S&P 600,Financials
+STE,Steris,US,United States,S&P 500,Health Care
+STEP,StepStone Group,US,United States,S&P 600,Financials
+STLD,Steel Dynamics,US,United States,S&P 500,Materials
+STRA,"Strategic Education, Inc.",US,United States,S&P 600,Consumer Discretionary
+STRL,Sterling Infrastructure,US,United States,S&P 400,Industrials
+STT,State Street Corporation,US,United States,S&P 500,Financials
+STWD,Starwood Property Trust,US,United States,S&P 400,Financials
+STX,Seagate Technology,US,United States,S&P 500,Information Technology
+STZ,Constellation Brands,US,United States,S&P 500,Consumer Staples
+SUI,Sun Communities,US,United States,S&P 400,Real Estate
+SUPN,"Supernus Pharmaceuticals, Inc.",US,United States,S&P 600,Health Care
+SW,Smurfit Westrock,US,United States,S&P 500,Materials
+SWK,Stanley Black & Decker,US,United States,S&P 500,Industrials
+SWKS,Skyworks Solutions,US,United States,S&P 500,Information Technology
+SWX,Southwest Gas Corp,US,United States,S&P 400,Utilities
+SXI,Standex International Corporation,US,United States,S&P 600,Industrials
+SXT,Sensient Technologies,US,United States,S&P 600,Materials
+SYF,Synchrony Financial,US,United States,S&P 500,Financials
+SYK,Stryker Corporation,US,United States,S&P 500,Health Care
+SYNA,Synaptics,US,United States,S&P 400,Information Technology
+SYY,Sysco,US,United States,S&P 500,Consumer Staples
+T,AT&T,US,United States,S&P 500,Communication Services
+TALO,"Talos Energy, Inc.",US,United States,S&P 600,Energy
+TBBK,"The Bancorp, Inc.",US,United States,S&P 600,Financials
+TCBI,Texas Capital Bancshares,US,United States,S&P 400,Financials
+TDC,Teradata,US,United States,S&P 600,Information Technology
+TDG,TransDigm Group,US,United States,S&P 500,Industrials
+TDS,"Telephone and Data Systems, Inc.",US,United States,S&P 600,Communication Services
+TDW,"Tidewater, Inc.",US,United States,S&P 600,Energy
+TDY,Teledyne Technologies,US,United States,S&P 500,Information Technology
+TECH,Bio-Techne,US,United States,S&P 500,Health Care
+TEL,TE Connectivity,US,United States,S&P 500,Information Technology
+TER,Teradyne,US,United States,S&P 500,Information Technology
+TEX,Terex,US,United States,S&P 400,Industrials
+TFC,Truist Financial,US,United States,S&P 500,Financials
+TFIN,"Triumph Bancorp, Inc.",US,United States,S&P 600,Financials
+TFX,Teleflex,US,United States,S&P 600,Health Care
+TGT,Target Corporation,US,United States,S&P 500,Consumer Staples
+TGTX,"TG Therapeutics, Inc.",US,United States,S&P 600,Health Care
+THC,Tenet Health,US,United States,S&P 400,Health Care
+THG,Hanover Insurance,US,United States,S&P 400,Financials
+THO,Thor Industries,US,United States,S&P 400,Consumer Discretionary
+THRM,Gentherm Incorporated,US,United States,S&P 600,Consumer Discretionary
+TILE,"Interface, Inc.",US,United States,S&P 600,Industrials
+TJX,TJX Companies,US,United States,S&P 500,Consumer Discretionary
+TKO,TKO Group Holdings,US,United States,S&P 500,Communication Services
+TKR,Timken,US,United States,S&P 400,Industrials
+TLN,Talen Energy,US,United States,S&P 400,Utilities
+TMDX,"TransMedics Group, Inc.",US,United States,S&P 600,Health Care
+TMO,Thermo Fisher Scientific,US,United States,S&P 500,Health Care
+TMP,Tompkins Financial Corporation,US,United States,S&P 600,Financials
+TMUS,T-Mobile US,US,United States,S&P 500,Communication Services
+TNC,Tennant Company,US,United States,S&P 600,Industrials
+TNDM,Tandem Diabetes Care,US,United States,S&P 600,Health Care
+TNL,Travel + Leisure Co.,US,United States,S&P 400,Consumer Discretionary
+TOL,Toll Brothers,US,United States,S&P 400,Consumer Discretionary
+TOST,"Toast, Inc.",US,United States,S&P 400,Financials
+TPC,Tutor Perini Corporation,US,United States,S&P 600,Industrials
+TPL,Texas Pacific Land Corporation,US,United States,S&P 500,Energy
+TPR,"Tapestry, Inc.",US,United States,S&P 500,Consumer Discretionary
+TR,"Tootsie Roll Industries, Inc.",US,United States,S&P 600,Consumer Staples
+TREX,Trex,US,United States,S&P 400,Industrials
+TRGP,Targa Resources,US,United States,S&P 500,Energy
+TRIP,TripAdvisor,US,United States,S&P 600,Communication Services
+TRMB,Trimble Inc.,US,United States,S&P 500,Information Technology
+TRMK,Trustmark Corp.,US,United States,S&P 600,Financials
+TRN,"Trinity Industries, Inc.",US,United States,S&P 600,Industrials
+TRNO,Terreno Realty Corporation,US,United States,S&P 600,Real Estate
+TROW,T. Rowe Price,US,United States,S&P 500,Financials
+TRST,TrustCo Bank Corp NY,US,United States,S&P 600,Financials
+TRU,TransUnion,US,United States,S&P 400,Industrials
+TRUP,Trupanion,US,United States,S&P 600,Financials
+TRV,Travelers Companies (The),US,United States,S&P 500,Financials
+TSCO,Tractor Supply,US,United States,S&P 500,Consumer Discretionary
+TSLA,"Tesla, Inc.",US,United States,S&P 500,Consumer Discretionary
+TSN,Tyson Foods,US,United States,S&P 500,Consumer Staples
+TT,Trane Technologies,US,United States,S&P 500,Industrials
+TTC,Toro,US,United States,S&P 400,Industrials
+TTEK,Tetra Tech,US,United States,S&P 400,Industrials
+TTMI,TTM Technologies,US,United States,S&P 400,Information Technology
+TTWO,Take-Two Interactive,US,United States,S&P 500,Communication Services
+TWLO,Twilio,US,United States,S&P 500,Information Technology
+TXN,Texas Instruments,US,United States,S&P 500,Information Technology
+TXNM,TXNM Energy,US,United States,S&P 400,Utilities
+TXRH,Texas Roadhouse,US,United States,S&P 400,Consumer Discretionary
+TXT,Textron,US,United States,S&P 500,Industrials
+TYL,Tyler Technologies,US,United States,S&P 500,Information Technology
+UA,Under Armour (Class C),US,United States,S&P 600,Consumer Discretionary
+UAA,Under Armour (Class A),US,United States,S&P 600,Consumer Discretionary
+UAL,United Airlines Holdings,US,United States,S&P 500,Industrials
+UBER,Uber,US,United States,S&P 500,Industrials
+UBSI,United Bankshares,US,United States,S&P 400,Financials
+UCB,"United Community Banks, Inc.",US,United States,S&P 600,Financials
+UCTT,"Ultra Clean Holdings, Inc.",US,United States,S&P 600,Information Technology
+UDR,"UDR, Inc.",US,United States,S&P 500,Real Estate
+UE,Urban Edge Properties,US,United States,S&P 600,Real Estate
+UFCS,"United Fire Group, Inc.",US,United States,S&P 600,Financials
+UFPI,UFP Industries,US,United States,S&P 400,Industrials
+UFPT,"UFP Technologies, Inc.",US,United States,S&P 600,Health Care
+UGI,UGI Corp,US,United States,S&P 400,Utilities
+UHS,Universal Health Services,US,United States,S&P 500,Health Care
+ULS,UL Solutions,US,United States,S&P 400,Industrials
+ULTA,Ulta Beauty,US,United States,S&P 500,Consumer Discretionary
+UMBF,UMB Financial Corp.,US,United States,S&P 400,Financials
+UNF,UniFirst Corporation,US,United States,S&P 600,Industrials
+UNFI,United Natural Foods Inc,US,United States,S&P 600,Consumer Staples
+UNH,UnitedHealth Group,US,United States,S&P 500,Health Care
+UNIT,Uniti Group,US,United States,S&P 600,Communication Services
+UNM,Unum,US,United States,S&P 400,Financials
+UNP,Union Pacific Corporation,US,United States,S&P 500,Industrials
+UPBD,"Upbound Group, Inc.",US,United States,S&P 600,Consumer Discretionary
+UPS,United Parcel Service,US,United States,S&P 500,Industrials
+UPWK,"Upwork, Inc.",US,United States,S&P 600,Industrials
+URBN,"Urban Outfitters, Inc.",US,United States,S&P 600,Consumer Discretionary
+URI,United Rentals,US,United States,S&P 500,Industrials
+USB,U.S. Bancorp,US,United States,S&P 500,Financials
+USFD,US Foods,US,United States,S&P 400,Consumer Staples
+USLM,"United States Lime & Minerals, Inc.",US,United States,S&P 600,Materials
+USPH,"U.S. Physical Therapy, Inc.",US,United States,S&P 600,Health Care
+UTHR,United Therapeutics,US,United States,S&P 400,Health Care
+UTI,Universal Technical Institute,US,United States,S&P 600,Consumer Discretionary
+UTL,Unitil Corporation,US,United States,S&P 600,Utilities
+UVV,Universal Corporation,US,United States,S&P 600,Consumer Staples
+V,Visa Inc.,US,United States,S&P 500,Financials
+VAC,Marriott Vacations Worldwide,US,United States,S&P 600,Consumer Discretionary
+VAL,Valaris,US,United States,S&P 400,Energy
+VC,Visteon,US,United States,S&P 400,Consumer Discretionary
+VCEL,Vericel,US,United States,S&P 600,Health Care
+VCTR,"Victory Capital Holdings, Inc.",US,United States,S&P 600,Financials
+VCYT,"Veracyte, Inc.",US,United States,S&P 600,Health Care
+VECO,Veeco Instruments Inc.,US,United States,S&P 600,Information Technology
+VEEV,Veeva Systems,US,United States,S&P 500,Health Care
+VFC,VF Corporation,US,United States,S&P 400,Consumer Discretionary
+VGNT,Versigent PLC,US,United States,S&P 600,Consumer Discretionary
+VIAV,Viavi Solutions,US,United States,S&P 400,Information Technology
+VICI,Vici Properties,US,United States,S&P 500,Real Estate
+VICR,Vicor Corporation,US,United States,S&P 400,Industrials
+VIR,"Vir Biotechnology, Inc.",US,United States,S&P 600,Health Care
+VIRT,"Virtu Financial, Inc.",US,United States,S&P 600,Financials
+VLO,Valero Energy,US,United States,S&P 500,Energy
+VLTO,Veralto,US,United States,S&P 500,Industrials
+VLY,Valley Bank,US,United States,S&P 400,Financials
+VMC,Vulcan Materials Company,US,United States,S&P 500,Materials
+VMI,Valmont Industries,US,United States,S&P 400,Industrials
+VMRK,Vivmark Residential,US,United States,S&P 500,Real Estate
+VNO,Vornado Realty Trust,US,United States,S&P 400,Real Estate
+VNOM,Viper Energy,US,United States,S&P 400,Energy
+VNT,Vontier,US,United States,S&P 400,Information Technology
+VOYA,Voya Financial,US,United States,S&P 400,Financials
+VRRM,Verra Mobility Corporation,US,United States,S&P 600,Industrials
+VRSK,Verisk Analytics,US,United States,S&P 500,Industrials
+VRSN,Verisign,US,United States,S&P 500,Information Technology
+VRT,Vertiv,US,United States,S&P 500,Industrials
+VRTS,"Virtus Investment Partners, Inc.",US,United States,S&P 600,Financials
+VRTX,Vertex Pharmaceuticals,US,United States,S&P 500,Health Care
+VSAT,"Viasat, Inc.",US,United States,S&P 600,Information Technology
+VSEC,VSE Corporation,US,United States,S&P 600,Industrials
+VSH,Vishay Intertechnology,US,United States,S&P 600,Information Technology
+VSNT,"Versant Media Group, Inc.",US,United States,S&P 600,Communication Services
+VST,Vistra Corp.,US,United States,S&P 500,Utilities
+VSTS,Vestis,US,United States,S&P 600,Industrials
+VSXY,Victoria's Secret,US,United States,S&P 600,Consumer Discretionary
+VTOL,Bristow Group Inc.,US,United States,S&P 600,Energy
+VTR,Ventas,US,United States,S&P 500,Real Estate
+VTRS,Viatris,US,United States,S&P 500,Health Care
+VVV,Valvoline,US,United States,S&P 400,Consumer Discretionary
+VVX,"V2X, Inc.",US,United States,S&P 600,Industrials
+VYLR,Vylor,US,United States,S&P 500,Consumer Staples
+VYX,NCR Voyix,US,United States,S&P 600,Information Technology
+VZ,Verizon,US,United States,S&P 500,Communication Services
+WAB,Wabtec,US,United States,S&P 500,Industrials
+WABC,Westamerica Bank,US,United States,S&P 600,Financials
+WAFD,"WaFd, Inc.",US,United States,S&P 600,Financials
+WAL,Western Alliance Bancorporation,US,United States,S&P 400,Financials
+WAT,Waters Corporation,US,United States,S&P 500,Health Care
+WAY,Waystar Holding Corp,US,United States,S&P 600,Health Care
+WCC,WESCO International,US,United States,S&P 400,Industrials
+WD,"Walker & Dunlop, Inc.",US,United States,S&P 600,Financials
+WDAY,"Workday, Inc.",US,United States,S&P 500,Information Technology
+WDC,Western Digital,US,United States,S&P 500,Information Technology
+WDFC,WD-40 Company,US,United States,S&P 600,Consumer Staples
+WEC,WEC Energy Group,US,United States,S&P 500,Utilities
+WELL,Welltower,US,United States,S&P 500,Real Estate
+WEN,The Wendy's Company,US,United States,S&P 600,Consumer Discretionary
+WERN,Werner Enterprises,US,United States,S&P 600,Industrials
+WEX,WEX Inc.,US,United States,S&P 400,Financials
+WFC,Wells Fargo,US,United States,S&P 500,Financials
+WFRD,Weatherford International,US,United States,S&P 400,Energy
+WGO,"Winnebago Industries, Inc.",US,United States,S&P 600,Consumer Discretionary
+WH,Wyndham Hotels & Resorts,US,United States,S&P 400,Consumer Discretionary
+WHD,"Cactus, Inc.",US,United States,S&P 600,Energy
+WHR,Whirlpool Corporation,US,United States,S&P 400,Consumer Discretionary
+WINA,Winmark,US,United States,S&P 600,Consumer Discretionary
+WING,Wingstop,US,United States,S&P 400,Consumer Discretionary
+WKC,World Kinect Corporation,US,United States,S&P 600,Energy
+WLK,Westlake Corporation,US,United States,S&P 400,Materials
+WLY,John Wiley & Sons,US,United States,S&P 600,Communication Services
+WM,Waste Management,US,United States,S&P 500,Industrials
+WMB,Williams Companies,US,United States,S&P 500,Energy
+WMG,Warner Music Group,US,United States,S&P 400,Communication Services
+WMS,Advanced Drainage Systems,US,United States,S&P 400,Industrials
+WMT,Walmart,US,United States,S&P 500,Consumer Staples
+WOR,Worthington Enterprises,US,United States,S&P 600,Industrials
+WPC,W. P. Carey,US,United States,S&P 400,Real Estate
+WRB,W. R. Berkley Corporation,US,United States,S&P 500,Financials
+WRBY,Warby Parker,US,United States,S&P 600,Consumer Discretionary
+WRLD,World Acceptance Corporation,US,United States,S&P 600,Financials
+WS,Worthington Steel,US,United States,S&P 600,Materials
+WSBC,WesBanco,US,United States,S&P 600,Financials
+WSC,WillScot Holdings Corp.,US,United States,S&P 600,Industrials
+WSFS,WSFS Financial Corporation,US,United States,S&P 600,Financials
+WSM,"Williams-Sonoma, Inc.",US,United States,S&P 500,Consumer Discretionary
+WSO,Watsco,US,United States,S&P 400,Industrials
+WST,West Pharmaceutical Services,US,United States,S&P 500,Health Care
+WT,"WisdomTree Investments, Inc.",US,United States,S&P 600,Financials
+WTFC,Wintrust Financial,US,United States,S&P 400,Financials
+WTRG,Essential Utilities,US,United States,S&P 400,Utilities
+WTS,Watts Water Technologies,US,United States,S&P 400,Industrials
+WTW,Willis Towers Watson,US,United States,S&P 500,Financials
+WU,Western Union,US,United States,S&P 600,Financials
+WWD,"Woodward, Inc.",US,United States,S&P 400,Industrials
+WWW,"Wolverine World Wide, Inc.",US,United States,S&P 600,Consumer Discretionary
+WY,Weyerhaeuser,US,United States,S&P 500,Real Estate
+WYNN,Wynn Resorts,US,United States,S&P 500,Consumer Discretionary
+XEL,Xcel Energy,US,United States,S&P 500,Utilities
+XHR,"Xenia Hotels & Resorts, Inc.",US,United States,S&P 600,Real Estate
+XNCR,Xencor Inc,US,United States,S&P 600,Health Care
+XOM,ExxonMobil,US,United States,S&P 500,Energy
+XPEL,"XPEL, Inc.",US,United States,S&P 600,Consumer Discretionary
+XPO,"XPO, Inc.",US,United States,S&P 400,Industrials
+XRAY,Dentsply Sirona,US,United States,S&P 400,Health Care
+XYL,Xylem Inc.,US,United States,S&P 500,Industrials
+XYZ,"Block, Inc.",US,United States,S&P 500,Financials
+YELP,"Yelp, Inc.",US,United States,S&P 600,Communication Services
+YETI,Yeti Holdings,US,United States,S&P 400,Consumer Discretionary
+YOU,"Clear Secure, Inc.",US,United States,S&P 600,Information Technology
+YUM,Yum! Brands,US,United States,S&P 500,Consumer Discretionary
+ZBH,Zimmer Biomet,US,United States,S&P 500,Health Care
+ZBRA,Zebra Technologies,US,United States,S&P 500,Information Technology
+ZD,Ziff Davis,US,United States,S&P 600,Communication Services
+ZION,Zions Bancorporation,US,United States,S&P 400,Financials
+ZTS,Zoetis,US,United States,S&P 500,Health Care
+ZWS,Zurn Elkay Water Solutions Corp.,US,United States,S&P 600,Industrials

@@ -14,7 +14,9 @@ skips all tickers that are already in the cache (younger than
 config.CACHE_MAX_AGE_DAYS) and continues where it stopped.
 
 We also download the monthly share price history of all tickers in a few
-big "batch" requests (download_price_history).
+big "batch" requests (download_price_history), and the monthly history of the
+market indices (S&P 500, SPI, STOXX Europe 600) that we need for our own beta
+calculation (download_index_history).
 
 Nothing is cleaned or computed here; that happens in process.py.
 """
@@ -37,6 +39,9 @@ logger = logging.getLogger(__name__)
 
 # Raw price history (before cleaning) is saved here.
 RAW_PRICES_FILE = config.RAW_CACHE_DIR / "prices_monthly_raw.csv"
+
+# Raw monthly prices of the market indices are saved here.
+RAW_INDEX_PRICES_FILE = config.RAW_CACHE_DIR / "index_prices_monthly_raw.csv"
 
 
 def print_progress(message, fraction):
@@ -330,3 +335,35 @@ def download_price_history(tickers, progress=None):
     prices.to_csv(RAW_PRICES_FILE, index=False)
     progress(f"Monthly prices downloaded for {prices['ticker'].nunique() if not prices.empty else 0} tickers", 1.0)
     return prices
+
+
+def download_index_history(progress=None, save_to=RAW_INDEX_PRICES_FILE):
+    """Download the monthly history of the market indices (one request).
+
+    The indices are listed in config.MARKET_INDEX_BY_REGION (one per region).
+    Returns a table with the columns region, index_ticker, date, close,
+    adj_close. If Yahoo gives nothing, the table is empty (the beta columns
+    are then empty, but the update does not fail).
+    """
+    if progress is None:
+        progress = print_progress
+    columns = ["region", "index_ticker", "date", "close", "adj_close"]
+    index_tickers = list(config.MARKET_INDEX_BY_REGION.values())
+    progress("Downloading monthly prices of the market indices", 0.0)
+    long_table = download_price_chunk(index_tickers)
+
+    tables = []
+    for region, index_ticker in config.MARKET_INDEX_BY_REGION.items():
+        table = long_table[long_table["ticker"] == index_ticker].rename(columns={"ticker": "index_ticker"})
+        if table.empty:
+            logger.warning("No price history for the %s index %s", region, index_ticker)
+            continue
+        table.insert(0, "region", region)
+        tables.append(table)
+    index_prices = pd.concat(tables, ignore_index=True)[columns] if tables else pd.DataFrame(columns=columns)
+
+    if save_to is not None:
+        save_to.parent.mkdir(parents=True, exist_ok=True)
+        index_prices.to_csv(save_to, index=False)
+    progress(f"Index prices downloaded for {index_prices['region'].nunique()} regions", 1.0)
+    return index_prices

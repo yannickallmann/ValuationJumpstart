@@ -1,0 +1,47 @@
+{
+  "created_at": "2026-11-04T22:54:58",
+  "duration_minutes": 2.5,
+  "yfinance_version": "1.8.0",
+  "universe_size": 2246,
+  "companies": 2245,
+  "companies_per_region": {
+    "US": 1501,
+    "Europe": 540,
+    "Switzerland": 204
+  },
+  "downloaded_now": 0,
+  "taken_from_cache": 2245,
+  "failed_tickers": [
+    "CWEN-A"
+  ],
+  "warnings": [],
+  "stats": {
+    "companies": 2245,
+    "success_rate": 1.0,
+    "success_rate_Europe": 1.0,
+    "success_rate_Switzerland": 1.0,
+    "success_rate_US": 0.999,
+    "share_with_market_cap": 1.0,
+    "share_with_revenue_ttm": 1.0,
+    "share_with_sector": 0.999,
+    "usable_for_multiples": 1859,
+    "median_ev_ebitda": 13.66,
+    "us_10y_yield": 4.95,
+    "us_10y_date": "2026-11-03",
+    "history_rows": 25761,
+    "share_us_with_sec": 0.947,
+    "median_sec_years_with_revenue": 17.0,
+    "share_with_beta_regression": 0.972,
+    "index_regions": [
+      "Europe",
+      "Switzerland",
+      "US"
+    ],
+    "previous_company_count": 35,
+    "sec_downloaded": 0,
+    "sec_from_cache": 1495,
+    "sec_failed": 0,
+    "sec_without_cik": 5,
+    "sec_without_data": 9
+  }
+}

@@ -4,12 +4,19 @@ update.py - runs the whole data pipeline (the "orchestrator").
 run_update() does all steps in order:
     1. build the company universe            (tickers.py)
     2. download raw data into the cache      (download.py)
-    3. download interest rates and FX rates  (macro.py)
-    4. build the tables in data/staging      (process.py)
-    5. check the new tables                  (validate.py)
-    6. ONLY if there are no errors: back up data/current to data/backups and
+    3. download the long annual history of US companies from SEC EDGAR
+                                             (sec_edgar.py)
+    4. download interest rates and FX rates  (macro.py)
+    5. build the tables in data/staging      (process.py)
+    6. check the new tables                  (validate.py)
+    7. ONLY if there are no errors: back up data/current to data/backups and
        replace it with the new data. If there are errors, data/current is
        not touched and data/staging is kept so you can look at the problem.
+
+Step 3 (SEC) is "nice to have": if it fails, the update still continues.
+For US companies whose SEC download failed we reuse their SEC rows from the
+current database (data/current/financials_history.csv), and if there are
+none, their Yahoo rows are used. Both cases are reported as warnings.
 
 The Streamlit app calls run_update() from its "Update data" button.
 From the command line (in the project folder):
@@ -34,7 +41,7 @@ import pandas as pd
 import yfinance as yf
 
 import config
-from data_pipeline import download, macro, process, tickers, validate
+from data_pipeline import download, macro, process, sec_edgar, tickers, validate
 
 logger = logging.getLogger("data_pipeline")
 
@@ -136,7 +143,69 @@ def select_tickers(universe, limit=None, regions=None, explicit_tickers=None):
 
 
 # ---------------------------------------------------------------------------
-# Step 6 helpers: replace the live database
+# Step 3 helpers: SEC EDGAR history (must never stop the update)
+# ---------------------------------------------------------------------------
+
+def load_previous_sec_rows(wanted_tickers):
+    """SEC rows of these tickers from the current database (empty table if none)."""
+    path = config.CURRENT_DIR / "financials_history.csv"
+    if not path.exists():
+        return pd.DataFrame(columns=process.FINANCIALS_HISTORY_COLUMNS)
+    previous = pd.read_csv(path)
+    keep = (previous["source"] == "SEC") & previous["ticker"].isin(wanted_tickers)
+    return previous.loc[keep, process.FINANCIALS_HISTORY_COLUMNS]
+
+
+def download_sec_history(universe, force_refresh, progress):
+    """Step 3: long annual history of the US companies from SEC EDGAR.
+
+    Returns (sec_table, warnings, stats). Never raises an error: if the SEC
+    cannot be reached, we fall back to the previous SEC rows in data/current
+    (and, if there are none, process.py simply uses the Yahoo rows).
+    """
+    us_tickers = list(universe.loc[universe["region"] == "US", "ticker"])
+    warnings = []
+    if not us_tickers:
+        return pd.DataFrame(columns=process.FINANCIALS_HISTORY_COLUMNS), warnings, {}
+
+    try:
+        sec_table, sec_result = sec_edgar.download_sec_financials(us_tickers, force_refresh, progress)
+    except Exception as error:
+        logger.exception("SEC EDGAR step failed")
+        warnings.append(f"SEC EDGAR download failed ({error})")
+        sec_table = pd.DataFrame(columns=process.FINANCIALS_HISTORY_COLUMNS)
+        sec_result = {"failed": us_tickers}
+    if sec_result.get("old_cache"):
+        warnings.append(f"SEC: download failed for {len(sec_result['old_cache'])} companies, older cached SEC data used")
+
+    # Companies whose SEC download failed: reuse their rows from the current database.
+    failed = sec_result.get("failed", [])
+    if failed:
+        try:
+            previous = load_previous_sec_rows(failed)
+        except Exception as error:
+            logger.warning("Could not read the previous SEC rows: %s", error)
+            previous = pd.DataFrame(columns=process.FINANCIALS_HISTORY_COLUMNS)
+        reused = previous["ticker"].nunique()
+        warnings.append(
+            f"SEC: no new data for {len(failed)} US companies; previous SEC rows reused for {reused}, "
+            f"Yahoo rows used for the other {len(failed) - reused}"
+        )
+        if not previous.empty:
+            sec_table = pd.concat([sec_table, previous], ignore_index=True)
+
+    stats = {
+        "sec_downloaded": len(sec_result.get("downloaded", [])),
+        "sec_from_cache": len(sec_result.get("from_cache", [])),
+        "sec_failed": len(failed),
+        "sec_without_cik": len(sec_result.get("no_cik", [])),
+        "sec_without_data": len(sec_result.get("no_data", [])),
+    }
+    return sec_table, warnings, stats
+
+
+# ---------------------------------------------------------------------------
+# Step 7 helpers: replace the live database
 # ---------------------------------------------------------------------------
 
 def remove_old_backups():
@@ -221,16 +290,16 @@ def run_update(limit=None, regions=None, force_refresh=False, progress=None, tic
 
 
 def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_time):
-    """The six steps of run_update (separate function to keep run_update short)."""
+    """The seven steps of run_update (separate function to keep run_update short)."""
     # Step 1: universe
-    progress("Step 1/6: building the company list", 0.0)
+    progress("Step 1/7: building the company list", 0.0)
     full_universe, snapshot_used = tickers.build_universe()
     universe = select_tickers(full_universe, limit, regions, tickers_to_update)
     logger.info("Universe: %d tickers selected (snapshot used for: %s)", len(universe), snapshot_used or "none")
 
     # Step 2: download company data and prices
     download_result = download.download_all(
-        list(universe["ticker"]), force_refresh, make_step_progress(progress, 0.02, 0.75)
+        list(universe["ticker"]), force_refresh, make_step_progress(progress, 0.02, 0.70)
     )
     if download_result["stopped_early"]:
         message = (
@@ -238,28 +307,38 @@ def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_
             f"({len(download_result['not_attempted'])} tickers not yet downloaded.) The current data was not changed."
         )
         return UpdateResult(False, message, {"errors": [message], "warnings": [], "stats": {}})
-    raw_prices = download.download_price_history(list(universe["ticker"]), make_step_progress(progress, 0.75, 0.85))
+    raw_prices = download.download_price_history(list(universe["ticker"]), make_step_progress(progress, 0.70, 0.78))
+    # Monthly history of the market indices (needed for our own beta calculation).
+    raw_index_prices = download.download_index_history(make_step_progress(progress, 0.78, 0.78))
 
-    # Step 3: macro and FX
-    progress("Step 3/6: downloading interest rates and FX rates", 0.85)
+    # Step 3: long annual history of US companies from SEC EDGAR
+    progress("Step 3/7: downloading the long annual history of US companies from SEC EDGAR", 0.78)
+    sec_table, sec_warnings, sec_stats = download_sec_history(
+        universe, force_refresh, make_step_progress(progress, 0.78, 0.85)
+    )
+
+    # Step 4: macro and FX
+    progress("Step 4/7: downloading interest rates and FX rates", 0.85)
     macro_table, macro_warnings = macro.download_macro()
     currencies = collect_currencies(universe)
     fx_table = macro.download_fx(currencies)
 
-    # Step 4: process into a fresh staging folder
-    progress("Step 4/6: processing the data", 0.9)
+    # Step 5: process into a fresh staging folder
+    progress("Step 5/7: processing the data", 0.9)
     if config.STAGING_DIR.exists():
         shutil.rmtree(config.STAGING_DIR)
-    tables = process.build_tables(universe, raw_prices, fx_table)
+    tables = process.build_tables(universe, raw_prices, fx_table, sec_table, raw_index_prices)
     tables["universe"] = universe
     tables["macro"] = macro_table
     tables["fx_rates"] = fx_table
     process.save_tables(tables, config.STAGING_DIR)
 
-    # Step 5: validate
-    progress("Step 5/6: checking the data quality", 0.95)
+    # Step 6: validate
+    progress("Step 6/7: checking the data quality", 0.95)
     report = validate.validate_staging(config.STAGING_DIR, config.CURRENT_DIR, len(universe))
     report["warnings"].extend(macro_warnings)
+    report["warnings"].extend(sec_warnings)
+    report["stats"].update(sec_stats)
     for warning in report["warnings"]:
         logger.warning("Check: %s", warning)
     if report["errors"]:
@@ -271,8 +350,8 @@ def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_
         )
         return UpdateResult(False, message, report)
 
-    # Step 6: publish
-    progress("Step 6/6: replacing the database", 0.98)
+    # Step 7: publish
+    progress("Step 7/7: replacing the database", 0.98)
     write_metadata(config.STAGING_DIR, universe, tables["companies"], download_result, report, start_time)
     publish_staging()
     message = (
@@ -310,7 +389,7 @@ def parse_list(text):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Update the company database from Yahoo Finance and FRED.")
+    parser = argparse.ArgumentParser(description="Update the company database from Yahoo Finance, SEC EDGAR and FRED.")
     parser.add_argument("--limit", type=int, default=None, help="only a test sample of about N tickers")
     parser.add_argument("--regions", default=None, help="comma separated: US,Europe,Switzerland")
     parser.add_argument("--tickers", default=None, help="comma separated Yahoo tickers, e.g. AAPL,NESN.SW")

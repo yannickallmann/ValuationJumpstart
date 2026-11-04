@@ -1,5 +1,5 @@
 """
-validate.py - STEP 5 of the data pipeline: quality checks on the new data.
+validate.py - STEP 6 of the data pipeline: quality checks on the new data.
 
 Before new data replaces the live database (data/current), update.py calls
 validate_staging(). It checks the files in data/staging and returns a report:
@@ -29,8 +29,13 @@ REQUIRED_COLUMNS = {
         "enterprise_value", "revenue_ttm", "ebitda_ttm", "ev_ebitda", "usable_for_multiples",
     ],
     "financials.csv": ["ticker", "fiscal_year_end", "currency", "revenue", "ebitda", "free_cash_flow"],
+    "financials_history.csv": [
+        "ticker", "fiscal_year", "fiscal_year_end", "currency", "revenue", "ebitda", "free_cash_flow", "source",
+    ],
     "prices_monthly.csv": ["ticker", "date", "close", "adj_close", "currency"],
     "sector_multiples.csv": ["group_type", "sector", "region", "count", "ev_ebitda_median"],
+    "index_prices_monthly.csv": ["region", "index_ticker", "date", "close", "adj_close"],
+    "sector_betas.csv": ["group_type", "sector", "region", "beta_count", "median_beta_unlevered"],
     "macro.csv": ["date", "series", "value", "description"],
     "fx_rates.csv": ["currency", "usd_per_unit", "date"],
 }
@@ -99,9 +104,13 @@ def check_plausibility(tables, report):
             report["errors"].append(f"{file_name} contains infinite values")
 
     companies = tables["companies.csv"]
+    # A few wrong values from Yahoo are normal; only many of them mean that
+    # something is broken (e.g. a currency conversion bug).
     not_positive = (companies["market_cap"] <= 0).sum()
-    if not_positive > 0:
+    if not_positive > config.MAX_SHARE_BAD_MARKET_CAP * len(companies):
         report["errors"].append(f"{not_positive} companies have market_cap <= 0")
+    elif not_positive > 0:
+        report["warnings"].append(f"{not_positive} companies have market_cap <= 0")
 
     usable = companies[companies["usable_for_multiples"] == True]
     report["stats"]["usable_for_multiples"] = int(len(usable))
@@ -149,6 +158,81 @@ def check_macro_and_fx(tables, report):
         report["errors"].append(f"FX rates missing for {missing}")
 
 
+def check_financials_history(tables, report):
+    """The long history for ML training (SEC + Yahoo) is complete and covers the US well.
+
+    Errors (a bug in our code): duplicate company-years, unknown source, or a
+    company of financials.csv that is missing (data would be lost).
+    Only warnings: too few US companies with SEC data or too few years. The
+    SEC step is optional, so it must never block an update.
+    """
+    history = tables["financials_history.csv"]
+    report["stats"]["history_rows"] = len(history)
+    if history.duplicated(subset=["ticker", "fiscal_year"]).any():
+        report["errors"].append("financials_history.csv has duplicate ticker + fiscal_year rows")
+    unknown_sources = sorted(set(history["source"].dropna()) - {"SEC", "Yahoo"})
+    if unknown_sources or history["source"].isna().any():
+        report["errors"].append(f"financials_history.csv has unknown sources {unknown_sources}")
+    lost = set(tables["financials.csv"]["ticker"]) - set(history["ticker"])
+    if lost:
+        report["errors"].append(f"{len(lost)} companies of financials.csv are missing in financials_history.csv")
+
+    # How well does the SEC data cover the US companies?
+    companies = tables["companies.csv"]
+    us_tickers = set(companies.loc[companies["region"] == "US", "ticker"])
+    if not us_tickers:
+        return
+    sec_rows = history[(history["source"] == "SEC") & history["ticker"].isin(us_tickers)]
+    share_with_sec = sec_rows["ticker"].nunique() / len(us_tickers)
+    years_per_company = sec_rows.dropna(subset=["revenue"]).groupby("ticker").size()
+    median_years = float(years_per_company.median()) if len(years_per_company) else 0.0
+    report["stats"]["share_us_with_sec"] = round(share_with_sec, 3)
+    report["stats"]["median_sec_years_with_revenue"] = median_years
+
+    # In a small test run the numbers can be off by chance -> only report them.
+    if len(us_tickers) < config.MIN_US_COMPANIES_FOR_SEC_CHECK:
+        return
+    if share_with_sec < config.MIN_SHARE_US_WITH_SEC:
+        report["warnings"].append(
+            f"Only {share_with_sec:.0%} of US companies have SEC history "
+            f"(expected at least {config.MIN_SHARE_US_WITH_SEC:.0%}); Yahoo rows are used for the others"
+        )
+    if median_years < config.MIN_MEDIAN_SEC_YEARS:
+        report["warnings"].append(
+            f"US companies with SEC history have only {median_years:.0f} years with revenue in the median "
+            f"(expected at least {config.MIN_MEDIAN_SEC_YEARS})"
+        )
+
+
+def check_betas(tables, report):
+    """Our own beta (beta.py) exists for most companies and the indices have history.
+
+    Only warnings: a missing index or bad prices must not block an update.
+    """
+    companies = tables["companies.csv"]
+    index_prices = tables["index_prices_monthly.csv"]
+    if "beta_regression" not in companies.columns:
+        report["warnings"].append("companies.csv has no beta_regression column")
+        return
+    share = float(companies["beta_regression"].notna().mean())
+    report["stats"]["share_with_beta_regression"] = round(share, 3)
+    report["stats"]["index_regions"] = sorted(index_prices["region"].dropna().unique().tolist())
+
+    for region, index_ticker in config.MARKET_INDEX_BY_REGION.items():
+        months = int((index_prices["region"] == region).sum())
+        # We need at least BETA_MIN_MONTHS returns = BETA_MIN_MONTHS + 1 prices.
+        if months <= config.BETA_MIN_MONTHS:
+            report["warnings"].append(
+                f"Market index {index_ticker} ({region}) has only {months} months of prices; "
+                f"beta_regression is empty for {region} companies"
+            )
+    # In a small test run the share can be off by chance -> only report it.
+    if len(companies) >= config.MIN_COMPANIES_FOR_MEDIAN_CHECK and share < config.MIN_SHARE_WITH_BETA:
+        report["warnings"].append(
+            f"Only {share:.0%} of companies have beta_regression (expected at least {config.MIN_SHARE_WITH_BETA:.0%})"
+        )
+
+
 def check_against_current(companies, current_dir, report):
     """The new database must not be much smaller than the current one."""
     current_file = current_dir / "companies.csv"
@@ -188,6 +272,8 @@ def validate_staging(staging_dir, current_dir, universe_size):
     check_completeness(companies, report)
     check_plausibility(tables, report)
     check_macro_and_fx(tables, report)
+    check_financials_history(tables, report)
+    check_betas(tables, report)
     check_against_current(companies, current_dir, report)
     return report
 

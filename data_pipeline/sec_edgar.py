@@ -1,0 +1,623 @@
+"""
+sec_edgar.py - STEP 3 of the data pipeline: long annual history from SEC EDGAR.
+
+Why do we need this?
+    Yahoo Finance only gives the last 4-5 annual reports of a company. To
+    train an ML model that forecasts revenue growth and cash flows (for the
+    DCF), we want 10-15 years. US companies must file their annual report
+    (form 10-K) with the SEC (the US stock market regulator), and since about
+    2009-2011 the numbers in it are machine readable ("XBRL"). The SEC offers
+    them for free on EDGAR, its filing database.
+
+What this file does:
+    1. Download the SEC list "ticker -> CIK". The CIK is the SEC's ID number
+       of a company (e.g. Apple = 320193).
+    2. For every US ticker download the "companyfacts" file of the company:
+       https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json
+       It contains every number the company ever reported in XBRL.
+    3. Keep only ANNUAL numbers from annual reports (10-K) and build one row
+       per company and fiscal year with the SAME columns as financials.csv
+       (see FINANCIAL_ITEMS in process.py), plus fiscal_year and source="SEC".
+       All values are in US dollars.
+
+Which SEC API and why (we measured both in Nov 2026):
+    a. "companyfacts" (one file per company, used here): about 3-8 MB per
+       company, but only ~0.3 MB over the internet (compressed), and 0.2-0.6
+       seconds per request. ~1,500 US companies take about 10-15 minutes.
+    b. "frames" (one file per XBRL tag and calendar year with ALL companies):
+       fewer bytes, but the SEC sorts each number into a CALENDAR year. For a
+       company whose fiscal year ends in June or September, the balance sheet
+       of the CALENDAR year end (December) is a different date than the end of
+       its fiscal year, so income statement and balance sheet would not fit
+       together, and one failed request would leave a gap for ALL companies.
+    We use companyfacts because it gives the exact fiscal years (the same
+    years as Yahoo), and a failure only affects one company.
+
+Cache (same idea as the Yahoo cache in download.py):
+    The full companyfacts file is big, so we only keep the tags we need, from
+    annual reports, in data/sec_cache/CIK<number>.json (about 1-3% of the
+    size). A file younger than config.SEC_CACHE_MAX_AGE_DAYS is not
+    downloaded again, so an interrupted run continues where it stopped.
+    If a download fails but an older cache file exists, we use the old file.
+
+Rules of the SEC (fair access): every request must say who we are
+(config.SEC_USER_AGENT), and we must stay below 10 requests per second.
+
+Run it alone (for tests), e.g.:
+    python -m data_pipeline.sec_edgar AAPL MSFT JNJ
+"""
+
+import json
+import logging
+import sys
+import time
+from datetime import datetime
+
+import numpy as np
+import pandas as pd
+import requests
+
+import config
+from data_pipeline import process
+
+logger = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Which XBRL tag belongs to which of our columns.
+#
+# A "tag" (or "concept") is the name of a number in the official US
+# accounting taxonomy ("us-gaap"), e.g. "NetIncomeLoss" = net income.
+# Companies do not all use the same tag, and some changed their tag over the
+# years (e.g. from "SalesRevenueNet" to "RevenueFromContractWithCustomer..."
+# when a new revenue accounting rule started in 2018). So for each column we
+# list several tags. The first tag that has a value is used - decided
+# separately for EVERY company AND year, otherwise we would get gaps.
+# Exception: for revenue we take the LARGEST value of the tags (see
+# LARGEST_VALUE_COLUMNS below).
+# Checked on AAPL, MSFT, JNJ, BRK-B, JPM, AAON, CALM and WDFC.
+# ---------------------------------------------------------------------------
+
+# Income statement and cash flow statement: values for a whole year
+# (a "duration" from the first to the last day of the fiscal year).
+DURATION_ITEMS = {
+    "revenue": [
+        "Revenues",
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "RevenueFromContractWithCustomerIncludingAssessedTax",
+        "SalesRevenueNet",
+        "SalesRevenueGoodsNet",
+        "SalesRevenueServicesNet",
+    ],
+    # EBIT = earnings before interest and taxes = operating income.
+    "ebit": ["OperatingIncomeLoss"],
+    # NetIncomeLoss = profit of the shareholders of the parent company.
+    # ProfitLoss (fallback) also includes the profit of minority shareholders.
+    "net_income": ["NetIncomeLoss", "ProfitLoss"],
+    "pretax_income": [
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+    ],
+    "tax_provision": ["IncomeTaxExpenseBenefit"],
+    "interest_expense": ["InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt"],
+    # D&A = depreciation (wear of machines, buildings) + amortization
+    # (intangible assets like patents). Not a cash cost, so it is added back
+    # to get EBITDA. "Depreciation" alone (last choice) is a bit too small.
+    "depreciation_amortization": [
+        "DepreciationDepletionAndAmortization",
+        "DepreciationAndAmortization",
+        "DepreciationAmortizationAndAccretionNet",
+        "Depreciation",
+    ],
+    # Capex = capital expenditure = money spent on new machines, buildings ...
+    "capex": [
+        "PaymentsToAcquirePropertyPlantAndEquipment",
+        "PaymentsToAcquireProductiveAssets",
+        "PaymentsToAcquireMachineryAndEquipment",
+    ],
+    "operating_cash_flow": [
+        "NetCashProvidedByUsedInOperatingActivities",
+        "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
+    ],
+    # Only few companies report the total change in working capital as one
+    # number, so this column is mostly empty (see the comment in build_row).
+    "change_in_working_capital": ["IncreaseDecreaseInOperatingCapital"],
+}
+
+# Balance sheet: values on ONE day (an "instant"), the last day of the fiscal year.
+INSTANT_ITEMS = {
+    "cash": ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
+    "total_equity": ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
+    "total_assets": ["Assets"],
+    # Minority interest (= noncontrolling interest): the part of subsidiaries
+    # that belongs to other shareholders.
+    "minority_interest": ["MinorityInterest"],
+    "shares_outstanding": ["CommonStockSharesOutstanding"],  # unit "shares", not USD
+    # Parts of the debt; combined to total_debt in total_debt_estimate().
+    # ("CapitalLeaseObligations" tags also contain finance leases.)
+    "debt_total": ["DebtLongtermAndShorttermCombinedAmount"],  # all debt in one number
+    "debt_long_term_total": [  # long-term debt INCLUDING the part due within one year
+        "LongTermDebt",
+        "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
+    ],
+    "debt_long_term_noncurrent": ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations"],
+    "debt_long_term_current": ["LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent"],
+    "debt_current_total": ["DebtCurrent"],  # all debt due within one year
+    "debt_short_term": ["ShortTermBorrowings", "CommercialPaper"],
+}
+
+# For these columns we do not take the first tag but the largest value of all
+# tags in a year. Reason: some companies use "Revenues" for a small part of
+# their revenue (e.g. Applied Industrial: "Revenues" = $20 million, but sales
+# = $2.5 billion). The total revenue is always the largest of these numbers.
+LARGEST_VALUE_COLUMNS = ["revenue"]
+
+# Fallback for the number of shares: the number on the cover page of the
+# 10-K (in the "dei" taxonomy). It is counted a few weeks AFTER the fiscal
+# year end, so it is only used if the balance sheet number is missing.
+COVER_PAGE_SHARES_TAG = "EntityCommonStockSharesOutstanding"
+COVER_PAGE_MAX_DAYS_AFTER_YEAR_END = 120
+
+# All tags we keep in the cache (used to notice a cache made with an older tag list).
+ALL_TAGS = sorted(
+    {tag for tags in DURATION_ITEMS.values() for tag in tags}
+    | {tag for tags in INSTANT_ITEMS.values() for tag in tags}
+    | {COVER_PAGE_SHARES_TAG}
+)
+
+# Columns of the SEC table: the financials.csv columns + fiscal_year and source.
+SEC_COLUMNS = process.FINANCIALS_HISTORY_COLUMNS
+
+# Counters for the log: number of requests and downloaded megabytes.
+download_stats = {"requests": 0, "megabytes": 0.0}
+
+
+class SecDownloadError(Exception):
+    """The SEC did not answer properly, even after all retries."""
+
+
+# ---------------------------------------------------------------------------
+# Talking to the SEC server
+# ---------------------------------------------------------------------------
+
+def make_session():
+    """A requests session that sends our User-Agent (required by the SEC)."""
+    session = requests.Session()
+    session.headers.update({"User-Agent": config.SEC_USER_AGENT, "Accept-Encoding": "gzip, deflate"})
+    return session
+
+
+def sec_get_json(session, url):
+    """Download one JSON file from the SEC, politely.
+
+    - waits config.SEC_DELAY_SECONDS before every request (max. 10 requests
+      per second are allowed, we stay well below)
+    - if the SEC says "too many requests" (429), "service unavailable" (503)
+      or the connection fails, it waits longer and tries again ("backoff")
+    Returns the JSON as Python dictionary, or None if the file does not exist
+    (404 = the company has no XBRL data). Raises SecDownloadError otherwise.
+    """
+    last_problem = None
+    for attempt, wait in enumerate([0] + config.SEC_RETRY_BACKOFF_SECONDS):
+        if wait > 0:
+            logger.warning("SEC: %s - waiting %d s before retry %d (%s)", last_problem, wait, attempt, url)
+            time.sleep(wait)
+        time.sleep(config.SEC_DELAY_SECONDS)
+        try:
+            response = session.get(url, timeout=config.SEC_TIMEOUT_SECONDS)
+        except requests.RequestException as error:
+            last_problem = f"connection error {error}"
+            continue
+        download_stats["requests"] += 1
+        download_stats["megabytes"] += len(response.content) / 1e6
+        if response.status_code == 200:
+            try:
+                return response.json()
+            except ValueError:
+                last_problem = "answer is not valid JSON (cut off?)"
+                continue
+        if response.status_code == 404:
+            return None
+        last_problem = f"HTTP {response.status_code}"
+        # 403 can mean "you were too fast" at the SEC, so we retry it as well.
+        if response.status_code not in (403, 429, 500, 502, 503, 504):
+            break
+    raise SecDownloadError(f"{url}: {last_problem}")
+
+
+def file_age_days(path):
+    """How many days ago a file was written."""
+    return (time.time() - path.stat().st_mtime) / (24 * 3600)
+
+
+def load_ticker_to_cik(session, force_refresh=False):
+    """Dictionary {ticker: CIK} of all companies listed in the US.
+
+    The SEC writes share classes with a dash like Yahoo ("BRK-B"), so the
+    Yahoo ticker can be looked up directly. The list is cached; if the
+    download fails, an older cached list is used.
+    """
+    path = config.SEC_CACHE_DIR / "company_tickers.json"
+    if force_refresh or not path.exists() or file_age_days(path) >= config.SEC_CACHE_MAX_AGE_DAYS:
+        try:
+            data = sec_get_json(session, config.SEC_TICKER_LIST_URL)
+            if data:
+                config.SEC_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                with open(path, "w", encoding="utf-8") as file:
+                    json.dump(data, file)
+        except SecDownloadError as error:
+            if not path.exists():
+                raise
+            logger.warning("SEC ticker list download failed (%s), using the cached list", error)
+    with open(path, "r", encoding="utf-8") as file:
+        data = json.load(file)
+    # The file looks like {"0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}, ...}
+    ticker_to_cik = {entry["ticker"].upper(): int(entry["cik_str"]) for entry in data.values()}
+    ticker_to_cik.update(config.SEC_CIK_OVERRIDES)  # manual fixes, see config.py
+    return ticker_to_cik
+
+
+# ---------------------------------------------------------------------------
+# Cache of the (reduced) companyfacts files
+# ---------------------------------------------------------------------------
+
+def cache_file_path(cik):
+    """Path of the cache file of one company."""
+    return config.SEC_CACHE_DIR / f"CIK{cik:010d}.json"
+
+
+def load_cached_facts(cik):
+    """Read the cache file of one company (None if there is none or it is broken,
+    e.g. because a run was stopped while the file was written)."""
+    path = cache_file_path(cik)
+    if not path.exists():
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as file:
+            return json.load(file)
+    except ValueError:
+        return None
+
+
+def load_fresh_cache(cik):
+    """The cached facts if the file is young enough AND was made with today's
+    tag list (otherwise None, and we download again)."""
+    path = cache_file_path(cik)
+    if not path.exists() or file_age_days(path) >= config.SEC_CACHE_MAX_AGE_DAYS:
+        return None
+    cached = load_cached_facts(cik)
+    if cached is None or cached.get("tags") != ALL_TAGS:
+        return None
+    return cached
+
+
+def reduce_company_facts(company_facts, cik):
+    """Keep only our tags and only numbers from annual reports.
+
+    The SEC file looks like
+        {"facts": {"us-gaap": {"Revenues": {"units": {"USD": [
+            {"start": "2023-10-01", "end": "2024-09-28", "val": 391035000000,
+             "form": "10-K", "filed": "2024-11-01", "fy": 2024, "fp": "FY", ...}, ...
+    We store per tag and unit a list [start, end, value, filed]
+    (start is "" for balance sheet values, which are on one day only).
+    """
+    reduced = {}
+    for taxonomy_facts in (company_facts.get("facts") or {}).values():
+        for tag, tag_data in taxonomy_facts.items():
+            if tag not in ALL_TAGS:
+                continue
+            for unit, facts in (tag_data.get("units") or {}).items():
+                if unit not in ("USD", "shares"):
+                    continue
+                kept = [
+                    [fact.get("start", ""), fact["end"], fact["val"], fact.get("filed", "")]
+                    for fact in facts
+                    if fact.get("form") in config.SEC_ANNUAL_FORMS and fact.get("val") is not None
+                ]
+                if kept:
+                    reduced.setdefault(tag, {})[unit] = kept
+    return {
+        "cik": cik,
+        "entity_name": company_facts.get("entityName"),
+        "fetched_at": datetime.now().isoformat(timespec="seconds"),
+        "tags": ALL_TAGS,
+        "facts": reduced,
+    }
+
+
+def download_company_facts(session, cik):
+    """Download the facts of one company and save the reduced version in the cache.
+
+    Returns (company, status). company is the reduced file (a dictionary
+    with the numbers under "facts"). status is "downloaded", "no_data" (the SEC has
+    no XBRL data for this company), "old_cache" (download failed, an older
+    cache file is used) or "failed".
+    """
+    try:
+        company_facts = sec_get_json(session, config.SEC_COMPANY_FACTS_URL.format(cik=cik))
+    except SecDownloadError as error:
+        logger.warning("SEC: download failed for CIK %d: %s", cik, error)
+        old = load_cached_facts(cik)
+        if old is not None:
+            return old, "old_cache"
+        return None, "failed"
+    if company_facts is None:
+        return None, "no_data"
+    reduced = reduce_company_facts(company_facts, cik)
+    config.SEC_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    with open(cache_file_path(cik), "w", encoding="utf-8") as file:
+        json.dump(reduced, file)
+    return reduced, "downloaded"
+
+
+# ---------------------------------------------------------------------------
+# From facts to one row per fiscal year
+# ---------------------------------------------------------------------------
+
+def days_between(start, end):
+    """Number of days from start to end (dates as 'YYYY-MM-DD' text)."""
+    return (pd.Timestamp(end) - pd.Timestamp(start)).days
+
+
+def annual_values(facts, tag, unit="USD"):
+    """{fiscal year end date: value} of one income statement / cash flow tag.
+
+    Only periods of about one year count (config.SEC_MIN_DAYS_PER_YEAR to
+    SEC_MAX_DAYS_PER_YEAR days; 52/53-week years have 364 or 371 days).
+    Quarterly numbers inside a 10-K are skipped this way.
+    The same year appears in several reports (each 10-K also shows the two
+    previous years). If a number was changed later ("restated"), we take
+    the value of the LATEST report.
+    """
+    values = {}
+    filed_dates = {}
+    for start, end, value, filed in (facts.get(tag) or {}).get(unit, []):
+        if not start:
+            continue
+        if not (config.SEC_MIN_DAYS_PER_YEAR <= days_between(start, end) <= config.SEC_MAX_DAYS_PER_YEAR):
+            continue
+        if end not in values or filed >= filed_dates[end]:
+            values[end] = float(value)
+            filed_dates[end] = filed
+    return values
+
+
+def instant_values(facts, tag, unit="USD"):
+    """{date: value} of one balance sheet tag (latest report wins, see annual_values)."""
+    values = {}
+    filed_dates = {}
+    for start, end, value, filed in (facts.get(tag) or {}).get(unit, []):
+        if start:
+            continue
+        if end not in values or filed >= filed_dates[end]:
+            values[end] = float(value)
+            filed_dates[end] = filed
+    return values
+
+
+def first_tag_per_date(facts, tags, value_function, unit="USD"):
+    """Combine several tags: for each date use the FIRST tag of the list that has a value."""
+    combined = {}
+    for tag in tags:
+        for date, value in value_function(facts, tag, unit).items():
+            if date not in combined:
+                combined[date] = value
+    return combined
+
+
+def largest_tag_per_date(facts, tags, value_function, unit="USD"):
+    """Combine several tags: for each date use the LARGEST value of all tags."""
+    combined = {}
+    for tag in tags:
+        for date, value in value_function(facts, tag, unit).items():
+            if date not in combined or value > combined[date]:
+                combined[date] = value
+    return combined
+
+
+def cover_page_shares(facts, year_end):
+    """Shares from the 10-K cover page, counted shortly after the fiscal year end."""
+    candidates = []
+    for date, value in instant_values(facts, COVER_PAGE_SHARES_TAG, "shares").items():
+        days_after = days_between(year_end, date)
+        if 0 <= days_after <= COVER_PAGE_MAX_DAYS_AFTER_YEAR_END:
+            candidates.append((days_after, value))
+    if not candidates:
+        return np.nan
+    return min(candidates)[1]  # the one closest to the year end
+
+
+def value_or_nan(values, date):
+    """values[date], or NaN if there is no value for that date."""
+    return values.get(date, np.nan)
+
+
+def add_up(*values):
+    """Sum of the values that are not missing; NaN if all are missing."""
+    present = [value for value in values if not process.is_missing(value)]
+    return sum(present) if present else np.nan
+
+
+def total_debt_estimate(balance, year_end):
+    """Total debt = long-term debt + debt due within one year (an approximation).
+
+    Companies split their debt into different tags, so we try in this order:
+      1. one number for all debt ("DebtLongtermAndShorttermCombinedAmount")
+      2. long-term debt including the part due this year ("LongTermDebt")
+         + short-term borrowings / commercial paper (short-term loans)
+      3. long-term debt (non-current part) + "DebtCurrent" (all debt due
+         within one year)
+      4. long-term debt (non-current part) + current part of long-term debt
+         + short-term borrowings
+    Operating lease liabilities are NOT included (Yahoo's "Total Debt" often
+    includes them), so SEC debt is often lower than Yahoo's.
+    """
+    def get(name):
+        return value_or_nan(balance[name], year_end)
+
+    if not process.is_missing(get("debt_total")):
+        return get("debt_total")
+    if not process.is_missing(get("debt_long_term_total")):
+        return add_up(get("debt_long_term_total"), get("debt_short_term"))
+    if not process.is_missing(get("debt_current_total")):
+        return add_up(get("debt_long_term_noncurrent"), get("debt_current_total"))
+    return add_up(get("debt_long_term_noncurrent"), get("debt_long_term_current"), get("debt_short_term"))
+
+
+def build_rows(ticker, facts):
+    """Build the rows (one per fiscal year) of one company from its reduced facts."""
+    yearly = {}
+    for column, tags in DURATION_ITEMS.items():
+        if column in LARGEST_VALUE_COLUMNS:
+            yearly[column] = largest_tag_per_date(facts, tags, annual_values)
+        else:
+            yearly[column] = first_tag_per_date(facts, tags, annual_values)
+    balance = {}
+    for column, tags in INSTANT_ITEMS.items():
+        unit = "shares" if column == "shares_outstanding" else "USD"
+        balance[column] = first_tag_per_date(facts, tags, instant_values, unit)
+
+    # Every end date of a one-year period is the end of a fiscal year.
+    year_ends = set()
+    for values in yearly.values():
+        year_ends.update(values.keys())
+
+    rows = []
+    for year_end in sorted(year_ends):
+        row = {
+            "ticker": ticker,
+            "fiscal_year": process.fiscal_year_from_end_date(year_end),
+            "fiscal_year_end": year_end,
+            "currency": "USD",
+        }
+        for column in DURATION_ITEMS:
+            row[column] = value_or_nan(yearly[column], year_end)
+        # Balance sheet values on the last day of the fiscal year.
+        for column in ["cash", "total_equity", "total_assets", "minority_interest", "shares_outstanding"]:
+            row[column] = value_or_nan(balance[column], year_end)
+        if process.is_missing(row["shares_outstanding"]):
+            row["shares_outstanding"] = cover_page_shares(facts, year_end)
+        row["total_debt"] = total_debt_estimate(balance, year_end)
+
+        # If there is no operating income tag (e.g. JNJ), EBIT = profit before
+        # tax + interest expense (this is also how Yahoo computes its EBIT).
+        if process.is_missing(row["ebit"]) and not process.is_missing(row["pretax_income"]):
+            row["ebit"] = add_up(row["pretax_income"], row["interest_expense"])
+        # Capex is a payment; we store it as a positive number (like financials.csv).
+        if not process.is_missing(row["capex"]):
+            row["capex"] = abs(row["capex"])
+        # IncreaseDecreaseInOperatingCapital is POSITIVE when working capital
+        # grew (cash was tied up). financials.csv uses the cash flow sign
+        # (negative = cash tied up), so we flip the sign.
+        if not process.is_missing(row["change_in_working_capital"]):
+            row["change_in_working_capital"] = -row["change_in_working_capital"]
+        # EBITDA = EBIT + depreciation & amortization (the SEC has no EBITDA tag).
+        row["ebitda"] = row["ebit"] + row["depreciation_amortization"]
+        # Free cash flow = operating cash flow - capex.
+        row["free_cash_flow"] = row["operating_cash_flow"] - row["capex"]
+        row["source"] = "SEC"
+
+        # Skip years with (almost) nothing, e.g. a single old comparison number.
+        if process.is_missing(row["revenue"]) and process.is_missing(row["net_income"]) and process.is_missing(row["total_assets"]):
+            continue
+        rows.append(row)
+
+    table = pd.DataFrame(rows, columns=SEC_COLUMNS)
+    # If a company changed its fiscal year end, two rows can get the same
+    # fiscal_year: keep the later one.
+    table = table.drop_duplicates(subset=["fiscal_year"], keep="last")
+    return table
+
+
+# ---------------------------------------------------------------------------
+# Main function of this step
+# ---------------------------------------------------------------------------
+
+def print_progress(message, fraction):
+    """Default progress function: print to the console."""
+    print(f"[{fraction * 100:5.1f}%] {message}")
+
+
+def download_sec_financials(tickers, force_refresh=False, progress=None):
+    """Download and build the SEC annual history of the given US tickers.
+
+    Returns (table, result):
+        table   one row per ticker and fiscal year, columns SEC_COLUMNS
+        result  dictionary with lists of tickers: downloaded, from_cache,
+                old_cache (download failed, old cache used), no_cik (not in
+                the SEC list), no_data (no XBRL data / no annual numbers),
+                failed (download failed, nothing cached), and stopped_early
+                (True if we stopped because the SEC kept refusing us)
+    Raises an exception if not even the ticker list can be loaded; update.py
+    catches it and uses the previous data instead.
+    """
+    if progress is None:
+        progress = print_progress
+    download_stats["requests"] = 0
+    download_stats["megabytes"] = 0.0
+    result = {
+        "downloaded": [], "from_cache": [], "old_cache": [], "no_cik": [], "no_data": [],
+        "failed": [], "stopped_early": False,
+    }
+    session = make_session()
+    ticker_to_cik = load_ticker_to_cik(session, force_refresh)
+
+    tables = []
+    consecutive_failures = 0
+    total = len(tickers)
+    for position, ticker in enumerate(tickers):
+        cik = ticker_to_cik.get(str(ticker).upper())
+        if cik is None:
+            result["no_cik"].append(ticker)
+            continue
+        company = None if force_refresh else load_fresh_cache(cik)
+        if company is not None:
+            status = "cache"
+        else:
+            progress(f"SEC: downloading {ticker} ({position + 1}/{total})", position / max(total, 1))
+            company, status = download_company_facts(session, cik)
+
+        if status == "failed":
+            result["failed"].append(ticker)
+            consecutive_failures += 1
+            # Many failures in a row: the SEC is down or blocks us. Stop and
+            # keep what we have (the rest is marked as failed).
+            if consecutive_failures >= config.SEC_MAX_CONSECUTIVE_FAILURES:
+                logger.error("SEC: %d downloads in a row failed, stopping the SEC step", consecutive_failures)
+                result["stopped_early"] = True
+                result["failed"].extend(tickers[position + 1:])
+                break
+            continue
+        consecutive_failures = 0
+        if status == "no_data":
+            result["no_data"].append(ticker)
+            continue
+        result[{"cache": "from_cache", "downloaded": "downloaded", "old_cache": "old_cache"}[status]].append(ticker)
+
+        company_table = build_rows(ticker, company["facts"])
+        if company_table.empty:
+            result["no_data"].append(ticker)
+        else:
+            tables.append(company_table)
+
+    table = pd.concat(tables, ignore_index=True) if tables else pd.DataFrame(columns=SEC_COLUMNS)
+    progress(
+        f"SEC done: {len(result['downloaded'])} downloaded, {len(result['from_cache'])} from cache, "
+        f"{len(result['no_cik'])} without CIK, {len(result['no_data'])} without data, "
+        f"{len(result['failed'])} failed ({download_stats['requests']} requests, "
+        f"{download_stats['megabytes']:.0f} MB)",
+        1.0,
+    )
+    return table, result
+
+
+if __name__ == "__main__":
+    # Quick test from the command line: python -m data_pipeline.sec_edgar AAPL MSFT
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    test_tickers = sys.argv[1:] or ["AAPL", "MSFT", "JNJ"]
+    sec_table, sec_result = download_sec_financials(test_tickers)
+    for test_ticker, rows in sec_table.groupby("ticker"):
+        years = rows.dropna(subset=["revenue"])["fiscal_year"]
+        print(f"{test_ticker}: {len(rows)} years ({rows['fiscal_year'].min()}-{rows['fiscal_year'].max()}), "
+              f"{len(years)} with revenue")
+    print({key: value for key, value in sec_result.items() if value})

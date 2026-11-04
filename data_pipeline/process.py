@@ -1,5 +1,5 @@
 """
-process.py - STEP 4 of the data pipeline: turn raw data into clean tables.
+process.py - STEP 5 of the data pipeline: turn raw data into clean tables.
 
 Input:  the raw JSON files in data/raw_cache/ (from download.py), the raw
         monthly prices and the FX rates (from macro.py).
@@ -7,10 +7,17 @@ Output: the tables of our "database" (saved by update.py into data/staging/):
 
     companies.csv         one row per company: price, market cap, enterprise
                           value, revenue, EBITDA, margins, multiples, flags ...
-    financials.csv        historic annual statements, one row per company and
-                          fiscal year (used to train the ML forecasting model)
+    financials.csv        historic annual statements from Yahoo, one row per
+                          company and fiscal year (usually the last 4-5 years)
+    financials_history.csv  LONG annual history for training the ML
+                          forecasting model: 10-15+ years from SEC EDGAR for
+                          US companies (see sec_edgar.py), Yahoo rows for all
+                          other companies. Column "source" says which.
     prices_monthly.csv    monthly share prices (last 10 years)
     sector_multiples.csv  typical EV/EBITDA multiples per sector / industry
+    index_prices_monthly.csv  monthly prices of the market indices (S&P 500,
+                          SPI, STOXX Europe 600) used for our own beta
+    sector_betas.csv      median unlevered beta per sector / industry
 
 CURRENCIES - important!
     In companies.csv every money value of a row is in the company's REPORTING
@@ -33,7 +40,7 @@ import numpy as np
 import pandas as pd
 
 import config
-from data_pipeline import download
+from data_pipeline import beta, download
 from data_pipeline.macro import main_currency
 
 logger = logging.getLogger(__name__)
@@ -82,6 +89,12 @@ FINANCIAL_ITEMS = {
 }
 
 FINANCIALS_COLUMNS = ["ticker", "fiscal_year_end", "currency"] + list(FINANCIAL_ITEMS.keys())
+
+# financials_history.csv has the same columns plus the fiscal year (a number,
+# e.g. 2024) and the data source ("SEC" or "Yahoo").
+FINANCIALS_HISTORY_COLUMNS = (
+    ["ticker", "fiscal_year", "fiscal_year_end", "currency"] + list(FINANCIAL_ITEMS.keys()) + ["source"]
+)
 
 
 # ---------------------------------------------------------------------------
@@ -169,6 +182,64 @@ def build_financial_rows(raw):
             continue
         rows.append(row)
     return rows
+
+
+def fiscal_year_from_end_date(end_date):
+    """The fiscal year (e.g. 2024) of a fiscal year end date (e.g. "2024-09-28").
+
+    Rule: the calendar year in which the fiscal year ends. Exception: some
+    companies (often retailers) use "52/53-week years" that end on a weekday,
+    e.g. on 2016-01-02. Such a year is really the year 2015, so a fiscal year
+    ending in the first 7 days of January counts for the previous year.
+    """
+    date = pd.Timestamp(end_date)
+    if date.month == 1 and date.day <= 7:
+        return date.year - 1
+    return date.year
+
+
+# ---------------------------------------------------------------------------
+# financials_history.csv: long history for ML training (SEC + Yahoo)
+# ---------------------------------------------------------------------------
+
+def build_financials_history(financials, sec_financials, companies):
+    """Combine the SEC history of US companies with the Yahoo financials.
+
+    financials:     the Yahoo financials table (financials.csv)
+    sec_financials: the SEC table from sec_edgar.py (may be empty)
+    companies:      companies.csv (to know which companies are in the US)
+
+    A US company gets its SEC rows if the SEC has at least
+    config.SEC_MIN_YEARS_WITH_REVENUE years with revenue. All other companies
+    (Europe, Switzerland, and US companies the SEC could not cover) get their
+    Yahoo rows. We never mix both sources for one company, because the two
+    sources define some items a bit differently (e.g. total debt).
+    """
+    yahoo = financials.copy()
+    yahoo["fiscal_year"] = [fiscal_year_from_end_date(date) for date in yahoo["fiscal_year_end"]]
+    yahoo["source"] = "Yahoo"
+
+    sec_tickers = set()
+    if sec_financials is not None and not sec_financials.empty and not companies.empty:
+        us_tickers = set(companies.loc[companies["region"] == "US", "ticker"])
+        sec = sec_financials[sec_financials["ticker"].isin(us_tickers)]
+        years_with_revenue = sec.dropna(subset=["revenue"]).groupby("ticker").size()
+        sec_tickers = set(years_with_revenue[years_with_revenue >= config.SEC_MIN_YEARS_WITH_REVENUE].index)
+        sec = sec[sec["ticker"].isin(sec_tickers)]
+    else:
+        sec = pd.DataFrame(columns=FINANCIALS_HISTORY_COLUMNS)
+
+    yahoo = yahoo[~yahoo["ticker"].isin(sec_tickers)]
+    tables = [table for table in [sec, yahoo] if not table.empty]
+    if not tables:
+        return pd.DataFrame(columns=FINANCIALS_HISTORY_COLUMNS)
+    history = pd.concat(tables, ignore_index=True)[FINANCIALS_HISTORY_COLUMNS]
+    history["fiscal_year"] = history["fiscal_year"].astype(int)
+    # One row per company and fiscal year. Two rows with the same fiscal year
+    # only happen if a company changed its fiscal year end: keep the later one.
+    history = history.sort_values(["ticker", "fiscal_year", "fiscal_year_end"])
+    history = history.drop_duplicates(subset=["ticker", "fiscal_year"], keep="last")
+    return history.replace([np.inf, -np.inf], np.nan).reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------
@@ -289,7 +360,14 @@ def build_company_row(universe_row, raw, years, fx_rates):
         info.get("sharesOutstanding"), info.get("impliedSharesOutstanding"), latest_value(years, "shares_outstanding")
     )
     # Yahoo's marketCap is already in the main unit (GBP, not pence).
-    market_cap_local = first_number(info.get("marketCap"), price_local * shares)
+    # Yahoo sometimes reports a market cap of 0 (e.g. ML.PA): treat that as
+    # missing and compute price x shares instead.
+    yahoo_market_cap = to_number(info.get("marketCap"))
+    if not is_missing(yahoo_market_cap) and yahoo_market_cap <= 0:
+        yahoo_market_cap = np.nan
+    market_cap_local = first_number(yahoo_market_cap, price_local * shares)
+    if not is_missing(market_cap_local) and market_cap_local <= 0:
+        market_cap_local = np.nan
 
     price = price_local * to_financial
     high_52w = high_52w_local * to_financial
@@ -371,6 +449,8 @@ def build_company_row(universe_row, raw, years, fx_rates):
         # positive value = investment in working capital (cash outflow), as in a DCF.
         "nwc_change_pct_revenue": average_ratio(years, "change_in_working_capital", "revenue", sign=-1),
         "tax_rate": effective_tax_rate(years),
+        # Yahoo's beta (5y monthly vs. a local index). Our own betas
+        # (beta_regression, beta_adjusted, ...) are added later by beta.py.
         "beta": to_number(info.get("beta")),
         "employees": to_number(info.get("fullTimeEmployees")),
         "ev_ebitda": ev_ebitda,
@@ -478,12 +558,57 @@ def build_prices(raw_prices, companies, raw_currency_by_ticker):
 # Main function of this step
 # ---------------------------------------------------------------------------
 
-def build_tables(universe, raw_prices, fx_table):
-    """Build companies, financials, prices_monthly and sector_multiples tables.
+def build_index_prices(raw_index_prices):
+    """Clean the monthly index prices (index_prices_monthly.csv).
 
-    universe:   the universe rows of the tickers we want (from tickers.py)
-    raw_prices: the raw monthly prices (from download.py)
-    fx_table:   FX rates (from macro.py)
+    Index values are points, not money, so there is no currency conversion.
+    """
+    columns = ["region", "index_ticker", "date", "close", "adj_close"]
+    if raw_index_prices is None or raw_index_prices.empty:
+        return pd.DataFrame(columns=columns)
+    return raw_index_prices[columns].sort_values(["region", "date"]).reset_index(drop=True)
+
+
+def mark_primary_listings(companies):
+    """Mark ONE main share class per company (column is_primary_listing).
+
+    Some companies have two share classes in our list, e.g. Roche (RO.SW and
+    ROP.SW), Alphabet (GOOG and GOOGL) or Lindt (LISN.SW and LISP.SW). They are
+    the same business, so counting both would put the company twice into peer
+    medians and ML training. We keep both rows (the app can show either), but
+    only the main one is used for medians and models:
+      1. the share class that is in more indices (e.g. also in the STOXX 600)
+      2. if that is equal: the one with the larger market cap
+    The second share class is also excluded from usable_for_multiples.
+    """
+    companies = companies.copy()
+    companies["is_primary_listing"] = True
+    index_count = companies["source_index"].fillna("").str.count(";") + 1
+    for _, group in companies.groupby("name"):
+        if len(group) < 2:
+            continue
+        ranking = pd.DataFrame({
+            "index_count": index_count[group.index],
+            "market_cap": group["market_cap"].fillna(0),
+        }).sort_values(["index_count", "market_cap"], ascending=False)
+        secondary = ranking.index[1:]
+        companies.loc[secondary, "is_primary_listing"] = False
+        companies.loc[secondary, "usable_for_multiples"] = False
+    secondary_count = (~companies["is_primary_listing"]).sum()
+    logger.info("%d second share classes marked (is_primary_listing = False)", secondary_count)
+    return companies
+
+
+def build_tables(universe, raw_prices, fx_table, sec_financials=None, raw_index_prices=None):
+    """Build companies, financials, financials_history, prices_monthly, sector_multiples,
+    index_prices_monthly and sector_betas.
+
+    universe:       the universe rows of the tickers we want (from tickers.py)
+    raw_prices:     the raw monthly prices (from download.py)
+    fx_table:       FX rates (from macro.py)
+    sec_financials: long SEC history of US companies (from sec_edgar.py), or None
+    raw_index_prices: monthly market index prices (from download.py), or None
+                    (then all beta columns are empty)
     Returns a dictionary {table name: DataFrame}.
     """
     fx_rates = dict(zip(fx_table["currency"], fx_table["usd_per_unit"]))
@@ -505,12 +630,23 @@ def build_tables(universe, raw_prices, fx_table):
     # Replace any infinity that slipped through by NaN.
     companies = companies.replace([np.inf, -np.inf], np.nan)
     financials = financials.replace([np.inf, -np.inf], np.nan)
+    if not companies.empty:
+        companies = mark_primary_listings(companies)
+
+    prices_monthly = build_prices(raw_prices, companies, raw_currency_by_ticker)
+    index_prices = build_index_prices(raw_index_prices)
+    # Our own beta (see beta.py): needs the share prices and the index prices.
+    if not companies.empty:
+        companies = beta.add_beta_columns(companies, prices_monthly, index_prices)
 
     return {
         "companies": companies,
         "financials": financials,
-        "prices_monthly": build_prices(raw_prices, companies, raw_currency_by_ticker),
+        "financials_history": build_financials_history(financials, sec_financials, companies),
+        "prices_monthly": prices_monthly,
         "sector_multiples": build_sector_multiples(companies) if not companies.empty else pd.DataFrame(),
+        "index_prices_monthly": index_prices,
+        "sector_betas": beta.build_sector_betas(companies) if not companies.empty else pd.DataFrame(),
     }
 
 

@@ -7,6 +7,7 @@ venv/
 # Data pipeline working folders (big / temporary)
 data/staging/
 data/raw_cache/
+data/sec_cache/
 data/backups/
 data/logs/
 
@@ -19,3 +20,4 @@ Thumbs.db
 # Streamlit secrets
 .streamlit/secrets.toml
 data/full_run_console.txt
+data/combined_run_console.txt
