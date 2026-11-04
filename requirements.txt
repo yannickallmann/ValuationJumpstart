@@ -1,0 +1,9 @@
+yfinance>=1.8
+pandas>=2.2
+numpy
+requests
+lxml
+streamlit
+plotly
+scikit-learn
+joblib

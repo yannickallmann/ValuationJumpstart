@@ -1,0 +1,332 @@
+"""
+download.py - STEP 2 of the data pipeline: download raw data from Yahoo Finance.
+
+For every ticker of the universe we download:
+    - "info": a dictionary with current data (price, market cap, sector,
+      business description, debt, cash, EBITDA, ...)
+    - the three annual financial statements (4-5 years):
+      income statement, balance sheet, cash flow statement
+and save it unchanged as data/raw_cache/<ticker>.json.
+
+Why a cache? Yahoo Finance limits how many requests we may send ("rate
+limit"). If we are blocked in the middle of the ~2250 companies, the next run
+skips all tickers that are already in the cache (younger than
+config.CACHE_MAX_AGE_DAYS) and continues where it stopped.
+
+We also download the monthly share price history of all tickers in a few
+big "batch" requests (download_price_history).
+
+Nothing is cleaned or computed here; that happens in process.py.
+"""
+
+import json
+import logging
+import math
+import random
+import time
+from datetime import datetime
+
+import numpy as np
+import pandas as pd
+import yfinance as yf
+from yfinance.exceptions import YFRateLimitError
+
+import config
+
+logger = logging.getLogger(__name__)
+
+# Raw price history (before cleaning) is saved here.
+RAW_PRICES_FILE = config.RAW_CACHE_DIR / "prices_monthly_raw.csv"
+
+
+def print_progress(message, fraction):
+    """Default progress function: print to the console.
+
+    The Streamlit app can pass its own function to show a progress bar.
+    fraction is a number between 0 and 1.
+    """
+    print(f"[{fraction * 100:5.1f}%] {message}")
+
+
+# ---------------------------------------------------------------------------
+# Cache files
+# ---------------------------------------------------------------------------
+
+def cache_file_path(ticker):
+    """Path of the cache file of one ticker."""
+    return config.RAW_CACHE_DIR / f"{ticker}.json"
+
+
+def is_cache_fresh(ticker):
+    """True if the ticker has a cache file younger than CACHE_MAX_AGE_DAYS."""
+    path = cache_file_path(ticker)
+    if not path.exists():
+        return False
+    age_in_days = (time.time() - path.stat().st_mtime) / (24 * 3600)
+    return age_in_days < config.CACHE_MAX_AGE_DAYS
+
+
+def load_cached_ticker(ticker):
+    """Read the cache file of one ticker (None if there is none)."""
+    path = cache_file_path(ticker)
+    if not path.exists():
+        return None
+    with open(path, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+def make_json_safe(value):
+    """Convert a value so that json.dump can write it.
+
+    NaN and infinity become None (JSON has no NaN), numpy numbers become
+    normal Python numbers, dates become text.
+    """
+    if isinstance(value, dict):
+        return {str(key): make_json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [make_json_safe(item) for item in value]
+    if isinstance(value, (np.integer,)):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        if math.isnan(value) or math.isinf(value):
+            return None
+        return float(value)
+    if isinstance(value, (pd.Timestamp, datetime)):
+        return value.isoformat()
+    if value is None or isinstance(value, (str, int, bool)):
+        return value
+    return str(value)
+
+
+def statement_to_dict(statement):
+    """Turn a yfinance statement table into a dictionary.
+
+    yfinance gives a table with one row per item (e.g. "Total Revenue") and one
+    column per fiscal year end date. We store it as
+        {"2025-09-30": {"Total Revenue": 416161000000.0, ...}, ...}
+    """
+    result = {}
+    if statement is None or statement.empty:
+        return result
+    for column in statement.columns:
+        date_text = pd.Timestamp(column).strftime("%Y-%m-%d")
+        values = {}
+        for label, value in statement[column].items():
+            values[str(label)] = value
+        result[date_text] = make_json_safe(values)
+    return result
+
+
+def save_cache(ticker, data):
+    """Write the raw data of one ticker to its cache file."""
+    config.RAW_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    with open(cache_file_path(ticker), "w", encoding="utf-8") as file:
+        json.dump(make_json_safe(data), file)
+
+
+# ---------------------------------------------------------------------------
+# Downloading one ticker
+# ---------------------------------------------------------------------------
+
+def has_useful_info(info):
+    """A ticker counts as successful if Yahoo gave us a price or a market cap."""
+    if not info:
+        return False
+    price = info.get("currentPrice") or info.get("regularMarketPrice") or info.get("previousClose")
+    return price is not None or info.get("marketCap") is not None
+
+
+def fetch_ticker(ticker):
+    """Download info + the three annual statements of one ticker (one try)."""
+    yahoo_ticker = yf.Ticker(ticker)
+    info = yahoo_ticker.info
+    if not has_useful_info(info):
+        return None
+    return {
+        "ticker": ticker,
+        "fetched_at": datetime.now().isoformat(timespec="seconds"),
+        "info": info,
+        "income_stmt": statement_to_dict(yahoo_ticker.income_stmt),
+        "balance_sheet": statement_to_dict(yahoo_ticker.balance_sheet),
+        "cashflow": statement_to_dict(yahoo_ticker.cashflow),
+    }
+
+
+def is_rate_limit_error(error):
+    """True if an error means Yahoo is blocking us because of too many requests."""
+    if isinstance(error, YFRateLimitError):
+        return True
+    text = str(error)
+    return "429" in text or "Too Many Requests" in text or "Rate limited" in text
+
+
+def fetch_ticker_with_retry(ticker):
+    """Download one ticker, waiting and retrying if Yahoo blocks us.
+
+    Returns (data, status). data is the data dictionary or None.
+    status is "ok", "no_data" (e.g. delisted ticker), "error" or
+    "rate_limited" (Yahoo still blocks us after all waiting times).
+    """
+    rate_limit_tries = 0
+    empty_tries = 0
+    while True:
+        try:
+            data = fetch_ticker(ticker)
+            if data is not None:
+                return data, "ok"
+            # Empty answer: most likely a delisted ticker -> retry only shortly.
+            if empty_tries >= config.EMPTY_RESULT_RETRIES:
+                return None, "no_data"
+            empty_tries += 1
+            time.sleep(config.EMPTY_RESULT_RETRY_SECONDS)
+        except Exception as error:
+            if not is_rate_limit_error(error):
+                logger.warning("%s: error %s", ticker, error)
+                return None, "error"
+            if rate_limit_tries >= len(config.RATE_LIMIT_BACKOFF_SECONDS):
+                logger.warning("%s: still rate limited after %d retries", ticker, rate_limit_tries)
+                return None, "rate_limited"
+            wait = config.RATE_LIMIT_BACKOFF_SECONDS[rate_limit_tries]
+            logger.warning("%s: rate limited by Yahoo, waiting %d s", ticker, wait)
+            time.sleep(wait)
+            rate_limit_tries += 1
+
+
+# ---------------------------------------------------------------------------
+# Downloading all tickers
+# ---------------------------------------------------------------------------
+
+def download_all(tickers, force_refresh=False, progress=None):
+    """Download all tickers into the cache.
+
+    Returns a dictionary with:
+        downloaded      tickers downloaded now
+        from_cache      tickers skipped because the cache was fresh
+        failed          tickers where Yahoo gave no data
+        not_attempted   tickers we did not try because we stopped early
+        stopped_early   True if we stopped because Yahoo blocks us
+    """
+    if progress is None:
+        progress = print_progress
+    result = {"downloaded": [], "from_cache": [], "failed": [], "not_attempted": [], "stopped_early": False}
+    consecutive_failures = 0
+    downloads_since_pause = 0
+    total = len(tickers)
+
+    for position, ticker in enumerate(tickers):
+        fraction = position / max(total, 1)
+
+        if not force_refresh and is_cache_fresh(ticker):
+            result["from_cache"].append(ticker)
+            continue
+
+        # Take a longer break now and then, so that Yahoo does not block us.
+        if downloads_since_pause >= config.LONG_PAUSE_EVERY_N_TICKERS:
+            progress(f"Pausing {config.LONG_PAUSE_SECONDS} s to avoid the Yahoo rate limit", fraction)
+            time.sleep(config.LONG_PAUSE_SECONDS)
+            downloads_since_pause = 0
+
+        progress(f"Downloading {ticker} ({position + 1}/{total})", fraction)
+        data, status = fetch_ticker_with_retry(ticker)
+        downloads_since_pause += 1
+
+        if data is None:
+            result["failed"].append(ticker)
+            consecutive_failures += 1
+            logger.warning("%s: no data (%s)", ticker, status)
+        else:
+            save_cache(ticker, data)
+            result["downloaded"].append(ticker)
+            consecutive_failures = 0
+
+        # Stop if Yahoo still blocks us after all waiting times, or if many
+        # tickers in a row failed (Yahoo sometimes blocks without an error).
+        if status == "rate_limited" or consecutive_failures >= config.MAX_CONSECUTIVE_FAILURES:
+            result["stopped_early"] = True
+            result["not_attempted"] = list(tickers[position + 1:])
+            logger.error("Yahoo is blocking us (rate limited) - run again later, progress is saved")
+            break
+
+        time.sleep(random.uniform(config.DELAY_BETWEEN_TICKERS_MIN, config.DELAY_BETWEEN_TICKERS_MAX))
+
+    progress(
+        f"Download done: {len(result['downloaded'])} new, {len(result['from_cache'])} from cache, "
+        f"{len(result['failed'])} failed",
+        1.0,
+    )
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Monthly price history (batch download)
+# ---------------------------------------------------------------------------
+
+def batch_to_long_table(batch, chunk):
+    """Turn the wide yf.download result into a long table: ticker, date, close, adj_close."""
+    rows = []
+    for ticker in chunk:
+        if isinstance(batch.columns, pd.MultiIndex):
+            if ticker not in batch.columns.get_level_values(0):
+                continue
+            ticker_data = batch[ticker]
+        else:
+            ticker_data = batch  # only happens if the chunk has one ticker
+        if "Close" not in ticker_data.columns:
+            continue
+        table = pd.DataFrame({
+            "ticker": ticker,
+            "date": pd.to_datetime(ticker_data.index).strftime("%Y-%m-%d"),
+            "close": ticker_data["Close"].values,
+            "adj_close": ticker_data["Adj Close"].values if "Adj Close" in ticker_data.columns else np.nan,
+        })
+        rows.append(table.dropna(subset=["close"]))
+    if not rows:
+        return pd.DataFrame(columns=["ticker", "date", "close", "adj_close"])
+    return pd.concat(rows, ignore_index=True)
+
+
+def download_price_chunk(chunk):
+    """Download the monthly prices of up to ~100 tickers in one request (with retries)."""
+    for attempt, wait in enumerate([0] + config.RATE_LIMIT_BACKOFF_SECONDS):
+        if wait > 0:
+            logger.warning("Price download: waiting %d s before retry %d", wait, attempt)
+            time.sleep(wait)
+        try:
+            batch = yf.download(
+                chunk,
+                period=config.PRICE_HISTORY_PERIOD,
+                interval=config.PRICE_HISTORY_INTERVAL,
+                auto_adjust=False,
+                group_by="ticker",
+                progress=False,
+                threads=True,
+            )
+            long_table = batch_to_long_table(batch, chunk)
+            if not long_table.empty:
+                return long_table
+        except Exception as error:
+            logger.warning("Price download error: %s", error)
+    return pd.DataFrame(columns=["ticker", "date", "close", "adj_close"])
+
+
+def download_price_history(tickers, progress=None):
+    """Download monthly prices of all tickers and save them to the raw cache.
+
+    Prices are in the trading currency exactly as Yahoo gives them
+    (UK prices in pence); process.py converts pence to pounds.
+    """
+    if progress is None:
+        progress = print_progress
+    chunk_size = config.PRICE_DOWNLOAD_CHUNK_SIZE
+    all_tables = []
+    for start in range(0, len(tickers), chunk_size):
+        chunk = list(tickers[start:start + chunk_size])
+        progress(f"Downloading monthly prices for tickers {start + 1}-{start + len(chunk)}", start / max(len(tickers), 1))
+        all_tables.append(download_price_chunk(chunk))
+        time.sleep(random.uniform(config.DELAY_BETWEEN_TICKERS_MIN, config.DELAY_BETWEEN_TICKERS_MAX))
+
+    prices = pd.concat(all_tables, ignore_index=True) if all_tables else pd.DataFrame()
+    config.RAW_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    prices.to_csv(RAW_PRICES_FILE, index=False)
+    progress(f"Monthly prices downloaded for {prices['ticker'].nunique() if not prices.empty else 0} tickers", 1.0)
+    return prices
