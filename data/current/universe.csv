@@ -1292,7 +1292,7 @@ FN,Fabrinet,US,United States,S&P 400,Information Technology
 FNB,FNB Corporation,US,United States,S&P 400,Financials
 FND,Floor & Decor,US,United States,S&P 400,Consumer Discretionary
 FNF,Fidelity National Financial,US,United States,S&P 400,Financials
-FORM,"FormFactor, Inc.",US,United States,S&P 400; S&P 600,Information Technology
+FORM,FormFactor,US,United States,S&P 400; S&P 600,Information Technology
 FOUR,Shift4,US,United States,S&P 400,Financials
 FOX,Fox Corporation (Class B),US,United States,S&P 500,Communication Services
 FOXA,Fox Corporation (Class A),US,United States,S&P 500,Communication Services
@@ -1643,7 +1643,7 @@ MSA,MSA Safety,US,United States,S&P 400,Industrials
 MSCI,MSCI,US,United States,S&P 500,Financials
 MSEX,Middlesex Water Company,US,United States,S&P 600,Utilities
 MSFT,Microsoft,US,United States,S&P 500,Information Technology
-MSGS,Madison Square Garden Sports Corp.,US,United States,S&P 600,Communication Services
+MSGK,MSG Knickerbockers Corp.,US,United States,S&P 600,Communication Services
 MSI,Motorola Solutions,US,United States,S&P 500,Information Technology
 MSM,MSC Industrial Direct,US,United States,S&P 400,Industrials
 MTB,M&T Bank,US,United States,S&P 500,Financials
@@ -2012,7 +2012,7 @@ STWD,Starwood Property Trust,US,United States,S&P 400,Financials
 STX,Seagate Technology,US,United States,S&P 500,Information Technology
 STZ,Constellation Brands,US,United States,S&P 500,Consumer Staples
 SUI,Sun Communities,US,United States,S&P 400,Real Estate
-SUPN,"Supernus Pharmaceuticals, Inc.",US,United States,S&P 600,Health Care
+SUPN,"Supernus, Inc.",US,United States,S&P 600,Health Care
 SW,Smurfit Westrock,US,United States,S&P 500,Materials
 SWK,Stanley Black & Decker,US,United States,S&P 500,Industrials
 SWKS,Skyworks Solutions,US,United States,S&P 500,Information Technology

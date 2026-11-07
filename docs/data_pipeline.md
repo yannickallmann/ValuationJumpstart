@@ -41,10 +41,10 @@ cache, so the run continues where it stopped.
 | Step | File | What it does |
 |---|---|---|
 | 1 | `tickers.py` | Reads the member lists of S&P 500 / 400 / 600, STOXX Europe 600 and SPI from Wikipedia and builds the Yahoo ticker of each company (e.g. `NESN.SW`). If a Wikipedia page fails, the rows of that index from `data/tickers/universe_snapshot.csv` are used. Duplicates (Swiss companies in STOXX 600 and SPI) are merged. |
-| 2 | `download.py` | For each ticker downloads `info` and the three annual statements from Yahoo Finance and saves them in `data/raw_cache/<ticker>.json`. Pauses between tickers, waits longer when Yahoo says "too many requests". Also downloads 10 years of monthly prices in batches of 100 tickers, and the monthly prices of the three market indices used for beta (one request). |
+| 2 | `download.py` | For each ticker downloads `info` and the three annual statements from Yahoo Finance and saves them in `data/raw_cache/<ticker>.json`. Pauses between tickers, waits longer when Yahoo says "too many requests". Also downloads 20 years of monthly prices and the stock splits (`actions=True`, same request) in batches of 100 tickers, and the monthly prices of the three market indices used for beta (one request). |
 | 3 | `sec_edgar.py` | Long annual history (10-15+ years) of the **US** companies from SEC EDGAR, see below. Keeps a reduced copy per company in `data/sec_cache/CIK<number>.json`. If this step fails, the update still continues (see "SEC EDGAR step"). |
 | 4 | `macro.py` | Downloads 10-year government bond yields from FRED (risk-free rate for the DCF) and FX rates from Yahoo. If a FRED series fails, the old values from `data/current/macro.csv` are reused (with a warning). |
-| 5 | `process.py` | Builds the clean tables from the raw caches and writes them to `data/staging/`. Our own beta is calculated here (`beta.py`). |
+| 5 | `process.py` | Builds the clean tables from the raw caches and writes them to `data/staging/`. Our own beta is calculated here (`beta.py`), the historic multiples in `history_multiples.py`. |
 | 6 | `validate.py` | Quality checks on `data/staging/`. Errors block the update, warnings do not. |
 | 7 | `update.py` | Only if there are no errors: `data/current` is moved to `data/backups/<date_time>` (the newest 3 backups are kept) and `data/staging` becomes `data/current`. If there are errors, `data/current` is not touched and `data/staging` is kept so you can look at it. |
 
@@ -129,6 +129,11 @@ free, no API key needed.
   currency (column `currency`).
 * **prices_monthly.csv**: in the trading currency (column `currency`), UK pence
   are converted to GBP.
+* **multiples_history.csv**: in the currency of the statements of that row
+  (column `currency`: USD for SEC rows, reporting currency for Yahoo rows).
+  The market cap is converted from the trading currency with **today's** FX
+  rate (no historic FX rates); `currency_mismatch = True` marks the rows where
+  this conversion was needed.
 * Multiples (EV/EBITDA, ...) and ratios have no currency.
 
 ## Files in data/current
@@ -164,14 +169,17 @@ free, no API key needed.
 | beta_months | Number of monthly returns used (max. 60) |
 | debt_to_equity_market | total_debt / market_cap (market-value D/E, as decimal: 0.25 = 25%) |
 | beta_unlevered | beta_adjusted without the effect of debt (Hamada). Empty for banks/insurers |
-| ev_ebitda, ev_revenue | Multiples. ev_ebitda only if EBITDA > 0 |
+| ev_ebitda, ev_revenue | Multiples. ev_ebitda only if EBITDA > 0, ev_revenue only if revenue > 0 |
 | market_cap_usd, enterprise_value_usd, revenue_usd | In US dollars |
 | business_summary, website | Company description from Yahoo |
 | data_date | Date the raw data was downloaded |
 | is_bank_or_insurance | Yahoo industry contains "Bank" or "Insurance". EV/EBITDA is not meaningful for them |
 | has_positive_ebitda | EBITDA > 0 |
 | ev_ebitda_plausible | 0 < EV/EBITDA <= 100 (`EV_EBITDA_MAX`) |
-| usable_for_multiples | Not a bank/insurer, positive EBITDA, plausible multiple, market cap, EV and sector present. Only these rows are used for industry multiples and should be used for ML training of multiples |
+| usable_for_multiples | Not a bank/insurer, positive EBITDA, plausible multiple, market cap, EV and sector present, main share class. Only these rows are used for industry EV/EBITDA multiples and should be used for ML training of EV/EBITDA |
+| ev_revenue_plausible | 0 < EV/Revenue <= 30 (`EV_REVENUE_MAX`) |
+| usable_for_ev_revenue | Not a bank/insurer, revenue > 0, plausible EV/Revenue, market cap, EV and sector present, main share class. Also covers **loss-making** companies (negative EBITDA), for which EV/EBITDA cannot be used |
+| is_primary_listing | False for the second share class of a company (e.g. GOOG next to GOOGL); such rows are not used for medians |
 
 ### financials.csv (one row per company and fiscal year, usually 4-5 years)
 
@@ -232,31 +240,140 @@ the income statement year).
 
 ### prices_monthly.csv
 
-`ticker, date, close, adj_close, currency` - monthly prices for the last 10
-years. `adj_close` is adjusted for dividends and splits (use it for returns).
+`ticker, date, close, adj_close, currency` - monthly prices for the last 20
+years (`PRICE_HISTORY_PERIOD`, 240 months for most shares; younger companies
+have fewer). `date` is the first day of the month, the price is the close of
+the last trading day of that month (for the running month: the latest close).
+
+* `close` is adjusted for **stock splits** only (Yahoo with
+  `auto_adjust=False`): Apple's `close` of April 2014 is 21 USD, not the
+  about 600 USD paid on that day, because of the later 7-for-1 (2014) and
+  4-for-1 (2020) splits. So `close` x today's number of shares gives the
+  correct market cap, also for old months.
+* `adj_close` is adjusted for dividends and splits (use it for returns).
+* Beta still uses only the last 60 months.
+
+### splits.csv
+
+`ticker, date, split_ratio` - all stock splits Yahoo knows for our companies
+(in the last 20 years), from the same batch download as the prices
+(`yf.download(..., actions=True)`). `split_ratio` 4.0 = 4-for-1 split (one
+share becomes four), 0.1 = 1-for-10 "reverse split". The data is monthly, so
+`date` is the **first day of the month** of the split, not the exact day.
+Checked (Nov 2026): AAPL 7.0 (2014-06) and 4.0 (2020-08), NVDA 4.0 (2021-07)
+and 10.0 (2024-06), GOOGL 20.0 (2022-07).
+
+### multiples_history.csv (historic multiples for ML training, one row per company and fiscal year)
+
+The multiples of every company **at the end of each fiscal year** of
+`financials_history.csv`: up to 17 years for US companies (SEC), 4-5 years for
+the others (Yahoo). Many more training rows for the multiple models than the
+~2,250 rows of companies.csv. Built by `data_pipeline/history_multiples.py`.
+
+| Column | Meaning |
+|---|---|
+| ticker, fiscal_year, fiscal_year_end, source | Like financials_history.csv (`source` SEC or Yahoo) |
+| region, sector, industry | From companies.csv (today's classification) |
+| currency, trading_currency, currency_mismatch | `currency` = currency of the statements of that row. `currency_mismatch` = trading currency differs, the market cap was converted with today's FX rate (approximation) |
+| price_date, price_local, price | Month of the price used (`YYYY-MM`), share price in the trading currency (`close` of prices_monthly.csv, split-adjusted) and in `currency` |
+| shares_reported, split_factor, shares_adjusted | Share count as in financials_history.csv, the factor used to bring it to today's split basis (see below) and the result |
+| shares_check_ok | The split-adjusted share count of the **latest** fiscal year is within 25% (`HISTORY_SHARES_MAX_DIFFERENCE`) of today's share count (companies.csv `shares_outstanding` or market_cap / price). Same value for all rows of a company |
+| market_cap | price x shares_adjusted |
+| total_debt, cash, minority_interest | Of that fiscal year, missing = 0 (like companies.csv) |
+| enterprise_value | market_cap + total_debt - cash + minority_interest |
+| revenue, ebitda | Of that fiscal year (annual values, not TTM) |
+| ev_ebitda, ev_revenue | Only if EBITDA > 0 / revenue > 0 |
+| market_cap_usd, enterprise_value_usd | Converted with today's FX rate (for size comparisons) |
+| is_bank_or_insurance, is_primary_listing | Like companies.csv |
+| ev_ebitda_plausible, ev_revenue_plausible | 0 < x <= 100 (`EV_EBITDA_MAX`) / 0 < x <= 30 (`EV_REVENUE_MAX`) |
+| usable_for_multiples, usable_for_ev_revenue | All checks together: not a bank/insurer, main share class, `shares_check_ok`, market cap, EV and sector present, plausible multiple. **Use only these rows for training.** `currency_mismatch` rows are not excluded; filter them yourself if needed |
+
+**Share price.** The last monthly `close` in the month of the fiscal year end
+(e.g. September 2015 for Apple's year ending 2015-09-26). If that month is
+missing, up to 2 months earlier (`HISTORY_PRICE_MAX_MONTHS_BACK`), otherwise
+the row has no market cap.
+
+**Stock splits.** Prices are split-adjusted (see prices_monthly.csv), so the
+old share counts must be brought to today's "split basis" too:
+`shares_adjusted = shares_reported x product of the later splits`. But the
+reported counts are a mix:
+
+* An SEC value is taken from the **newest** annual report that contains that
+  year, and after a split companies restate the previous year. Example
+  Apple: 2012 = 939 million (as filed, needs x7 x4 = x28), 2013 = 6,294
+  million (from the 2014 report, already x7, needs only x4).
+* Yahoo's 4-5 years are usually already adjusted (NVDA January 2023: 24.7
+  billion, i.e. already after the 10-for-1 split of June 2024).
+
+So for each year we try all possibilities "the first k later splits are
+already included" (k = 0, 1, 2, ...) and take the one closest to the share
+count of the next newer year (from new to old; the newest year is compared
+with today's count). Share counts change only by a few percent per year,
+splits by x1.5, x2, x4, x10 ..., so the right choice is clear. A split in the
+same month as the fiscal year end is also handled this way (we only know the
+month).
+
+Fallbacks (the number of cases is written to the log):
+
+* **Unit errors**: some SEC share counts are reported in thousands by
+  mistake (Advance Auto Parts 2009: 93,623 instead of 93.6 million). A jump
+  by a factor between 500 and 2,000 (or 500,000 and 2 million) compared with
+  the next newer year is corrected by x1,000 (x1,000,000)
+  (`UNIT_ERROR_FACTORS`).
+* **Splits Yahoo does not know**: if the adjusted count still jumps from one
+  fiscal year to the directly following one by a typical split ratio (2, 3,
+  4, 5, ..., 10, 20, ..., 100, or 1/2, 1/10 ... for reverse splits) within 3%
+  (`SPLIT_GUESS_RATIOS`, `SPLIT_GUESS_TOLERANCE`), the jump is treated as a
+  split and the older years are multiplied by it. Risk: a merger or rights
+  issue that exactly doubles the share count is treated as a split too (rare;
+  e.g. Banc of California / PacWest 2023, a bank, so not usable anyway).
+
+Spot check (Nov 2026), EV/EBITDA per fiscal year, no jumps at split dates:
+| Fiscal year | AAPL | NVDA | MSFT | NESN.SW | SAP.DE |
+|---|---|---|---|---|---|
+| 2012 | 10.6 | 9.8 | 10.9 | - | - |
+| 2013 | 7.9 | 7.8 | 10.2 | - | - |
+| 2014 | 10.3 | 12.4 | 11.5 | - | - |
+| 2019 | 13.8 | 21.7 | 20.6 | - | - |
+| 2020 | 26.4 | 42.1 | 25.0 | - | - |
+| 2021 | 20.1 | 58.3 | 26.3 | - | - |
+| 2022 | 17.6 | 55.5 | 20.3 | 20.9 | 18.4 |
+| 2023 | 21.8 | 84.8 | 25.6 | 17.2 | 22.3 |
+| 2024 | 26.7 | 44.0 | 26.9 | 13.5 | 42.1 |
+| 2025 | 26.4 | 35.3 | 24.7 | 15.8 | 20.1 |
+
+Splits in this period: AAPL 7:1 (June 2014) and 4:1 (Aug 2020), NVDA 4:1 (July 2021) and 10:1 (June 2024). NVDA's high values are real (high growth valuation, low EBITDA in 2010 and 2023). NESN.SW and SAP.DE have only the 4-5 Yahoo years. Fiscal years: AAPL ends in September, NVDA in January, MSFT in June.
 
 ### sector_multiples.csv
 
-EV/EBITDA median, 25% and 75% quantile (and EV/Revenue median) over all rows
-with `usable_for_multiples`. Column `group_type`:
+Median, 25% and 75% quantile of EV/EBITDA and of EV/Revenue per group.
+Column `group_type`:
 
 * `all` - all usable companies
-* `sector` - per Yahoo sector (all regions together, any count - check `count`!)
+* `sector` - per Yahoo sector (all regions together, any count - check the counts!)
 * `sector_region` - per sector and region, only if at least 5 companies
 * `industry` - per Yahoo industry, only if at least 5 companies
+
+EV/EBITDA (`count`, `ev_ebitda_median`, `ev_ebitda_p25`, `ev_ebitda_p75`)
+uses the companies with `usable_for_multiples`; EV/Revenue
+(`ev_revenue_count`, `ev_revenue_median`, `ev_revenue_p25`, `ev_revenue_p75`)
+the companies with `usable_for_ev_revenue` (more companies, also
+loss-making ones). If one of the two counts of a sector x region or industry
+group is below 5, that multiple is left empty. Second share classes are not
+used.
 
 ### index_prices_monthly.csv
 
 `region, index_ticker, date, close, adj_close` - monthly prices of the market
-index of each region (10 years). Downloaded together with the share prices.
+index of each region (up to 20 years). Downloaded together with the share prices.
 
 | Region | Index | Yahoo ticker | Note |
 |---|---|---|---|
 | US | S&P 500 | `^GSPC` | |
-| Switzerland | SPI (Swiss Performance Index) | `^SSHI` | `^SSMI` (SMI) is the fallback; `^SSHI` has the full 10 years |
+| Switzerland | SPI (Swiss Performance Index) | `^SSHI` | `^SSMI` (SMI) is the fallback |
 | Europe | STOXX Europe 600 | `^STOXX` | `^STOXX50E` (Euro Stoxx 50) is the fallback; `^SXXP` does not work on Yahoo |
 
-All three were checked with yfinance 1.8.0 (Nov 2026): 120 months of history.
+All three were checked with yfinance 1.8.0 (Nov 2026): at least 120 months of history.
 They are in `config.MARKET_INDEX_BY_REGION`. If an index cannot be downloaded,
 the update still works; the beta columns of that region are empty and
 `validate.py` warns.
@@ -333,6 +450,8 @@ Errors (block the update):
 * financials_history.csv: a required column is missing, a ticker + fiscal_year
   appears twice, a `source` other than SEC / Yahoo, or a company of
   financials.csv is missing (data would be lost)
+* splits.csv or multiples_history.csv missing / a required column missing;
+  a ticker + fiscal_year appears twice in multiples_history.csv
 
 Warnings (do not block the update, because the SEC step is optional):
 * less than 70% of the US companies have SEC rows (`MIN_SHARE_US_WITH_SEC`)
@@ -343,6 +462,51 @@ Warnings (do not block the update, because the SEC step is optional):
 * SEC download failed for some companies (older SEC data or Yahoo rows used)
 * less than 80% of the companies have `beta_regression` (`MIN_SHARE_WITH_BETA`,
   only with at least 20 companies), or a market index has 36 months of prices or fewer
+* multiples_history.csv: `splits.csv` is empty; less than 60% of the rows
+  with an EV are usable for EV/EBITDA (`MIN_SHARE_HISTORY_ROWS_USABLE`); the
+  median EV/EBITDA of a fiscal year (with at least 20 usable rows) is not
+  between 5 and 40; the EV of the latest fiscal year is within 30% of
+  today's EV (companies.csv) for less than 60% of the companies
+  (`MIN_SHARE_HISTORY_EV_CLOSE_TO_TODAY`; the share price has moved since the
+  fiscal year end, so not all can be close, but a low share means a share
+  count or unit problem)
+
+## Development history
+
+How the pipeline grew, in order, and which problem each step solved:
+
+* **v1 - Yahoo-only snapshot.** Universe from Wikipedia (S&P 500/400/600,
+  STOXX 600, SPI), `info` + annual statements per ticker from Yahoo, cache,
+  quality checks before replacing `data/current`. Result: 2,245 companies with
+  today's market cap, EV and multiples.
+  *Problem found:* Yahoo only gives the last 4-5 annual reports - too short
+  to train a growth / cash flow forecast.
+* **v2 - SEC EDGAR history for US companies.** XBRL "companyfacts" per
+  company, mapped to the same columns as Yahoo -> `financials_history.csv`
+  (median 17 years, 2009-2025; Europe/Switzerland keep their Yahoo years).
+* **v3 - own beta.** Regression beta of 60 monthly returns against the index
+  of the company's region (S&P 500, SPI, STOXX 600) instead of Yahoo's beta
+  (different index and dates), Blume adjustment, unlevered peer betas per
+  sector / industry (`sector_betas.csv`) for relevering in the DCF.
+* **Fixes found in review.**
+  * ML.PA had a Yahoo market cap of 0, and one such value made the whole
+    update fail validation -> single bad values are now warnings (only many
+    of them are an error), and a market cap of 0 is replaced by price x shares.
+  * Companies with two share classes were counted twice in peer medians, and
+    Lindt (LISN.SW / LISP.SW) had a market cap about 4x wrong for one class ->
+    `is_primary_listing`: only the main share class is used for medians and ML.
+* **v4 - historic multiples and EV/Revenue.** The multiple models only had
+  ~2,250 training rows (one per company, today). Changes:
+  * 20 years of monthly prices instead of 10 (so every SEC year has a price)
+    and stock splits from the same Yahoo request (`splits.csv`).
+  * Split adjustment of old share counts: prices are split-adjusted, reported
+    share counts are a mix (SEC restates the previous year after a split,
+    Yahoo is mostly adjusted) -> per year the split factor that fits the
+    neighbouring years; fallbacks for unknown splits and SEC unit errors.
+  * `multiples_history.csv`: EV/EBITDA and EV/Revenue per company and fiscal
+    year (about 25,700 rows, of which about 16,700 usable for EV/EBITDA).
+  * EV/Revenue (`usable_for_ev_revenue`, quartiles in `sector_multiples.csv`)
+    so that loss-making companies (negative EBITDA) can be valued too.
 
 ## Known limitations
 
@@ -404,4 +568,12 @@ Warnings (do not block the update, because the SEC step is optional):
 * `fiscal_year` is not the calendar year: Apple's fiscal 2024 ended in
   September 2024, Microsoft's in June 2024. For a comparison across companies
   in the same calendar period, use `fiscal_year_end`.
-* Share counts in old SEC years are not adjusted for later stock splits.
+* Share counts in old SEC years are not adjusted for later stock splits in
+  financials_history.csv (multiples_history.csv adjusts them, see there).
+* multiples_history.csv: today's FX rates for old years (`currency_mismatch`);
+  today's sector / industry and index membership (survivorship bias: only
+  companies that are in an index today); debt and cash of the fiscal year
+  with the price of the last month of the fiscal year; annual EBITDA /
+  revenue, not TTM; SEC EBITDA is EBIT + D&A and missing for companies without
+  a D&A tag (e.g. Alphabet before 2021), so their EV/EBITDA is empty there.
+* Split dates are only known to the month (monthly data).

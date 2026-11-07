@@ -157,14 +157,17 @@ EMPTY_RESULT_RETRY_SECONDS = 5
 MAX_CONSECUTIVE_FAILURES = 15
 
 # Monthly price history: how far back and how many tickers per request.
-PRICE_HISTORY_PERIOD = "10y"
+# 20 years, so that every SEC year (from 2009) has a share price for the
+# historic multiples (multiples_history.csv). Beta still uses only the last
+# BETA_MONTHS months. Checked Nov 2026: AAPL, NVDA, GOOGL, NESN.SW have 240 months.
+PRICE_HISTORY_PERIOD = "20y"
 PRICE_HISTORY_INTERVAL = "1mo"
 PRICE_DOWNLOAD_CHUNK_SIZE = 100
 
 # Market indices for our own beta calculation (see data_pipeline/beta.py).
 # Beta measures how strongly a share moves together with "the market", so for
 # every region of companies.csv we need one index that stands for its market.
-# Checked with yfinance 1.8.0 (Nov 2026): all three have 120 months of history.
+# Checked with yfinance 1.8.0 (Nov 2026): all three have at least 120 months of history.
 #   US           ^GSPC  S&P 500
 #   Switzerland  ^SSHI  SPI (Swiss Performance Index, all Swiss shares). If it
 #                       ever has no history, use ^SSMI (SMI, the 20 largest).
@@ -285,8 +288,33 @@ MINOR_CURRENCY_UNITS = {
 # is almost zero) and the company is not used to compute industry multiples.
 EV_EBITDA_MAX = 100
 
+# Same idea for EV/Revenue: above this the multiple is not meaningful (e.g. a
+# company with almost no revenue yet). EV/Revenue also works for companies
+# with negative EBITDA (loss-making companies).
+EV_REVENUE_MAX = 30
+
 # Minimum number of usable companies for a sector x region multiple.
 MIN_COMPANIES_PER_GROUP = 5
+
+# multiples_history.csv (see data_pipeline/history_multiples.py):
+# The share price of a fiscal year is the last monthly close in the month of
+# the fiscal year end; if that month is missing, at most this many months earlier.
+HISTORY_PRICE_MAX_MONTHS_BACK = 2
+# Sanity check of the share counts: the split-adjusted share count of the
+# latest fiscal year may differ from today's share count (companies.csv) by at
+# most this share (0.25 = 25%), otherwise shares_check_ok = False for all rows
+# of the company.
+HISTORY_SHARES_MAX_DIFFERENCE = 0.25
+# Fallback for stock splits that Yahoo does not know: a jump of the share count
+# from one fiscal year to the NEXT one by one of these typical split ratios
+# (or 1 / ratio for a reverse split), within SPLIT_GUESS_TOLERANCE (3%), is
+# treated as a split.
+SPLIT_GUESS_RATIOS = [2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 50, 100]
+SPLIT_GUESS_TOLERANCE = 0.03
+# Some SEC share counts are reported in thousands or millions by mistake
+# (e.g. 93,623 instead of 93,623,000). A jump by a factor this close to 1,000
+# or 1,000,000 (between half and double) is such a unit error and is corrected.
+UNIT_ERROR_FACTORS = [1000, 1000000]
 
 # Number of most recent fiscal years used for average ratios (capex %, tax rate ...).
 YEARS_FOR_AVERAGE_RATIOS = 3
@@ -356,6 +384,19 @@ MIN_COUNT_VS_PREVIOUS = 0.90
 MIN_SHARE_US_WITH_SEC = 0.70
 MIN_MEDIAN_SEC_YEARS = 8
 MIN_US_COMPANIES_FOR_SEC_CHECK = 20
+
+# multiples_history.csv (only warnings, the table is extra training data):
+# - share of rows with an enterprise value that are usable for EV/EBITDA
+MIN_SHARE_HISTORY_ROWS_USABLE = 0.60
+# - the median EV/EBITDA of every fiscal year with at least
+#   MIN_COMPANIES_FOR_MEDIAN_CHECK usable rows must be between
+#   MEDIAN_EV_EBITDA_MIN and MEDIAN_EV_EBITDA_MAX (see above)
+# - the EV of the latest fiscal year should be within +-30% of today's EV in
+#   companies.csv for at least this share of the companies. The share price
+#   moved since the fiscal year end, so not all companies can be within 30%;
+#   a much lower share means a unit or share count problem.
+HISTORY_EV_MAX_DIFFERENCE = 0.30
+MIN_SHARE_HISTORY_EV_CLOSE_TO_TODAY = 0.60
 
 # Share of companies that should have our own beta (beta_regression). Below
 # this we only WARN (a missing index must not block the update). Only checked

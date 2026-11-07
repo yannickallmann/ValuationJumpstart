@@ -55,6 +55,25 @@ def load_financials_history():
     return read_current_file("financials_history.csv")
 
 
+def load_multiples_history():
+    """Historic multiples: one row per company and fiscal year (training data).
+
+    Market cap, enterprise value, EV/EBITDA and EV/Revenue at the end of each
+    fiscal year of financials_history.csv. Use only the rows with
+    usable_for_multiples (EV/EBITDA) or usable_for_ev_revenue (EV/Revenue).
+    Example: Apple's EV/EBITDA over the years
+
+        multiples = load_multiples_history()
+        apple = multiples[multiples["ticker"] == "AAPL"][["fiscal_year", "ev_ebitda"]]
+    """
+    return read_current_file("multiples_history.csv")
+
+
+def load_splits():
+    """Stock splits: ticker, date (first day of the month), split_ratio (4.0 = 4-for-1)."""
+    return read_current_file("splits.csv")
+
+
 def load_prices():
     """Monthly share prices (trading currency, UK pence converted to GBP)."""
     prices = read_current_file("prices_monthly.csv")
@@ -75,7 +94,7 @@ def load_fx():
 
 
 def load_sector_multiples():
-    """Median / 25% / 75% EV/EBITDA per sector, sector x region and industry."""
+    """Median / 25% / 75% EV/EBITDA and EV/Revenue per sector, sector x region and industry."""
     return read_current_file("sector_multiples.csv")
 
 

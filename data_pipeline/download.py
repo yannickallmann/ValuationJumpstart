@@ -13,8 +13,10 @@ limit"). If we are blocked in the middle of the ~2250 companies, the next run
 skips all tickers that are already in the cache (younger than
 config.CACHE_MAX_AGE_DAYS) and continues where it stopped.
 
-We also download the monthly share price history of all tickers in a few
-big "batch" requests (download_price_history), and the monthly history of the
+We also download the monthly share price history of all tickers (20 years)
+in a few big "batch" requests (download_price_history), together with the
+stock splits of each ticker (needed to make old share counts comparable with
+today's prices, see history_multiples.py), and the monthly history of the
 market indices (S&P 500, SPI, STOXX Europe 600) that we need for our own beta
 calculation (download_index_history).
 
@@ -42,6 +44,9 @@ RAW_PRICES_FILE = config.RAW_CACHE_DIR / "prices_monthly_raw.csv"
 
 # Raw monthly prices of the market indices are saved here.
 RAW_INDEX_PRICES_FILE = config.RAW_CACHE_DIR / "index_prices_monthly_raw.csv"
+
+# Raw stock splits (found in the same batch download as the prices).
+RAW_SPLITS_FILE = config.RAW_CACHE_DIR / "splits_raw.csv"
 
 
 def print_progress(message, fraction):
@@ -266,8 +271,16 @@ def download_all(tickers, force_refresh=False, progress=None):
 # Monthly price history (batch download)
 # ---------------------------------------------------------------------------
 
+PRICE_COLUMNS = ["ticker", "date", "close", "adj_close", "split_ratio"]
+
+
 def batch_to_long_table(batch, chunk):
-    """Turn the wide yf.download result into a long table: ticker, date, close, adj_close."""
+    """Turn the wide yf.download result into a long table.
+
+    Columns: ticker, date, close, adj_close, split_ratio.
+    split_ratio is the stock split of that month (e.g. 4.0 for a 4-for-1
+    split, 0.1 for a 1-for-10 "reverse split") and 0 in months without split.
+    """
     rows = []
     for ticker in chunk:
         if isinstance(batch.columns, pd.MultiIndex):
@@ -283,15 +296,24 @@ def batch_to_long_table(batch, chunk):
             "date": pd.to_datetime(ticker_data.index).strftime("%Y-%m-%d"),
             "close": ticker_data["Close"].values,
             "adj_close": ticker_data["Adj Close"].values if "Adj Close" in ticker_data.columns else np.nan,
+            "split_ratio": ticker_data["Stock Splits"].fillna(0).values if "Stock Splits" in ticker_data.columns else 0.0,
         })
-        rows.append(table.dropna(subset=["close"]))
+        # Keep months with a price, and months with a split (even without a price).
+        rows.append(table[table["close"].notna() | (table["split_ratio"] > 0)])
     if not rows:
-        return pd.DataFrame(columns=["ticker", "date", "close", "adj_close"])
+        return pd.DataFrame(columns=PRICE_COLUMNS)
     return pd.concat(rows, ignore_index=True)
 
 
 def download_price_chunk(chunk):
-    """Download the monthly prices of up to ~100 tickers in one request (with retries)."""
+    """Download the monthly prices of up to ~100 tickers in one request (with retries).
+
+    actions=True also gives the columns "Dividends" and "Stock Splits".
+    auto_adjust=False: "Close" is the real closing price, only adjusted for
+    stock splits (checked on AAPL, NVDA, GOOGL in Nov 2026: Apple's close in
+    April 2014 is 21 USD, not 600 USD), "Adj Close" is adjusted for splits AND
+    dividends.
+    """
     for attempt, wait in enumerate([0] + config.RATE_LIMIT_BACKOFF_SECONDS):
         if wait > 0:
             logger.warning("Price download: waiting %d s before retry %d", wait, attempt)
@@ -305,20 +327,25 @@ def download_price_chunk(chunk):
                 group_by="ticker",
                 progress=False,
                 threads=True,
+                actions=True,
             )
             long_table = batch_to_long_table(batch, chunk)
             if not long_table.empty:
                 return long_table
         except Exception as error:
             logger.warning("Price download error: %s", error)
-    return pd.DataFrame(columns=["ticker", "date", "close", "adj_close"])
+    return pd.DataFrame(columns=PRICE_COLUMNS)
 
 
 def download_price_history(tickers, progress=None):
-    """Download monthly prices of all tickers and save them to the raw cache.
+    """Download monthly prices and stock splits of all tickers (raw cache).
 
     Prices are in the trading currency exactly as Yahoo gives them
     (UK prices in pence); process.py converts pence to pounds.
+    Returns (prices, splits):
+        prices  ticker, date, close, adj_close (one row per month)
+        splits  ticker, date, split_ratio (one row per split; date = first
+                day of the month of the split, because the data is monthly)
     """
     if progress is None:
         progress = print_progress
@@ -330,11 +357,20 @@ def download_price_history(tickers, progress=None):
         all_tables.append(download_price_chunk(chunk))
         time.sleep(random.uniform(config.DELAY_BETWEEN_TICKERS_MIN, config.DELAY_BETWEEN_TICKERS_MAX))
 
-    prices = pd.concat(all_tables, ignore_index=True) if all_tables else pd.DataFrame()
+    long_table = pd.concat(all_tables, ignore_index=True) if all_tables else pd.DataFrame(columns=PRICE_COLUMNS)
+    # Split the long table into the prices and the (few) stock splits.
+    splits = long_table.loc[long_table["split_ratio"] > 0, ["ticker", "date", "split_ratio"]].reset_index(drop=True)
+    prices = long_table.dropna(subset=["close"])[["ticker", "date", "close", "adj_close"]].reset_index(drop=True)
+
     config.RAW_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     prices.to_csv(RAW_PRICES_FILE, index=False)
-    progress(f"Monthly prices downloaded for {prices['ticker'].nunique() if not prices.empty else 0} tickers", 1.0)
-    return prices
+    splits.to_csv(RAW_SPLITS_FILE, index=False)
+    progress(
+        f"Monthly prices downloaded for {prices['ticker'].nunique()} tickers "
+        f"({len(splits)} stock splits found)",
+        1.0,
+    )
+    return prices, splits
 
 
 def download_index_history(progress=None, save_to=RAW_INDEX_PRICES_FILE):
@@ -354,7 +390,8 @@ def download_index_history(progress=None, save_to=RAW_INDEX_PRICES_FILE):
 
     tables = []
     for region, index_ticker in config.MARKET_INDEX_BY_REGION.items():
-        table = long_table[long_table["ticker"] == index_ticker].rename(columns={"ticker": "index_ticker"})
+        table = long_table[(long_table["ticker"] == index_ticker) & long_table["close"].notna()]
+        table = table.rename(columns={"ticker": "index_ticker"})
         if table.empty:
             logger.warning("No price history for the %s index %s", region, index_ticker)
             continue

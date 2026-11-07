@@ -13,8 +13,13 @@ Output: the tables of our "database" (saved by update.py into data/staging/):
                           forecasting model: 10-15+ years from SEC EDGAR for
                           US companies (see sec_edgar.py), Yahoo rows for all
                           other companies. Column "source" says which.
-    prices_monthly.csv    monthly share prices (last 10 years)
-    sector_multiples.csv  typical EV/EBITDA multiples per sector / industry
+    prices_monthly.csv    monthly share prices (last 20 years)
+    splits.csv            stock splits (from the same Yahoo download as the prices)
+    multiples_history.csv market cap, EV, EV/EBITDA and EV/Revenue at the end of
+                          every fiscal year of financials_history.csv (more
+                          training data for the multiple models, see
+                          history_multiples.py)
+    sector_multiples.csv  typical EV/EBITDA and EV/Revenue multiples per sector / industry
     index_prices_monthly.csv  monthly prices of the market indices (S&P 500,
                           SPI, STOXX Europe 600) used for our own beta
     sector_betas.csv      median unlevered beta per sector / industry
@@ -40,7 +45,7 @@ import numpy as np
 import pandas as pd
 
 import config
-from data_pipeline import beta, download
+from data_pipeline import beta, download, history_multiples
 from data_pipeline.macro import main_currency
 
 logger = logging.getLogger(__name__)
@@ -467,11 +472,19 @@ def build_company_row(universe_row, raw, years, fx_rates):
 
 
 def add_flags(row):
-    """Add the true/false quality flags to a company row."""
+    """Add the true/false quality flags to a company row.
+
+    usable_for_multiples   EV/EBITDA can be used (positive EBITDA)
+    usable_for_ev_revenue  EV/Revenue can be used. Needs only revenue > 0, so
+                           it also covers loss-making companies (negative
+                           EBITDA), e.g. young growth companies.
+    """
     row["is_bank_or_insurance"] = is_bank_or_insurance(row["industry"])
     row["has_positive_ebitda"] = bool(row["ebitda_ttm"] > 0)
     ev_ebitda = row["ev_ebitda"]
     row["ev_ebitda_plausible"] = bool(not is_missing(ev_ebitda) and 0 < ev_ebitda <= config.EV_EBITDA_MAX)
+    ev_revenue = row["ev_revenue"]
+    row["ev_revenue_plausible"] = bool(not is_missing(ev_revenue) and 0 < ev_revenue <= config.EV_REVENUE_MAX)
     key_fields_present = (
         not is_missing(row["market_cap"])
         and row["market_cap"] > 0
@@ -484,47 +497,74 @@ def add_flags(row):
         and row["ev_ebitda_plausible"]
         and key_fields_present
     )
+    row["usable_for_ev_revenue"] = bool(
+        not row["is_bank_or_insurance"]
+        and row["revenue_ttm"] > 0
+        and row["ev_revenue_plausible"]
+        and key_fields_present
+    )
 
 
 # ---------------------------------------------------------------------------
 # sector_multiples.csv
 # ---------------------------------------------------------------------------
 
-def summarize_group(group, group_type, sector, industry, region):
-    """Median and quartiles of EV/EBITDA and EV/Revenue for one group of companies."""
-    return {
-        "group_type": group_type,
-        "sector": sector,
-        "industry": industry,
-        "region": region,
-        "count": len(group),
-        "ev_ebitda_median": group["ev_ebitda"].median(),
-        "ev_ebitda_p25": group["ev_ebitda"].quantile(0.25),
-        "ev_ebitda_p75": group["ev_ebitda"].quantile(0.75),
-        "ev_revenue_median": group["ev_revenue"].median(),
-    }
+SECTOR_MULTIPLES_COLUMNS = [
+    "group_type", "sector", "industry", "region",
+    "count", "ev_ebitda_median", "ev_ebitda_p25", "ev_ebitda_p75",
+    "ev_revenue_count", "ev_revenue_median", "ev_revenue_p25", "ev_revenue_p75",
+]
+
+
+def summarize_group(group, group_type, sector, industry, region, min_count):
+    """Median and quartiles of EV/EBITDA and EV/Revenue for one group of companies.
+
+    EV/EBITDA uses the companies with usable_for_multiples, EV/Revenue the
+    companies with usable_for_ev_revenue (more companies: also loss-making
+    ones). count / ev_revenue_count = number of companies used. If a count is
+    below min_count, the numbers of that multiple are left empty.
+    Returns None if both counts are below min_count.
+    """
+    ebitda_values = group.loc[group["usable_for_multiples"] == True, "ev_ebitda"]
+    revenue_values = group.loc[group["usable_for_ev_revenue"] == True, "ev_revenue"]
+    if len(ebitda_values) < min_count and len(revenue_values) < min_count:
+        return None
+    row = {"group_type": group_type, "sector": sector, "industry": industry, "region": region}
+    for prefix, values, count_column in [
+        ("ev_ebitda", ebitda_values, "count"),
+        ("ev_revenue", revenue_values, "ev_revenue_count"),
+    ]:
+        enough = len(values) >= min_count
+        row[count_column] = len(values)
+        row[f"{prefix}_median"] = values.median() if enough else np.nan
+        row[f"{prefix}_p25"] = values.quantile(0.25) if enough else np.nan
+        row[f"{prefix}_p75"] = values.quantile(0.75) if enough else np.nan
+    return row
 
 
 def build_sector_multiples(companies):
     """Typical multiples for: all companies, each sector, sector x region, each industry.
 
-    Only companies with usable_for_multiples = True are used. Sector x region
-    and industry groups need at least config.MIN_COMPANIES_PER_GROUP companies.
+    EV/EBITDA: only companies with usable_for_multiples = True.
+    EV/Revenue: only companies with usable_for_ev_revenue = True.
+    Second share classes (is_primary_listing = False) are never used.
+    Sector x region and industry groups need at least
+    config.MIN_COMPANIES_PER_GROUP companies (sectors: at least 1).
     """
-    usable = companies[companies["usable_for_multiples"]]
-    rows = []
+    usable = companies[(companies["usable_for_multiples"] == True) | (companies["usable_for_ev_revenue"] == True)]
+    if "is_primary_listing" in usable.columns:
+        usable = usable[usable["is_primary_listing"] == True]
     if usable.empty:
-        return pd.DataFrame(rows)
-    rows.append(summarize_group(usable, "all", "All", "All", "All"))
+        return pd.DataFrame(columns=SECTOR_MULTIPLES_COLUMNS)
+    minimum = config.MIN_COMPANIES_PER_GROUP
+    rows = [summarize_group(usable, "all", "All", "All", "All", 1)]
     for sector, group in usable.groupby("sector"):
-        rows.append(summarize_group(group, "sector", sector, "All", "All"))
+        rows.append(summarize_group(group, "sector", sector, "All", "All", 1))
     for (sector, region), group in usable.groupby(["sector", "region"]):
-        if len(group) >= config.MIN_COMPANIES_PER_GROUP:
-            rows.append(summarize_group(group, "sector_region", sector, "All", region))
+        rows.append(summarize_group(group, "sector_region", sector, "All", region, minimum))
     for (sector, industry), group in usable.groupby(["sector", "industry"]):
-        if len(group) >= config.MIN_COMPANIES_PER_GROUP:
-            rows.append(summarize_group(group, "industry", sector, industry, "All"))
-    return pd.DataFrame(rows)
+        rows.append(summarize_group(group, "industry", sector, industry, "All", minimum))
+    return pd.DataFrame([row for row in rows if row is not None], columns=SECTOR_MULTIPLES_COLUMNS)
 
 
 # ---------------------------------------------------------------------------
@@ -579,7 +619,8 @@ def mark_primary_listings(companies):
     only the main one is used for medians and models:
       1. the share class that is in more indices (e.g. also in the STOXX 600)
       2. if that is equal: the one with the larger market cap
-    The second share class is also excluded from usable_for_multiples.
+    The second share class is also excluded from usable_for_multiples and
+    usable_for_ev_revenue.
     """
     companies = companies.copy()
     companies["is_primary_listing"] = True
@@ -594,14 +635,15 @@ def mark_primary_listings(companies):
         secondary = ranking.index[1:]
         companies.loc[secondary, "is_primary_listing"] = False
         companies.loc[secondary, "usable_for_multiples"] = False
+        companies.loc[secondary, "usable_for_ev_revenue"] = False
     secondary_count = (~companies["is_primary_listing"]).sum()
     logger.info("%d second share classes marked (is_primary_listing = False)", secondary_count)
     return companies
 
 
-def build_tables(universe, raw_prices, fx_table, sec_financials=None, raw_index_prices=None):
-    """Build companies, financials, financials_history, prices_monthly, sector_multiples,
-    index_prices_monthly and sector_betas.
+def build_tables(universe, raw_prices, fx_table, sec_financials=None, raw_index_prices=None, raw_splits=None):
+    """Build companies, financials, financials_history, prices_monthly, splits,
+    multiples_history, sector_multiples, index_prices_monthly and sector_betas.
 
     universe:       the universe rows of the tickers we want (from tickers.py)
     raw_prices:     the raw monthly prices (from download.py)
@@ -609,6 +651,9 @@ def build_tables(universe, raw_prices, fx_table, sec_financials=None, raw_index_
     sec_financials: long SEC history of US companies (from sec_edgar.py), or None
     raw_index_prices: monthly market index prices (from download.py), or None
                     (then all beta columns are empty)
+    raw_splits:     stock splits (from download.py), or None (then the share
+                    counts of multiples_history are only adjusted by the
+                    "whole number jump" fallback, see history_multiples.py)
     Returns a dictionary {table name: DataFrame}.
     """
     fx_rates = dict(zip(fx_table["currency"], fx_table["usd_per_unit"]))
@@ -639,11 +684,20 @@ def build_tables(universe, raw_prices, fx_table, sec_financials=None, raw_index_
     if not companies.empty:
         companies = beta.add_beta_columns(companies, prices_monthly, index_prices)
 
+    financials_history = build_financials_history(financials, sec_financials, companies)
+    # Historic multiples (one row per company and fiscal year), see history_multiples.py.
+    splits = history_multiples.build_splits(raw_splits, companies)
+    multiples_history = history_multiples.build_multiples_history(
+        financials_history, companies, prices_monthly, splits, fx_rates
+    )
+
     return {
         "companies": companies,
         "financials": financials,
-        "financials_history": build_financials_history(financials, sec_financials, companies),
+        "financials_history": financials_history,
         "prices_monthly": prices_monthly,
+        "splits": splits,
+        "multiples_history": multiples_history,
         "sector_multiples": build_sector_multiples(companies) if not companies.empty else pd.DataFrame(),
         "index_prices_monthly": index_prices,
         "sector_betas": beta.build_sector_betas(companies) if not companies.empty else pd.DataFrame(),

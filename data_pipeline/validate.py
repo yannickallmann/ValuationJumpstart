@@ -27,13 +27,22 @@ REQUIRED_COLUMNS = {
         "ticker", "name", "region", "sector", "industry", "trading_currency", "financial_currency",
         "fx_to_usd", "price", "high_52w", "low_52w", "market_cap", "total_debt", "cash",
         "enterprise_value", "revenue_ttm", "ebitda_ttm", "ev_ebitda", "usable_for_multiples",
+        "ev_revenue", "usable_for_ev_revenue",
     ],
     "financials.csv": ["ticker", "fiscal_year_end", "currency", "revenue", "ebitda", "free_cash_flow"],
     "financials_history.csv": [
         "ticker", "fiscal_year", "fiscal_year_end", "currency", "revenue", "ebitda", "free_cash_flow", "source",
     ],
     "prices_monthly.csv": ["ticker", "date", "close", "adj_close", "currency"],
-    "sector_multiples.csv": ["group_type", "sector", "region", "count", "ev_ebitda_median"],
+    "splits.csv": ["ticker", "date", "split_ratio"],
+    "multiples_history.csv": [
+        "ticker", "fiscal_year", "fiscal_year_end", "source", "region", "sector", "currency",
+        "market_cap", "enterprise_value", "ebitda", "revenue", "ev_ebitda", "ev_revenue",
+        "shares_check_ok", "currency_mismatch", "usable_for_multiples", "usable_for_ev_revenue",
+    ],
+    "sector_multiples.csv": [
+        "group_type", "sector", "region", "count", "ev_ebitda_median", "ev_revenue_count", "ev_revenue_median",
+    ],
     "index_prices_monthly.csv": ["region", "index_ticker", "date", "close", "adj_close"],
     "sector_betas.csv": ["group_type", "sector", "region", "beta_count", "median_beta_unlevered"],
     "macro.csv": ["date", "series", "value", "description"],
@@ -204,6 +213,73 @@ def check_financials_history(tables, report):
         )
 
 
+def check_multiples_history(tables, report):
+    """The historic multiples (multiples_history.csv) look sane.
+
+    Error (a bug in our code): a ticker + fiscal_year appears twice.
+    Only warnings (the table is extra training data, it must not block the
+    update): no stock splits at all, few usable rows, a strange median
+    EV/EBITDA in some fiscal year, or the EV of the latest fiscal year far
+    away from today's EV for many companies (sign of a share count or unit
+    problem).
+    """
+    history = tables["multiples_history.csv"]
+    splits = tables["splits.csv"]
+    report["stats"]["splits"] = len(splits)
+    report["stats"]["multiples_history_rows"] = len(history)
+    if splits.empty:
+        report["warnings"].append("splits.csv is empty: old share counts are not adjusted for stock splits")
+    if history.duplicated(subset=["ticker", "fiscal_year"]).any():
+        report["errors"].append("multiples_history.csv has duplicate ticker + fiscal_year rows")
+    if history.empty:
+        report["warnings"].append("multiples_history.csv is empty")
+        return
+
+    # Share of rows with an EV that are usable for EV/EBITDA.
+    with_ev = history[history["enterprise_value"].notna()]
+    usable = history[history["usable_for_multiples"] == True]
+    share_usable = len(usable) / max(len(with_ev), 1)
+    report["stats"]["multiples_history_usable_ev_ebitda"] = int(len(usable))
+    report["stats"]["multiples_history_usable_ev_revenue"] = int((history["usable_for_ev_revenue"] == True).sum())
+    report["stats"]["multiples_history_share_usable"] = round(share_usable, 3)
+    if len(with_ev) >= config.MIN_COMPANIES_FOR_MEDIAN_CHECK and share_usable < config.MIN_SHARE_HISTORY_ROWS_USABLE:
+        report["warnings"].append(
+            f"multiples_history.csv: only {share_usable:.0%} of the rows with an EV are usable for EV/EBITDA "
+            f"(expected at least {config.MIN_SHARE_HISTORY_ROWS_USABLE:.0%})"
+        )
+
+    # Median EV/EBITDA per fiscal year (only years with enough rows).
+    strange_years = []
+    for fiscal_year, group in usable.groupby("fiscal_year"):
+        if len(group) < config.MIN_COMPANIES_FOR_MEDIAN_CHECK:
+            continue
+        median = float(group["ev_ebitda"].median())
+        if not (config.MEDIAN_EV_EBITDA_MIN <= median <= config.MEDIAN_EV_EBITDA_MAX):
+            strange_years.append(f"{fiscal_year}: {median:.1f}")
+    if strange_years:
+        report["warnings"].append(
+            f"multiples_history.csv: median EV/EBITDA outside {config.MEDIAN_EV_EBITDA_MIN}-"
+            f"{config.MEDIAN_EV_EBITDA_MAX} in fiscal years {strange_years}"
+        )
+
+    # EV of the latest fiscal year vs. today's EV (companies.csv).
+    companies = tables["companies.csv"][["ticker", "enterprise_value"]]
+    latest = with_ev.sort_values("fiscal_year").drop_duplicates(subset=["ticker"], keep="last")
+    both = latest.merge(companies, on="ticker", suffixes=("_history", "_today"))
+    both = both[both["enterprise_value_today"] > 0]
+    if len(both) < config.MIN_COMPANIES_FOR_MEDIAN_CHECK:
+        return
+    ratio = both["enterprise_value_history"] / both["enterprise_value_today"]
+    share_close = float(((ratio - 1).abs() <= config.HISTORY_EV_MAX_DIFFERENCE).mean())
+    report["stats"]["multiples_history_share_ev_close_to_today"] = round(share_close, 3)
+    if share_close < config.MIN_SHARE_HISTORY_EV_CLOSE_TO_TODAY:
+        report["warnings"].append(
+            f"multiples_history.csv: the latest-year EV is within {config.HISTORY_EV_MAX_DIFFERENCE:.0%} of "
+            f"today's EV for only {share_close:.0%} of the companies "
+            f"(expected at least {config.MIN_SHARE_HISTORY_EV_CLOSE_TO_TODAY:.0%})"
+        )
+
+
 def check_betas(tables, report):
     """Our own beta (beta.py) exists for most companies and the indices have history.
 
@@ -273,6 +349,7 @@ def validate_staging(staging_dir, current_dir, universe_size):
     check_plausibility(tables, report)
     check_macro_and_fx(tables, report)
     check_financials_history(tables, report)
+    check_multiples_history(tables, report)
     check_betas(tables, report)
     check_against_current(companies, current_dir, report)
     return report

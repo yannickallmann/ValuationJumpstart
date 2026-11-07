@@ -307,7 +307,10 @@ def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_
             f"({len(download_result['not_attempted'])} tickers not yet downloaded.) The current data was not changed."
         )
         return UpdateResult(False, message, {"errors": [message], "warnings": [], "stats": {}})
-    raw_prices = download.download_price_history(list(universe["ticker"]), make_step_progress(progress, 0.70, 0.78))
+    # Monthly prices (20 years) and stock splits of all tickers.
+    raw_prices, raw_splits = download.download_price_history(
+        list(universe["ticker"]), make_step_progress(progress, 0.70, 0.78)
+    )
     # Monthly history of the market indices (needed for our own beta calculation).
     raw_index_prices = download.download_index_history(make_step_progress(progress, 0.78, 0.78))
 
@@ -327,7 +330,7 @@ def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_
     progress("Step 5/7: processing the data", 0.9)
     if config.STAGING_DIR.exists():
         shutil.rmtree(config.STAGING_DIR)
-    tables = process.build_tables(universe, raw_prices, fx_table, sec_table, raw_index_prices)
+    tables = process.build_tables(universe, raw_prices, fx_table, sec_table, raw_index_prices, raw_splits)
     tables["universe"] = universe
     tables["macro"] = macro_table
     tables["fx_rates"] = fx_table

@@ -18,6 +18,7 @@ Planned bars (all as Enterprise Value):
 
 - [x] Data pipeline: about 2,250 listed companies (S&P 500/400/600, STOXX Europe 600, SPI), see [docs/data_pipeline.md](docs/data_pipeline.md)
 - [x] Long annual history (10-15+ years) of the US companies from SEC EDGAR for ML training
+- [x] Historic multiples (EV/EBITDA, EV/Revenue per company and fiscal year, split-adjusted) for ML training: `multiples_history.csv`
 - [x] ML models: revenue growth forecast ([docs/ml_growth_model.md](docs/ml_growth_model.md)) and peer-adjusted multiple / beta ([docs/ml_peer_adjustment.md](docs/ml_peer_adjustment.md)); retrain with `python -m ml.train_all`
 - [ ] DCF module
 - [ ] LBO module
@@ -50,16 +51,19 @@ the previous version is kept in `data/backups/`. Details:
 In Python code, read the data like this:
 
 ```python
-from data_pipeline.load_data import load_companies, load_financials, load_financials_history
+from data_pipeline.load_data import load_companies, load_financials, load_financials_history, load_multiples_history
 
 companies = load_companies()             # one row per company
 financials = load_financials()           # annual statements from Yahoo (last 4-5 years)
 history = load_financials_history()      # long history for ML: SEC (US, 10-15+ years) + Yahoo (others)
+multiples = load_multiples_history()     # EV/EBITDA and EV/Revenue per company and fiscal year
 ```
 
 `financials_history.csv` has a column `source` ("SEC" or "Yahoo"). SEC data
 only exists for US companies; see the limitations in
-[docs/data_pipeline.md](docs/data_pipeline.md).
+[docs/data_pipeline.md](docs/data_pipeline.md). For training use only the
+rows of `multiples_history.csv` with `usable_for_multiples` (EV/EBITDA) or
+`usable_for_ev_revenue` (EV/Revenue, also for loss-making companies).
 
 ## Project structure
 

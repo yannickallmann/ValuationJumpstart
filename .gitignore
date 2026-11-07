@@ -21,3 +21,6 @@ Thumbs.db
 .streamlit/secrets.toml
 data/full_run_console.txt
 data/combined_run_console.txt
+
+# Marker file for other agents / scripts (not part of the database)
+data/current/HISTORY_READY.txt

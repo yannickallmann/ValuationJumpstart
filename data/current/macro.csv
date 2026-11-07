@@ -4211,6 +4211,8 @@ date,series,value,description
 2026-10-30,DGS10,4.94,"US 10-year Treasury yield (daily, %)"
 2026-11-02,DGS10,4.91,"US 10-year Treasury yield (daily, %)"
 2026-11-03,DGS10,4.95,"US 10-year Treasury yield (daily, %)"
+2026-11-04,DGS10,4.9,"US 10-year Treasury yield (daily, %)"
+2026-11-05,DGS10,4.84,"US 10-year Treasury yield (daily, %)"
 2010-01-01,IRLTLT01CHM156N,2.01,"Switzerland 10-year government bond yield (monthly, %)"
 2010-02-01,IRLTLT01CHM156N,1.931,"Switzerland 10-year government bond yield (monthly, %)"
 2010-03-01,IRLTLT01CHM156N,1.941,"Switzerland 10-year government bond yield (monthly, %)"
