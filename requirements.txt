@@ -7,3 +7,5 @@ streamlit
 plotly
 scikit-learn
 joblib
+# Optional, only for the text experiment in ml/experiments.py (not needed by the app):
+# sentence-transformers

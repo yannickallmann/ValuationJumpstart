@@ -458,10 +458,16 @@ def compare_variants(table, train_rows, test_rows, progress):
         past = data[data["fiscal_year"] <= TIME_SPLIT_LAST_TRAIN_YEAR]
         future = data[data["fiscal_year"] >= TIME_SPLIT_FIRST_TEST_YEAR]
         time_results, _, _, _ = evaluate_split(past, future, part, 0, 0, features, VARIANT_MODELS)
+        train_mask, test_mask = company_time_masks(data, train_rows, test_rows)
+        both_results, _, _, both_predictions = evaluate_split(data[train_mask], data[test_mask], part, 0, 0,
+                                                              features, VARIANT_MODELS)
         comparison[name] = {
             "description": variant["description"],
             "company_split": {MODEL_NAMES[k]: results[MODEL_NAMES[k]] for k in VARIANT_MODELS},
             "time_split": {MODEL_NAMES[k]: time_results[MODEL_NAMES[k]] for k in VARIANT_MODELS},
+            "company_time_split": {MODEL_NAMES[k]: both_results[MODEL_NAMES[k]] for k in VARIANT_MODELS},
+            "region_means_company_time_split": {MODEL_NAMES[k]: region_means(data[test_mask], both_predictions[k])
+                                                for k in VARIANT_MODELS},
             "region_means_company_split": {MODEL_NAMES[k]: region_means(test, predictions[k])
                                            for k in VARIANT_MODELS},
         }
@@ -475,6 +481,52 @@ def compare_variants(table, train_rows, test_rows, progress):
 def no_progress(message, fraction):
     """Default progress function: print the message."""
     print(f"[{fraction:4.0%}] {message}", flush=True)
+
+
+def company_time_masks(table, train_rows, test_rows):
+    """Rows of the company + time split: training companies' base years <= 2016 /
+    test companies' base years >= 2019 (positions of the main company split)."""
+    in_train = np.zeros(len(table), dtype=bool)
+    in_train[train_rows] = True
+    in_test = np.zeros(len(table), dtype=bool)
+    in_test[test_rows] = True
+    early = (table["fiscal_year"] <= TIME_SPLIT_LAST_TRAIN_YEAR).to_numpy()
+    late = (table["fiscal_year"] >= TIME_SPLIT_FIRST_TEST_YEAR).to_numpy()
+    return in_train & early, in_test & late
+
+
+def train_errors(fitted, train):
+    """MAE (pp) of every fitted model on its own training rows (to compare with the test MAE:
+    a much smaller train error would mean overfitting)."""
+    return {MODEL_NAMES[key]: round(float(np.mean(np.abs(model.predict(train) - train["target"])) * 100), 2)
+            for key, model in fitted.items()}
+
+
+def company_time_split_evaluation(table, train_rows, test_rows, progress):
+    """The strictest check: OTHER companies AND later years at once.
+
+    Train on the training companies of the main split, base years <= 2016;
+    test on the test companies of the main split, base years >= 2019. The
+    company split alone leaks time (the model sees other companies' later
+    years, i.e. the same market phase), the time split alone leaks the company
+    (the same companies before and after); this split leaks neither. It uses
+    fewer rows: the training companies' years 2017-2023 and the test
+    companies' years before 2019 are not used.
+    """
+    train_mask, test_mask = company_time_masks(table, train_rows, test_rows)
+    train, test = table[train_mask], table[test_mask]
+    if train["ticker"].nunique() < CROSS_VALIDATION_FOLDS or len(test) == 0:
+        return {"skipped": "not enough rows for a company + time split"}
+    results, fitted, settings, _ = evaluate_split(train, test, progress, 0.8, 0.85)
+    return {
+        "description": (f"train: training companies, base years <= {TIME_SPLIT_LAST_TRAIN_YEAR}; "
+                        f"test: other companies, base years >= {TIME_SPLIT_FIRST_TEST_YEAR}"),
+        "train": describe_rows(train),
+        "test": describe_rows(test),
+        "settings": settings,
+        "results": results,
+        "train_mae_pp": train_errors(fitted, train),
+    }
 
 
 def time_split_evaluation(table, progress):
@@ -539,8 +591,13 @@ def train_and_save(progress=None, with_variant_comparison=False):
     coefficients = ridge_coefficients(fitted["ridge"])
     importance = feature_importance(fitted[best_key], test)
 
-    # --- Extra check: split by time -----------------------------------------
+    # --- Extra checks: split by time, and by company AND time ---------------
     time_split = time_split_evaluation(table, progress)
+    company_time_split = company_time_split_evaluation(table, train_rows, test_rows, progress)
+    if variants is None and REPORT_FILE.exists():
+        # Keep the variant comparison of an earlier run (it is only recomputed with --compare-variants).
+        with open(REPORT_FILE, encoding="utf-8") as file:
+            variants = json.load(file).get("feature_variants")
 
     # --- Final models on ALL data -------------------------------------------
     progress("Training the final models on all data", 0.85)
@@ -571,6 +628,8 @@ def train_and_save(progress=None, with_variant_comparison=False):
         "ridge_top_coefficients": coefficients,
         "feature_importance": importance,
         "time_split": time_split,
+        "company_time_split": company_time_split,
+        "train_mae_pp_company_split": train_errors(fitted, train),
         "feature_variants": variants,
         "sklearn_version": sklearn.__version__,
     }
@@ -627,14 +686,17 @@ def results_table_markdown(results, columns=("overall", "US", "Europe", "Switzer
 
 def variants_table_markdown(variants):
     """Feature variants -> Markdown table: MAE (pp) per split and model, bias per region."""
-    lines = ["| Variant | Model | MAE company split | MAE time split | Bias Europe | Bias Switzerland | Bias US |",
-             "|---|---|---:|---:|---:|---:|---:|"]
+    lines = ["| Variant | Model | MAE company split | MAE time split | MAE company + time | "
+             "Bias Europe | Bias Switzerland | Bias US |",
+             "|---|---|---:|---:|---:|---:|---:|---:|"]
     for name, variant in variants.items():
         for model, summary in variant["company_split"].items():
             bias = variant["region_means_company_split"][model]
             cells = [f"{bias[r]['bias_pp']:+.2f}" if r in bias else "-" for r in ["Europe", "Switzerland", "US"]]
             lines.append(f"| ({name}) {variant['description']} | {model} | {summary['overall']['mae_pp']:.2f} | "
-                         f"{variant['time_split'][model]['overall']['mae_pp']:.2f} | " + " | ".join(cells) + " |")
+                         f"{variant['time_split'][model]['overall']['mae_pp']:.2f} | "
+                         f"{variant.get('company_time_split', {}).get(model, {}).get('overall', {}).get('mae_pp', float('nan')):.2f} | "
+                         + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
@@ -653,9 +715,16 @@ def print_report(report):
     for name, values in report["interval_coverage_company_split"].items():
         print(f"  {name:12s} coverage {values['coverage']:.1%}, average width "
               f"{values['average_width_pp']:.1f} pp ({values['rows']} rows)")
+    print(f"Train MAE (pp) on the training rows: {report.get('train_mae_pp_company_split')}")
     if "results" in report["time_split"]:
         print(f"\nTime split ({report['time_split']['description']}):")
         print(results_table_markdown(report["time_split"]["results"]))
+    both = report.get("company_time_split", {})
+    if "results" in both:
+        print(f"\nCompany + time split ({both['description']}; train rows {both['train']['overall']['rows']}, "
+              f"test rows {both['test']['overall']['rows']}):")
+        print(results_table_markdown(both["results"]))
+        print(f"Train MAE (pp): {both['train_mae_pp']}")
     print("\nRidge: largest coefficients (pp per standard deviation / category):")
     for item in report["ridge_top_coefficients"]:
         print(f"  {item['feature']:40s} {item['coefficient_pp']:+.2f}")

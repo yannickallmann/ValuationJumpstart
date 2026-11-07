@@ -96,9 +96,17 @@ growth** for these rows (growth_1y etc. are missing).
   the inflation years after it. 2017 and 2018 are left out, because their
   targets would overlap with the test years. Train: 8,221 rows (only US, the
   Yahoo rows are all recent); test: 5,827 rows.
+* **Strictest check: split by company AND time** (added later as "growth model v2", see
+  below and [ml_learning_log.md](ml_learning_log.md)). Each of the two splits above leaks one thing: the
+  company split lets the model see other companies' later years (the same
+  market phase as the test rows), the time split lets it see the same
+  companies before and after. Here the model learns from the training
+  companies' base years <= 2016 and is tested on the OTHER (test) companies'
+  base years >= 2019. Train: 6,595 rows; test: 1,168 rows (the training
+  companies' recent years and the test companies' early years are not used).
 * Settings of the models (light tuning) are chosen with a 3-fold
-  cross-validation **inside** the training set; the test set is only used at
-  the very end.
+  cross-validation **inside** the training set, grouped by company; the test
+  set is only used at the very end.
 
 ## Baselines (simple rules without ML)
 
@@ -137,16 +145,19 @@ with both splits (`python -m ml.train_growth_model --compare-variants`).
 "Bias" = mean forecast minus mean real growth per region in the company-split
 test set (pp); a large bias = systematic offset for a region.
 
-| Variant | Model | MAE company split | MAE time split | Bias Europe | Bias Switzerland | Bias US |
-|---|---|---:|---:|---:|---:|---:|
-| (a) region + rate of the region | Ridge | 9.82 | 9.63 | +0.54 | +1.31 | -0.26 |
-| (a) region + rate of the region | Boosting (abs. error) | 8.61 | 9.39 | -0.04 | -1.33 | -0.56 |
-| **(b) no region, rate of the region** | Ridge | 9.85 | 9.63 | +3.52 | +9.59 | -0.44 |
-| **(b) no region, rate of the region** | **Boosting (abs. error)** | **8.56** | 9.39 | -0.07 | -0.74 | -0.65 |
-| (c) no region, US rate for all | Ridge | 9.83 | 9.55 | +1.77 | +7.07 | -0.36 |
-| (c) no region, US rate for all | Boosting (abs. error) | 8.58 | 9.41 | -0.31 | +4.59 | -0.70 |
-| (d) no region, no rate | Ridge | 9.88 | 9.66 | +1.80 | +7.29 | -0.38 |
-| (d) no region, no rate | Boosting (abs. error) | 8.87 | 9.33 | -0.07 | +5.30 | -0.92 |
+| Variant | Model | MAE company split | MAE time split | MAE company + time | Bias Europe | Bias Switzerland | Bias US |
+|---|---|---:|---:|---:|---:|---:|---:|
+| (a) region + rate of the region | Ridge | 9.82 | 9.63 | 9.51 | +0.54 | +1.31 | -0.26 |
+| (a) region + rate of the region | Boosting (abs. error) | 8.58 | 9.39 | 9.43 | -0.27 | -1.50 | -0.54 |
+| **(b) no region, rate of the region** | Ridge | 9.85 | 9.63 | 9.51 | +3.52 | +9.59 | -0.44 |
+| **(b) no region, rate of the region** | **Boosting (abs. error)** | **8.58** | 9.39 | 9.43 | -0.16 | -0.12 | -0.70 |
+| (c) no region, US rate for all | Ridge | 9.83 | 9.55 | 9.41 | +1.77 | +7.07 | -0.36 |
+| (c) no region, US rate for all | Boosting (abs. error) | 8.62 | 9.41 | 9.45 | -0.32 | +4.91 | -0.73 |
+| (d) no region, no rate | Ridge | 9.88 | 9.66 | 9.54 | +1.80 | +7.29 | -0.38 |
+| (d) no region, no rate | Boosting (abs. error) | 8.89 | 9.33 | 9.16 | +0.04 | +5.55 | -0.84 |
+
+(Numbers of the run of 7 Nov 2026 on the final database; the first run of
+4 Nov 2026 gave almost the same values, e.g. 8.56 instead of 8.58 for (b).)
 
 Rule: best company-split MAE, prefer the simpler variant if within 0.2 pp,
 reject variants with a systematic per-region offset.
@@ -158,6 +169,10 @@ reject variants with a systematic per-region offset.
 * In the time split all variants are about the same (9.3-9.4): there the
   model is trained on US rows only, so region and the Swiss/European rates
   are never seen in training.
+* In the company + time split, (d) "no rate" is 0.27 pp better than (b)
+  (9.16 vs 9.43), but (d) has a +5.6 pp offset for Swiss companies. That is
+  not a clear win, so **(b) stays** (rule: do not change the model unless the
+  strictest split clearly favours another variant).
 
 Mean growth per region in the test set, chosen model:
 
@@ -204,6 +219,27 @@ Europe 89.0%, Switzerland 76.5%), average width 26.2 pp.
 | Baseline: sector median | 10.05 | 10.14 | 8.39 | 11.90 | 6.35 |
 | Baseline: past 3y CAGR continues | 13.29 | 13.75 | 8.39 | 11.90 | 8.08 |
 | Baseline: last year's growth continues | 18.24 | 19.26 | 8.39 | 11.90 | 10.74 |
+
+### Strictest check: split by company AND time (train <= 2016 on training companies, test >= 2019 on other companies)
+
+| Method | MAE overall | US | Europe | Switzerland | Median AE overall | Train MAE |
+|---|---:|---:|---:|---:|---:|---:|
+| **Gradient boosting (absolute error)** | **9.43** | 9.50 | 7.32 | 12.37 | 6.30 | 5.42 |
+| Ridge regression | 9.51 | 9.45 | 7.35 | 16.60 | 6.73 | 8.94 |
+| Gradient boosting (squared error) | 9.66 | 9.70 | 7.43 | 13.63 | 6.49 | 6.49 |
+| Baseline: sector median | 10.18 | 10.30 | 8.09 | 11.46 | 6.44 | - |
+| Baseline: past 3y CAGR continues | 13.52 | 14.01 | 8.09 | 11.46 | 8.19 | - |
+| Baseline: last year's growth continues | 18.85 | 19.93 | 8.09 | 11.46 | 10.95 | - |
+
+Test rows: 1,168 of 383 companies (US 1,052 / Europe 82 / Switzerland 34; the
+European and Swiss rows are never in training here, because they only have
+recent years). Compared with the company split (8.58), the error rises by
+0.85 pp: part of the company-split advantage came from "knowing" the market
+phase of the test years. The model still beats the sector median by 0.75 pp
+(7%). **Train vs test**: the boosting model's error on its own training rows
+is 5.42 pp vs 9.43 pp on the test rows, so it does learn part of the training
+rows by heart (overfitting); Ridge (8.94 vs 9.51) much less. We keep boosting
+because its TEST error is still the lowest, which is what counts.
 
 ### What the models look at
 

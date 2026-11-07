@@ -19,7 +19,7 @@ Planned bars (all as Enterprise Value):
 - [x] Data pipeline: about 2,250 listed companies (S&P 500/400/600, STOXX Europe 600, SPI), see [docs/data_pipeline.md](docs/data_pipeline.md)
 - [x] Long annual history (10-15+ years) of the US companies from SEC EDGAR for ML training
 - [x] Historic multiples (EV/EBITDA, EV/Revenue per company and fiscal year, split-adjusted) for ML training: `multiples_history.csv`
-- [x] ML models: revenue growth forecast ([docs/ml_growth_model.md](docs/ml_growth_model.md)) and peer-adjusted multiple / beta ([docs/ml_peer_adjustment.md](docs/ml_peer_adjustment.md)); retrain with `python -m ml.train_all`
+- [x] ML models: revenue growth forecast ([docs/ml_growth_model.md](docs/ml_growth_model.md)) and peer-adjusted EV/EBITDA, EV/Revenue and beta with similarity peers (business description + financials) trained on the multiples panel ([docs/ml_peer_adjustment.md](docs/ml_peer_adjustment.md)); retrain with `python -m ml.train_all`. How the models evolved: [docs/ml_learning_log.md](docs/ml_learning_log.md)
 - [ ] DCF module
 - [ ] LBO module
 - [ ] Streamlit app + football field chart

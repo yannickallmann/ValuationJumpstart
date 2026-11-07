@@ -1,0 +1,619 @@
+{
+  "trained_at": "2026-11-04T23:20:09",
+  "used_growth_model": true,
+  "companies_in_database": 2245,
+  "min_peers": 8,
+  "peer_rule": "same industry if >= 8 usable peers, else same sector, else all; the company itself is excluded (leave-one-out)",
+  "sklearn_version": "1.9.1",
+  "multiple": {
+    "target": "log(EV/EBITDA) - log(LOO peer median EV/EBITDA)",
+    "data": {
+      "rows": 1849,
+      "rows_per_region": {
+        "US": 1258,
+        "Europe": 447,
+        "Switzerland": 144
+      },
+      "peer_level_counts": {
+        "industry": 1638,
+        "sector": 211
+      },
+      "median_peer_count": 24.0,
+      "feature_available_pct": {
+        "predicted_growth_vs_peers": 100.0,
+        "revenue_growth_1y_vs_peers": 99.9,
+        "revenue_cagr_3y_vs_peers": 98.5,
+        "ebitda_margin_vs_peers": 100.0,
+        "log_revenue_usd_vs_peers": 99.9,
+        "net_debt_to_ebitda_vs_peers": 100.0,
+        "capex_pct_revenue_vs_peers": 96.9,
+        "roa_vs_peers": 100.0
+      },
+      "actual_median": 13.637302199449262
+    },
+    "cross_validation": "5-fold KFold, shuffled, random_state=42",
+    "ridge_alpha_per_fold": [
+      300.0,
+      300.0,
+      300.0,
+      300.0,
+      300.0
+    ],
+    "ridge_alpha_final": 300.0,
+    "results": {
+      "ML: peer median + Ridge adjustment (app)": {
+        "overall": {
+          "mae": 5.75,
+          "median_ae": 3.45,
+          "closer_than_peer_median_pct": 54.9,
+          "rows": 1849,
+          "median_ape_pct": 25.9
+        },
+        "US": {
+          "mae": 5.78,
+          "median_ae": 3.43,
+          "closer_than_peer_median_pct": 54.7,
+          "rows": 1258,
+          "median_ape_pct": 25.4
+        },
+        "Europe": {
+          "mae": 4.52,
+          "median_ae": 3.01,
+          "closer_than_peer_median_pct": 57.3,
+          "rows": 447,
+          "median_ape_pct": 24.9
+        },
+        "Switzerland": {
+          "mae": 9.27,
+          "median_ae": 5.63,
+          "closer_than_peer_median_pct": 50.0,
+          "rows": 144,
+          "median_ape_pct": 36.9
+        }
+      },
+      "ML: peer median + gradient boosting (comparison)": {
+        "overall": {
+          "mae": 5.56,
+          "median_ae": 3.31,
+          "closer_than_peer_median_pct": 54.2,
+          "rows": 1849,
+          "median_ape_pct": 25.1
+        },
+        "US": {
+          "mae": 5.53,
+          "median_ae": 3.27,
+          "closer_than_peer_median_pct": 54.1,
+          "rows": 1258,
+          "median_ape_pct": 24.0
+        },
+        "Europe": {
+          "mae": 4.41,
+          "median_ae": 3.02,
+          "closer_than_peer_median_pct": 55.7,
+          "rows": 447,
+          "median_ape_pct": 25.7
+        },
+        "Switzerland": {
+          "mae": 9.38,
+          "median_ae": 5.45,
+          "closer_than_peer_median_pct": 50.7,
+          "rows": 144,
+          "median_ape_pct": 33.7
+        }
+      },
+      "Baseline: median of all companies": {
+        "overall": {
+          "mae": 6.8,
+          "median_ae": 4.4,
+          "closer_than_peer_median_pct": 43.2,
+          "rows": 1849,
+          "median_ape_pct": 32.6
+        },
+        "US": {
+          "mae": 6.8,
+          "median_ae": 4.3,
+          "closer_than_peer_median_pct": 42.8,
+          "rows": 1258,
+          "median_ape_pct": 31.6
+        },
+        "Europe": {
+          "mae": 5.71,
+          "median_ae": 4.49,
+          "closer_than_peer_median_pct": 42.3,
+          "rows": 447,
+          "median_ape_pct": 34.4
+        },
+        "Switzerland": {
+          "mae": 10.21,
+          "median_ae": 5.57,
+          "closer_than_peer_median_pct": 49.3,
+          "rows": 144,
+          "median_ape_pct": 39.0
+        }
+      },
+      "Baseline: peer median (leave-one-out)": {
+        "overall": {
+          "mae": 5.95,
+          "median_ae": 3.68,
+          "closer_than_peer_median_pct": 0.0,
+          "rows": 1849,
+          "median_ape_pct": 27.3
+        },
+        "US": {
+          "mae": 5.98,
+          "median_ae": 3.6,
+          "closer_than_peer_median_pct": 0.0,
+          "rows": 1258,
+          "median_ape_pct": 26.2
+        },
+        "Europe": {
+          "mae": 4.81,
+          "median_ae": 3.4,
+          "closer_than_peer_median_pct": 0.0,
+          "rows": 447,
+          "median_ape_pct": 27.2
+        },
+        "Switzerland": {
+          "mae": 9.17,
+          "median_ae": 5.23,
+          "closer_than_peer_median_pct": 0.0,
+          "rows": 144,
+          "median_ape_pct": 33.5
+        }
+      },
+      "Baseline: sector median (leave-one-out)": {
+        "overall": {
+          "mae": 6.22,
+          "median_ae": 3.79,
+          "closer_than_peer_median_pct": 40.8,
+          "rows": 1849,
+          "median_ape_pct": 29.2
+        },
+        "US": {
+          "mae": 6.28,
+          "median_ae": 3.72,
+          "closer_than_peer_median_pct": 40.6,
+          "rows": 1258,
+          "median_ape_pct": 28.4
+        },
+        "Europe": {
+          "mae": 5.04,
+          "median_ae": 3.67,
+          "closer_than_peer_median_pct": 40.0,
+          "rows": 447,
+          "median_ape_pct": 29.0
+        },
+        "Switzerland": {
+          "mae": 9.43,
+          "median_ae": 5.61,
+          "closer_than_peer_median_pct": 44.4,
+          "rows": 144,
+          "median_ape_pct": 36.1
+        }
+      }
+    },
+    "residual_quantiles": {
+      "q25": -0.2621944028269749,
+      "q75": 0.2687993894487668,
+      "q25_overall": -0.2621944028269749,
+      "q75_overall": 0.2687993894487668,
+      "q25_US": -0.25647467211588604,
+      "q75_US": 0.2644011481768662,
+      "q25_Europe": -0.2752783399416683,
+      "q75_Europe": 0.24609907639089756,
+      "q25_Switzerland": -0.33829711063123913,
+      "q75_Switzerland": 0.40991314493530817
+    },
+    "coefficients_in_words": [
+      {
+        "feature": "predicted_growth_vs_peers",
+        "effect_per_step": 0.10127164923530924,
+        "text": "+5 pp forecast revenue growth vs peers -> multiple +10.7%"
+      },
+      {
+        "feature": "revenue_growth_1y_vs_peers",
+        "effect_per_step": 0.0033534389598887156,
+        "text": "+5 pp revenue growth last year vs peers -> multiple +0.3%"
+      },
+      {
+        "feature": "revenue_cagr_3y_vs_peers",
+        "effect_per_step": 0.020018539746742548,
+        "text": "+5 pp revenue growth last 3 years vs peers -> multiple +2.0%"
+      },
+      {
+        "feature": "ebitda_margin_vs_peers",
+        "effect_per_step": -0.019600094077164357,
+        "text": "+5 pp EBITDA margin vs peers -> multiple -1.9%"
+      },
+      {
+        "feature": "log_revenue_usd_vs_peers",
+        "effect_per_step": -0.038121596967880735,
+        "text": "10 times the revenue (size (revenue)) vs peers -> multiple -3.7%"
+      },
+      {
+        "feature": "net_debt_to_ebitda_vs_peers",
+        "effect_per_step": 0.02576221369534111,
+        "text": "+1x debt (net debt / EBITDA) vs peers -> multiple +2.6%"
+      },
+      {
+        "feature": "capex_pct_revenue_vs_peers",
+        "effect_per_step": 0.0001712971049674817,
+        "text": "+5 pp capex in % of revenue vs peers -> multiple +0.0%"
+      },
+      {
+        "feature": "roa_vs_peers",
+        "effect_per_step": 0.03554865176854733,
+        "text": "+5 pp return on assets vs peers -> multiple +3.6%"
+      },
+      {
+        "feature": "sector=Consumer Cyclical",
+        "effect_per_step": 0.012116027712476751,
+        "text": "sector Consumer Cyclical (vs the average sector) -> multiple +1.2%"
+      },
+      {
+        "feature": "sector=Technology",
+        "effect_per_step": 0.004542813705818441,
+        "text": "sector Technology (vs the average sector) -> multiple +0.5%"
+      },
+      {
+        "feature": "sector=Energy",
+        "effect_per_step": 0.0037840356391398568,
+        "text": "sector Energy (vs the average sector) -> multiple +0.4%"
+      },
+      {
+        "feature": "sector=Consumer Defensive",
+        "effect_per_step": 0.003144863293933213,
+        "text": "sector Consumer Defensive (vs the average sector) -> multiple +0.3%"
+      },
+      {
+        "feature": "sector=Communication Services",
+        "effect_per_step": 0.0012604194625271373,
+        "text": "sector Communication Services (vs the average sector) -> multiple +0.1%"
+      },
+      {
+        "feature": "sector=Utilities",
+        "effect_per_step": -0.0006206062958229653,
+        "text": "sector Utilities (vs the average sector) -> multiple -0.1%"
+      },
+      {
+        "feature": "sector=Industrials",
+        "effect_per_step": -0.001548910879590479,
+        "text": "sector Industrials (vs the average sector) -> multiple -0.2%"
+      },
+      {
+        "feature": "sector=Real Estate",
+        "effect_per_step": -0.002167226139635529,
+        "text": "sector Real Estate (vs the average sector) -> multiple -0.2%"
+      },
+      {
+        "feature": "sector=Basic Materials",
+        "effect_per_step": -0.0025275386358400397,
+        "text": "sector Basic Materials (vs the average sector) -> multiple -0.3%"
+      },
+      {
+        "feature": "sector=Healthcare",
+        "effect_per_step": -0.004643897054890658,
+        "text": "sector Healthcare (vs the average sector) -> multiple -0.5%"
+      },
+      {
+        "feature": "sector=Financial Services",
+        "effect_per_step": -0.013339980808115728,
+        "text": "sector Financial Services (vs the average sector) -> multiple -1.3%"
+      },
+      {
+        "feature": "region=US",
+        "effect_per_step": 0.01310926496927617,
+        "text": "region US (vs the average region) -> multiple +1.3%"
+      },
+      {
+        "feature": "region=Switzerland",
+        "effect_per_step": 0.00309482408367757,
+        "text": "region Switzerland (vs the average region) -> multiple +0.3%"
+      },
+      {
+        "feature": "region=Europe",
+        "effect_per_step": -0.01620408905295374,
+        "text": "region Europe (vs the average region) -> multiple -1.6%"
+      }
+    ]
+  },
+  "beta": {
+    "target": "beta_unlevered - LOO peer median beta_unlevered",
+    "data": {
+      "rows": 1910,
+      "rows_per_region": {
+        "US": 1298,
+        "Europe": 448,
+        "Switzerland": 164
+      },
+      "peer_level_counts": {
+        "industry": 1691,
+        "sector": 219
+      },
+      "median_peer_count": 26.0,
+      "feature_available_pct": {
+        "predicted_growth_vs_peers": 99.9,
+        "revenue_growth_1y_vs_peers": 99.7,
+        "revenue_cagr_3y_vs_peers": 98.6,
+        "ebitda_margin_vs_peers": 97.7,
+        "log_revenue_usd_vs_peers": 99.7,
+        "capex_pct_revenue_vs_peers": 96.4,
+        "roa_vs_peers": 100.0,
+        "margin_volatility_vs_peers": 96.2,
+        "growth_volatility_vs_peers": 98.3
+      },
+      "actual_median": 0.7814340976233288
+    },
+    "cross_validation": "5-fold KFold, shuffled, random_state=42",
+    "ridge_alpha_per_fold": [
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      300.0
+    ],
+    "ridge_alpha_final": 100.0,
+    "results": {
+      "ML: peer median + Ridge adjustment (app)": {
+        "overall": {
+          "mae": 0.204,
+          "median_ae": 0.161,
+          "closer_than_peer_median_pct": 56.0,
+          "rows": 1910
+        },
+        "US": {
+          "mae": 0.193,
+          "median_ae": 0.148,
+          "closer_than_peer_median_pct": 56.8,
+          "rows": 1298
+        },
+        "Europe": {
+          "mae": 0.204,
+          "median_ae": 0.175,
+          "closer_than_peer_median_pct": 54.9,
+          "rows": 448
+        },
+        "Switzerland": {
+          "mae": 0.284,
+          "median_ae": 0.23,
+          "closer_than_peer_median_pct": 53.0,
+          "rows": 164
+        }
+      },
+      "ML: peer median + gradient boosting (comparison)": {
+        "overall": {
+          "mae": 0.203,
+          "median_ae": 0.159,
+          "closer_than_peer_median_pct": 52.2,
+          "rows": 1910
+        },
+        "US": {
+          "mae": 0.194,
+          "median_ae": 0.15,
+          "closer_than_peer_median_pct": 53.3,
+          "rows": 1298
+        },
+        "Europe": {
+          "mae": 0.204,
+          "median_ae": 0.176,
+          "closer_than_peer_median_pct": 48.4,
+          "rows": 448
+        },
+        "Switzerland": {
+          "mae": 0.267,
+          "median_ae": 0.209,
+          "closer_than_peer_median_pct": 53.7,
+          "rows": 164
+        }
+      },
+      "Baseline: median of all companies": {
+        "overall": {
+          "mae": 0.275,
+          "median_ae": 0.23,
+          "closer_than_peer_median_pct": 38.0,
+          "rows": 1910
+        },
+        "US": {
+          "mae": 0.273,
+          "median_ae": 0.226,
+          "closer_than_peer_median_pct": 37.6,
+          "rows": 1298
+        },
+        "Europe": {
+          "mae": 0.268,
+          "median_ae": 0.226,
+          "closer_than_peer_median_pct": 36.6,
+          "rows": 448
+        },
+        "Switzerland": {
+          "mae": 0.311,
+          "median_ae": 0.308,
+          "closer_than_peer_median_pct": 45.1,
+          "rows": 164
+        }
+      },
+      "Baseline: peer median (leave-one-out)": {
+        "overall": {
+          "mae": 0.21,
+          "median_ae": 0.165,
+          "closer_than_peer_median_pct": 0.0,
+          "rows": 1910
+        },
+        "US": {
+          "mae": 0.203,
+          "median_ae": 0.155,
+          "closer_than_peer_median_pct": 0.0,
+          "rows": 1298
+        },
+        "Europe": {
+          "mae": 0.206,
+          "median_ae": 0.179,
+          "closer_than_peer_median_pct": 0.0,
+          "rows": 448
+        },
+        "Switzerland": {
+          "mae": 0.284,
+          "median_ae": 0.222,
+          "closer_than_peer_median_pct": 0.0,
+          "rows": 164
+        }
+      },
+      "Baseline: sector median (leave-one-out)": {
+        "overall": {
+          "mae": 0.24,
+          "median_ae": 0.189,
+          "closer_than_peer_median_pct": 36.9,
+          "rows": 1910
+        },
+        "US": {
+          "mae": 0.234,
+          "median_ae": 0.177,
+          "closer_than_peer_median_pct": 38.4,
+          "rows": 1298
+        },
+        "Europe": {
+          "mae": 0.239,
+          "median_ae": 0.209,
+          "closer_than_peer_median_pct": 29.7,
+          "rows": 448
+        },
+        "Switzerland": {
+          "mae": 0.285,
+          "median_ae": 0.252,
+          "closer_than_peer_median_pct": 44.5,
+          "rows": 164
+        }
+      }
+    },
+    "residual_quantiles": {
+      "q25": -0.16860524997763843,
+      "q75": 0.1535268794847274,
+      "q25_overall": -0.16860524997763843,
+      "q75_overall": 0.1535268794847274,
+      "q25_US": -0.1616448499992922,
+      "q75_US": 0.13690803736422874,
+      "q25_Europe": -0.1636117419642112,
+      "q75_Europe": 0.18611695328611616,
+      "q25_Switzerland": -0.264923100427636,
+      "q75_Switzerland": 0.1987528240985671
+    },
+    "coefficients_in_words": [
+      {
+        "feature": "predicted_growth_vs_peers",
+        "effect_per_step": 0.028975558545932104,
+        "text": "+5 pp forecast revenue growth vs peers -> unlevered beta +0.029"
+      },
+      {
+        "feature": "revenue_growth_1y_vs_peers",
+        "effect_per_step": 0.005198625211960969,
+        "text": "+5 pp revenue growth last year vs peers -> unlevered beta +0.005"
+      },
+      {
+        "feature": "revenue_cagr_3y_vs_peers",
+        "effect_per_step": 0.007294256821717209,
+        "text": "+5 pp revenue growth last 3 years vs peers -> unlevered beta +0.007"
+      },
+      {
+        "feature": "ebitda_margin_vs_peers",
+        "effect_per_step": -0.013275206694009981,
+        "text": "+5 pp EBITDA margin vs peers -> unlevered beta -0.013"
+      },
+      {
+        "feature": "log_revenue_usd_vs_peers",
+        "effect_per_step": 0.0052096356432262255,
+        "text": "10 times the revenue (size (revenue)) vs peers -> unlevered beta +0.005"
+      },
+      {
+        "feature": "capex_pct_revenue_vs_peers",
+        "effect_per_step": -0.002862287339853133,
+        "text": "+5 pp capex in % of revenue vs peers -> unlevered beta -0.003"
+      },
+      {
+        "feature": "roa_vs_peers",
+        "effect_per_step": 0.04135110596201982,
+        "text": "+5 pp return on assets vs peers -> unlevered beta +0.041"
+      },
+      {
+        "feature": "margin_volatility_vs_peers",
+        "effect_per_step": 0.006921309385438189,
+        "text": "+5 pp swings of the EBITDA margin vs peers -> unlevered beta +0.007"
+      },
+      {
+        "feature": "growth_volatility_vs_peers",
+        "effect_per_step": 0.007439559275229753,
+        "text": "+5 pp swings of revenue growth vs peers -> unlevered beta +0.007"
+      },
+      {
+        "feature": "sector=Real Estate",
+        "effect_per_step": 0.026415007938880564,
+        "text": "sector Real Estate (vs the average sector) -> unlevered beta +0.026"
+      },
+      {
+        "feature": "sector=Consumer Defensive",
+        "effect_per_step": 0.00862360261265019,
+        "text": "sector Consumer Defensive (vs the average sector) -> unlevered beta +0.009"
+      },
+      {
+        "feature": "sector=Technology",
+        "effect_per_step": 0.006622461326968723,
+        "text": "sector Technology (vs the average sector) -> unlevered beta +0.007"
+      },
+      {
+        "feature": "sector=Utilities",
+        "effect_per_step": 0.0030696079966463,
+        "text": "sector Utilities (vs the average sector) -> unlevered beta +0.003"
+      },
+      {
+        "feature": "sector=Industrials",
+        "effect_per_step": -0.001967292562219976,
+        "text": "sector Industrials (vs the average sector) -> unlevered beta -0.002"
+      },
+      {
+        "feature": "sector=Energy",
+        "effect_per_step": -0.0019967226891776228,
+        "text": "sector Energy (vs the average sector) -> unlevered beta -0.002"
+      },
+      {
+        "feature": "sector=Consumer Cyclical",
+        "effect_per_step": -0.0023405787790859566,
+        "text": "sector Consumer Cyclical (vs the average sector) -> unlevered beta -0.002"
+      },
+      {
+        "feature": "sector=Communication Services",
+        "effect_per_step": -0.0035162307978326797,
+        "text": "sector Communication Services (vs the average sector) -> unlevered beta -0.004"
+      },
+      {
+        "feature": "sector=Healthcare",
+        "effect_per_step": -0.0035878756993721838,
+        "text": "sector Healthcare (vs the average sector) -> unlevered beta -0.004"
+      },
+      {
+        "feature": "sector=Financial Services",
+        "effect_per_step": -0.01436377657434087,
+        "text": "sector Financial Services (vs the average sector) -> unlevered beta -0.014"
+      },
+      {
+        "feature": "sector=Basic Materials",
+        "effect_per_step": -0.016958202773116493,
+        "text": "sector Basic Materials (vs the average sector) -> unlevered beta -0.017"
+      },
+      {
+        "feature": "region=Europe",
+        "effect_per_step": 0.04756742556984024,
+        "text": "region Europe (vs the average region) -> unlevered beta +0.048"
+      },
+      {
+        "feature": "region=US",
+        "effect_per_step": 0.0013499564068940664,
+        "text": "region US (vs the average region) -> unlevered beta +0.001"
+      },
+      {
+        "feature": "region=Switzerland",
+        "effect_per_step": -0.048917381976734314,
+        "text": "region Switzerland (vs the average region) -> unlevered beta -0.049"
+      }
+    ]
+  },
+  "duration_seconds": 43.2
+}
