@@ -20,6 +20,7 @@ new file carries an AI notice at the top (see the course rules on AI use).
 | A5 | Overview tab | Financials of the last fiscal year, market figures of today, business description; shared formatting helpers | Fiscal year (not TTM) to match the models; amounts in the reporting currency, price in the trading currency |
 | A6 | Football Field | `valuation/` package with the `Bar` interface; three bars (52-week range, industry multiple, ML-adjusted multiple), DCF and LBO as "coming soon"; current EV as a line | Reporting currency; fixed EV/EBITDA rule; computing separated from display, so DCF/LBO only return a `Bar` |
 | A7 | Clean-up | Shared formatting helpers used by all tabs; long lines shortened; clearer variable name | No change in behaviour (all values identical before and after) |
+| A8 | Documentation for the team | Step-by-step guide to start the app; list of the next steps | Each team member runs the app locally for now; a public link is a later step |
 
 ## Chronological log
 
@@ -295,3 +296,21 @@ team, without any change in what the app shows:
 and all football field values identical to before the clean-up (e.g. Nestle
 52-week range 237.8 - 281.0, industry multiple 136.0 - 248.2, ML-adjusted
 multiple 159.7 - 291.9, CHF bn).
+
+### A8: Documentation for the team
+
+**What we did.** Before sharing the branch with the team, two sections
+were added to `streamlit_app.md`: a step-by-step guide "How to start the
+app" (download the branch, open a terminal, install the packages, start
+the app, with notes for common problems) and "Next steps" (manual input for
+private companies, DCF, LBO, pull request, README, deployment).
+
+**Decisions and reasons.**
+
+* *How the team views the app:* each member starts it on their own
+  computer for now. A public link (Streamlit Community Cloud) would be
+  simpler, but it needs access to the repository settings and a fixed
+  scikit-learn version in `requirements.txt`; it is listed as a next step.
+* *What is in "Next steps":* only planned work on the app. A separate step
+  for warnings was dropped, because the important warnings were already
+  added to the tabs while building them.

@@ -13,19 +13,39 @@ multiple, ML-adjusted multiple), the Overview tab (who the company is and
 its key figures), the Growth tab (ML growth forecast) and the Multiples tab
 (peer median and ML-adjusted multiple). The DCF and LBO modules are not
 built yet: their tabs are placeholders and their bars are shown as "coming
-soon". The manual input for private companies is added in a next step.
+soon". What comes next is listed in [Next steps](#next-steps).
 
 ## How to start the app
 
-From the project folder (after `pip install -r requirements.txt`, see the
-README):
+You need Python and VS Code (as set up in the course). The first time takes
+about 10 minutes.
 
-```bash
-streamlit run app.py
-```
+1. **Download the code.** On the GitHub page of the repository, click the
+   button **main** (top left) and choose **streamlit-app**. Then click the
+   green button **Code** > **Download ZIP** and unzip the file.
+2. **Open the folder in VS Code:** File > Open Folder > the unzipped folder
+   (the one with `app.py` inside).
+3. **Open a terminal:** Terminal > New Terminal (a window opens at the
+   bottom).
+4. **Install the packages** (only the first time): type this and press Enter:
 
-Streamlit prints a local address (usually http://localhost:8501) and opens
-the app in the browser.
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+5. **Start the app:** type this and press Enter:
+
+   ```bash
+   streamlit run app.py
+   ```
+
+   The app opens in the browser. Choose a company on the left and click
+   through the tabs. To stop the app, click into the terminal and press
+   `Ctrl + C`.
+
+If `pip` is not found, write `python -m pip install -r requirements.txt`
+(Mac: `python3 -m pip ...`). If the terminal shows many
+`InconsistentVersionWarning` messages, run `pip install scikit-learn==1.9.1`.
 
 ## How Streamlit works (in short)
 
@@ -236,6 +256,32 @@ it will deliver the same kind of dict.
 Note on the region filter: if the selected company is not in the filtered
 list (e.g. Apple with the filter "Switzerland"), the first company of the
 list is selected.
+
+## Next steps
+
+What is planned for the app (in this order):
+
+1. **Manual input for private companies.** A second input mode in the
+   sidebar: the user types in the figures of a private company (revenue
+   history, EBITDA, debt, sector, region, an optional business
+   description). Both ML models already accept such an input. The input
+   delivers the same company dict as the selection of a listed company, so
+   the tabs work unchanged.
+2. **DCF module.** `valuation/dcf.py` with a function that returns a `Bar`
+   (see "Interface to the valuation modules" below); the DCF tab shows the
+   cash flow projection (using the growth path of the growth model), the
+   WACC (using the relevered beta of the peer model) and the WACC / terminal
+   growth sensitivity table. The growth forecast becomes editable here,
+   because a changed growth rate then changes a value.
+3. **LBO module.** `valuation/lbo.py` with a function that returns a `Bar`
+   (maximum entry price for an IRR of 20% and 25%); the LBO tab shows the
+   debt schedule, IRR and MOIC.
+4. **Pull request.** Bring the branch `streamlit-app` up to date with
+   `main`, review by the team, merge into `main`.
+5. **README.** How to start the app, the new folders `ui/` and
+   `valuation/` in the project structure, the status of the app.
+6. **Deployment on Streamlit Community Cloud** (optional). A public link,
+   so the app can be used without installing anything.
 
 ## Interface to the valuation modules (for DCF and LBO)
 
