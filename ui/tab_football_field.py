@@ -18,7 +18,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from ui.data import fiscal_year_figures, peer_multiple
-from ui.formatting import fmt_money, is_number
+from ui.formatting import fmt_money, is_number, money_scale
 from valuation.football_field import (
     bar_52_week_range,
     bar_industry_multiple,
@@ -99,23 +99,25 @@ def safe_peer_multiple(ticker, metric, peer_method):
 
 def show_chart(bars, current_ev, currency):
     """Horizontal bars from low to high, values at both ends, current EV as a dashed line."""
-    values = [v for bar in bars if bar.available for v in (bar.low, bar.high)]
+    # All values that must fit on the x-axis: both ends of every bar and the current EV.
+    values = [value for method_bar in bars if method_bar.available
+              for value in (method_bar.low, method_bar.high)]
     if is_number(current_ev):
         values.append(current_ev)
     if not values:
         st.warning("No valuation method can be computed for this company.")
         return
-    scale, unit = (1e9, "bn") if max(abs(v) for v in values) >= 1e9 else (1e6, "m")
+    scale, unit = money_scale(max(abs(v) for v in values))
     left_edge = min(values) / scale
 
     figure = go.Figure()
-    for bar in bars:
-        if bar.available:
-            add_bar(figure, bar, scale)
+    for method_bar in bars:
+        if method_bar.available:
+            add_bar(figure, method_bar, scale)
         else:
             # Methods that cannot be shown: a grey note at the left edge of the chart.
             figure.add_trace(go.Scatter(
-                x=[left_edge], y=[bar.method], mode="text", text=[bar.explanation],
+                x=[left_edge], y=[method_bar.method], mode="text", text=[method_bar.explanation],
                 textposition="middle right", textfont={"color": "#9e9e9e"},
                 hoverinfo="skip", showlegend=False,
             ))
@@ -146,7 +148,7 @@ def add_current_ev_line(figure, bars, current_ev):
     color = "#d62728"
     figure.add_vline(x=current_ev, line_dash="dash", line_color=color)
     figure.add_trace(go.Scatter(
-        x=[current_ev] * len(bars), y=[bar.method for bar in bars], mode="lines",
+        x=[current_ev] * len(bars), y=[method_bar.method for method_bar in bars], mode="lines",
         line={"color": color, "dash": "dash"},
         name=f"Current enterprise value: {current_ev:,.1f}",
         hovertemplate=f"Current enterprise value: {current_ev:,.1f}<extra></extra>",
@@ -154,20 +156,20 @@ def add_current_ev_line(figure, bars, current_ev):
     ))
 
 
-def add_bar(figure, bar, scale):
-    """One horizontal bar from bar.low to bar.high, with both values written next to it."""
-    low, high = bar.low / scale, bar.high / scale
-    color = next((c for key, c in COLORS.items() if bar.method.startswith(key)), "#1f77b4")
+def add_bar(figure, method_bar, scale):
+    """One horizontal bar from method_bar.low to method_bar.high, both values written next to it."""
+    low, high = method_bar.low / scale, method_bar.high / scale
+    color = next((c for key, c in COLORS.items() if method_bar.method.startswith(key)), "#1f77b4")
     figure.add_trace(go.Bar(
-        x=[high - low], y=[bar.method], base=[low], orientation="h",
+        x=[high - low], y=[method_bar.method], base=[low], orientation="h",
         marker_color=color, width=0.5,
-        hovertemplate=f"<b>{bar.method}</b><br>{low:,.1f} - {high:,.1f}<br>"
-                      f"{wrap(bar.explanation)}<extra></extra>",
+        hovertemplate=f"<b>{method_bar.method}</b><br>{low:,.1f} - {high:,.1f}<br>"
+                      f"{wrap(method_bar.explanation)}<extra></extra>",
         showlegend=False,
     ))
     # The two values at the ends of the bar.
     figure.add_trace(go.Scatter(
-        x=[low, high], y=[bar.method, bar.method], mode="text",
+        x=[low, high], y=[method_bar.method, method_bar.method], mode="text",
         text=[f"{low:,.1f}", f"{high:,.1f}"], textposition=["middle left", "middle right"],
         hoverinfo="skip", showlegend=False,
     ))

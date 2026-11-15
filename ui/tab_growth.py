@@ -22,6 +22,7 @@ import streamlit as st
 
 from ml.predict_growth import growth_path
 from ui.data import growth_forecast, load_growth_report
+from ui.formatting import is_number, money_scale
 
 # How many years the chart projects (= length of the growth path of the model).
 FORECAST_YEARS = 5
@@ -59,7 +60,8 @@ def show_key_figures(result):
     col_forecast.metric("Forecast (next 3 years)", f"{result['growth_3y']:.1%} / year")
     col_low.metric("Low end (10% quantile)", f"{result['growth_low']:.1%} / year")
     col_high.metric("High end (90% quantile)", f"{result['growth_high']:.1%} / year")
-    st.caption("The real growth should lie between the low and the high end in about 8 of 10 cases.")
+    st.caption("The real growth should lie between the low and the high end "
+               "in about 8 of 10 cases.")
 
 
 def show_revenue_chart(inputs, result):
@@ -82,18 +84,26 @@ def show_revenue_chart(inputs, result):
 
     figure = go.Figure()
     # The range: first the high line (invisible), then the low line filled up to it.
-    figure.add_trace(go.Scatter(x=future_years, y=[v / scale for v in high], mode="lines",
-                                line={"width": 0}, hoverinfo="skip", showlegend=False))
-    figure.add_trace(go.Scatter(x=future_years, y=[v / scale for v in low], mode="lines",
-                                line={"width": 0}, fill="tonexty", fillcolor="rgba(31, 119, 180, 0.15)",
-                                name="Range (10%-90%)", hoverinfo="skip"))
-    figure.add_trace(go.Scatter(x=past_years, y=[v / scale for v in history], mode="lines+markers",
-                                name="Reported revenue", line={"color": "#1f77b4"},
-                                hovertemplate="%{x}: %{y:,.1f}<extra>reported</extra>"))
-    figure.add_trace(go.Scatter(x=future_years, y=[v / scale for v in middle], mode="lines+markers",
-                                name="Forecast", line={"color": "#1f77b4", "dash": "dash"},
-                                customdata=growth_texts,
-                                hovertemplate="%{x}: %{y:,.1f} (%{customdata})<extra>forecast</extra>"))
+    figure.add_trace(go.Scatter(
+        x=future_years, y=[v / scale for v in high], mode="lines",
+        line={"width": 0}, hoverinfo="skip", showlegend=False,
+    ))
+    figure.add_trace(go.Scatter(
+        x=future_years, y=[v / scale for v in low], mode="lines",
+        line={"width": 0}, fill="tonexty", fillcolor="rgba(31, 119, 180, 0.15)",
+        name="Range (10%-90%)", hoverinfo="skip",
+    ))
+    figure.add_trace(go.Scatter(
+        x=past_years, y=[v / scale for v in history], mode="lines+markers",
+        name="Reported revenue", line={"color": "#1f77b4"},
+        hovertemplate="%{x}: %{y:,.1f}<extra>reported</extra>",
+    ))
+    figure.add_trace(go.Scatter(
+        x=future_years, y=[v / scale for v in middle], mode="lines+markers",
+        name="Forecast", line={"color": "#1f77b4", "dash": "dash"},
+        customdata=growth_texts,
+        hovertemplate="%{x}: %{y:,.1f} (%{customdata})<extra>forecast</extra>",
+    ))
     figure.update_layout(
         yaxis_title=f"Revenue ({currency} {unit})",
         xaxis={"dtick": 1, "title": "Fiscal year"},
@@ -103,7 +113,8 @@ def show_revenue_chart(inputs, result):
     )
     st.plotly_chart(figure, width="stretch")
     if inputs.get("source"):
-        st.caption(f"Reported revenue: {inputs['source']} data, fiscal years {past_years[0]}-{base_year}.")
+        st.caption(f"Reported revenue: {inputs['source']} data, "
+                   f"fiscal years {past_years[0]}-{base_year}.")
 
 
 def show_growth_path(inputs, result):
@@ -157,7 +168,7 @@ Details: `docs/ml_growth_model.md`.
 # ---------------------------------------------------------------------------
 
 def growth_path_for(cagr, result):
-    """Growth path (5 yearly rates) for another 3-year growth rate, with the same fade as the forecast.
+    """Growth path (5 yearly rates) for another 3-year growth rate, same fade as the forecast.
 
     The forecast path is: 3 years at the forecast, then a linear fade towards
     the terminal growth. The same rule is applied to the low and high end, so
@@ -174,13 +185,6 @@ def project_revenue(start_revenue, growth_rates):
     return values
 
 
-def money_scale(largest_value):
-    """Divisor and unit name so that numbers are shown in billions ('bn') or millions ('m')."""
-    if largest_value >= 1e9:
-        return 1e9, "bn"
-    return 1e6, "m"
-
-
 def fmt_pp(value):
     """A test error in percentage points as text, e.g. '9.43 pp' ('n/a' if missing)."""
-    return f"{value:.2f} pp" if value is not None else "n/a"
+    return f"{value:.2f} pp" if is_number(value) else "n/a"

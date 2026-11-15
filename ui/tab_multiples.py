@@ -34,6 +34,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from ui.data import load_peer_report, peer_multiple
+from ui.formatting import fmt_multiple, fmt_pct, is_number
 
 # The two switches: text shown to the user -> value for ml/predict_peer.py.
 METRICS = {"EV/EBITDA": "ev_ebitda", "EV/Revenue": "ev_revenue"}
@@ -102,18 +103,18 @@ def show_warnings(result, metric):
 def show_key_figures(result):
     """Peer median, ML-adjusted multiple, its range and the market multiple of today."""
     col_median, col_adjusted, col_range, col_market = st.columns(4)
-    col_median.metric("Peer median", fmt_x(result["peer_median"]),
+    col_median.metric("Peer median", fmt_multiple(result["peer_median"]),
                       help=f"Median {result['metric_name']} of the {result['peer_count']} peers.")
     change = None
     if is_number(result["adjusted"]) and is_number(result["peer_median"]) and result["peer_median"]:
         change = result["adjusted"] / result["peer_median"] - 1
-    col_adjusted.metric("ML-adjusted", fmt_x(result["adjusted"]),
+    col_adjusted.metric("ML-adjusted", fmt_multiple(result["adjusted"]),
                         delta=f"{change:+.1%} vs peers" if change is not None else None,
                         delta_color="off")
-    col_range.metric("Range", f"{fmt_x(result['low'])} - {fmt_x(result['high'])}",
+    col_range.metric("Range", f"{fmt_multiple(result['low'])} - {fmt_multiple(result['high'])}",
                      help="Typical error of the model in its test: about half of the companies "
                           "lie inside this range (25%-75% quantile of the errors).")
-    col_market.metric("Market today", fmt_x(result.get("actual_multiple")),
+    col_market.metric("Market today", fmt_multiple(result.get("actual_multiple")),
                       help=f"The {result['metric_name']} the stock market pays today "
                            f"({result.get('basis', '')}).")
 
@@ -130,7 +131,8 @@ def show_waterfall(result):
 
     figure = go.Figure(go.Waterfall(
         x=labels, y=values, measure=measures,
-        text=[fmt_x(values[0])] + [f"{v:+.2f}x" for v in values[1:-1]] + [fmt_x(values[-1])],
+        text=([fmt_multiple(values[0])] + [f"{v:+.2f}x" for v in values[1:-1]]
+              + [fmt_multiple(values[-1])]),
         textposition="outside",
         customdata=hover,
         hovertemplate="%{customdata}<extra></extra>",
@@ -188,6 +190,8 @@ def show_explanation(metric, peer_method):
     results = load_peer_report().get(metric, {}).get("company_time_split", {})
     model = results.get(REPORT_NAMES[peer_method], {}).get("overall", {})
     baseline = results.get(REPORT_BASELINE, {}).get("overall", {})
+    closer = model.get("closer_than_industry_median_pct")          # in percent, e.g. 57.2
+    closer_share = closer / 100 if is_number(closer) else None
 
     with st.expander("How does the model work?"):
         st.markdown(
@@ -205,10 +209,10 @@ business description). It uses no share price, so it also works for private
 companies.
 
 **How good it is.** Tested on companies the model had never seen, in years
-after its training period: average error **{fmt_x(model.get('mae'))}**, compared
-with **{fmt_x(baseline.get('mae'))}** for the classic industry median. The adjusted
+after its training period: average error **{fmt_multiple(model.get('mae'))}**, compared
+with **{fmt_multiple(baseline.get('mae'))}** for the classic industry median. The adjusted
 multiple is closer to the real one than the industry median for
-**{fmt_pct(model.get('closer_than_industry_median_pct'))}** of the companies (50% would be
+**{fmt_pct(closer_share)}** of the companies (50% would be
 no better than the classic method). Most of the gain comes from choosing
 better peers; brand, moat and market mood are not in the data, so the
 errors stay large and the range matters.
@@ -227,18 +231,3 @@ def short_label(text):
     if text.startswith("typical gap"):
         return "Sector / region"
     return text.split(":")[0].strip().capitalize()
-
-
-def is_number(value):
-    """True for a real number; False for None and NaN ("not a number" = missing in pandas)."""
-    return value is not None and not pd.isna(value)
-
-
-def fmt_x(value):
-    """A multiple as text, e.g. 18.52 -> '18.5x' ('n/a' if missing)."""
-    return f"{value:.1f}x" if is_number(value) else "n/a"
-
-
-def fmt_pct(value):
-    """A share in percent as text, e.g. 57.2 -> '57.2%' ('n/a' if missing)."""
-    return f"{value:.1f}%" if is_number(value) else "n/a"

@@ -58,7 +58,7 @@ One page with a sidebar and tabs:
 | `app.py` | Page frame: settings, title, sidebar, tabs. Gets the chosen company from the sidebar and hands it to `render(company)` of each tab file |
 | `ui/__init__.py` | Marks `ui/` as a package and lists the tab files |
 | `ui/data.py` | Loads the company database, the fiscal-year figures, the growth forecast and the peer multiple per company, and the two model reports, each only once (`@st.cache_data`) |
-| `ui/formatting.py` | Turns numbers into readable text (`fmt_money` e.g. "USD 478.8 bn", `fmt_pct`, `is_number`); missing values become "n/a" |
+| `ui/formatting.py` | Turns numbers into readable text, used by all tabs: `fmt_money` (e.g. "USD 478.8 bn"), `fmt_pct`, `fmt_multiple` (e.g. "18.5x"), `money_scale` (billions or millions for chart axes), `is_number`; missing values become "n/a" |
 | `ui/sidebar.py` | `select_company()`: region filter + company list; returns the chosen company (one row of `companies.csv` as a dict); warning for banks and insurers |
 | `ui/tab_football_field.py` | Football Field tab: collects the bars (`collect_bars`) and draws them; it computes nothing itself |
 | `valuation/__init__.py` | Marks `valuation/` as a package; lists the valuation methods |

@@ -19,6 +19,7 @@ new file carries an AI notice at the top (see the course rules on AI use).
 | A4 | Multiples tab | Switches for multiple and peers, key figures incl. market multiple, waterfall, peer list, model explanation | EV/EBITDA and similar companies by default; switches as buttons (visible in the dark theme); beta and the conversion to enterprise value come later |
 | A5 | Overview tab | Financials of the last fiscal year, market figures of today, business description; shared formatting helpers | Fiscal year (not TTM) to match the models; amounts in the reporting currency, price in the trading currency |
 | A6 | Football Field | `valuation/` package with the `Bar` interface; three bars (52-week range, industry multiple, ML-adjusted multiple), DCF and LBO as "coming soon"; current EV as a line | Reporting currency; fixed EV/EBITDA rule; computing separated from display, so DCF/LBO only return a `Bar` |
+| A7 | Clean-up | Shared formatting helpers used by all tabs; long lines shortened; clearer variable name | No change in behaviour (all values identical before and after) |
 
 ## Chronological log
 
@@ -272,3 +273,25 @@ UBS (bank warning), ABVX.PA (no revenue: only the 52-week bar) and Atlas
 Copco (several share classes); `AppTest`: no errors. Example (Nestle, CHF
 bn): 52-week range 237.8 - 281.0, industry multiple 136.0 - 248.2,
 ML-adjusted multiple 159.7 - 291.9, today's enterprise value 277.9.
+
+### A7: Clean-up
+
+**What we did.** A clean-up of the app code before sharing it with the
+team, without any change in what the app shows:
+
+* The small formatting helpers existed several times (`is_number`, a
+  multiple formatter and a percent formatter in the Multiples tab, a
+  billions/millions helper in the Growth tab, and the same logic inline in
+  the Football Field tab). They now exist once, in `ui/formatting.py`
+  (`fmt_multiple` and `money_scale` were added there), and all tabs use them.
+* Lines longer than 100 characters were split (the line length the code
+  checker of the editor uses).
+* The loop variable `bar` in the Football Field tab was renamed to
+  `method_bar`: the code checker (pylint) flags `bar` as a typical
+  placeholder name, and the longer name says what it is (the bar of one
+  valuation method).
+
+**Test.** `AppTest` with Apple, Nestle, PUMA, UBS and ABVX.PA: no errors,
+and all football field values identical to before the clean-up (e.g. Nestle
+52-week range 237.8 - 281.0, industry multiple 136.0 - 248.2, ML-adjusted
+multiple 159.7 - 291.9, CHF bn).
