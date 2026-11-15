@@ -1,5 +1,5 @@
 # AI notice: Created with the assistance of Claude Code (Anthropic, Claude Opus 5.5).
-# Reviewed and adapted by Neil Ertl.
+# Reviewed and adapted by the project team.
 """
 ui - the parts of the Streamlit app (one file per tab).
 

@@ -14,10 +14,11 @@ new file carries an AI notice at the top (see the course rules on AI use).
 |---|---|---|---|
 | A0 | Preparation | Own branch `streamlit-app`; missing packages installed; the model functions tested | Work only on the branch, `main` stays untouched |
 | A1 | Frame of the app | `app.py` with title, problem statement, sidebar and 6 tabs with placeholders; one file per tab in `ui/` | One page with tabs; Football Field first; one file per tab |
+| A2 | Company selection | Region filter + searchable company list in the sidebar; the chosen company is handed to every tab; database cached | Apple at start; banks and insurers stay in the list with a warning |
 
 ## Chronological log
 
-### A0: Preparation (16 Nov 2026)
+### A0: Preparation
 
 **What we did.** Created the branch `streamlit-app` from the current `main`,
 so the app can be developed without changing `main`; it is merged later via
@@ -41,7 +42,7 @@ the version; worth discussing with the team before deployment.)
 The **first** call takes about 11 seconds (it loads the text model), later
 calls are instant, so the app must cache the models.
 
-### A1: Frame of the app (16 Nov 2026)
+### A1: Frame of the app
 
 **What we did.** `app.py` with the page settings, the title and a short
 problem statement (course requirement 1), a sidebar for the input
@@ -54,3 +55,25 @@ its own file in `ui/`. All tabs show a placeholder for now.
 * Tab order: Football Field, Overview, Growth (ML), Multiples (ML), DCF, LBO.
 * One file per tab in `ui/` instead of one long `app.py`.
 * An AI notice comment at the top of every new file.
+
+### A2: Company selection
+
+**What we did.** The sidebar now has a region filter (All / US / Europe /
+Switzerland) and a searchable list of all 2,245 companies ("Name (TICKER)").
+`select_company()` in the new file `ui/sidebar.py` returns the chosen
+company as a dict (one row of `companies.csv`), and `app.py` hands it to
+every tab (`render(company)`). The Overview tab already shows name, ticker,
+sector, industry and region, so it is visible that the selection arrives.
+The new file `ui/data.py` loads the database once and caches it
+(`@st.cache_data`), because Streamlit reruns the whole script on every click.
+
+**Decisions.**
+
+* Apple (AAPL) is selected when the app opens (also the example in the model docs).
+* Banks and insurers (262 companies) stay in the list, with a warning in the
+  sidebar instead of hiding them.
+
+**Test.** Run with Streamlit's test tool (`streamlit.testing.v1.AppTest`):
+no errors; Apple at start; filter "Switzerland" leaves 204 companies; UBS
+shows the bank warning; Nestle shows Consumer Defensive / Packaged Foods /
+Switzerland without a warning.

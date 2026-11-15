@@ -1,5 +1,5 @@
 # AI notice: Created with the assistance of Claude Code (Anthropic, Claude Opus 5.5).
-# Reviewed and adapted by Neil Ertl.
+# Reviewed and adapted by the project team.
 """
 app.py - the Streamlit web app (start page of the project).
 
@@ -35,6 +35,7 @@ from ui import (
     tab_multiples,
     tab_overview,
 )
+from ui.sidebar import select_company
 
 # ---------------------------------------------------------------------------
 # Page settings
@@ -63,11 +64,11 @@ st.markdown(
 # Sidebar: the input (which company?)
 # ---------------------------------------------------------------------------
 
+# The chosen company (one row of the database as a dict) is handed to every
+# tab, so all tabs show the same company. The manual input for a private
+# company is added later.
 with st.sidebar:
-    st.header("Company")
-    # Placeholder: the company selection and the manual input for private
-    # companies are added in the next step (see docs/app_development_log.md).
-    st.info("The company selection will appear here.")
+    company = select_company()
 
 # ---------------------------------------------------------------------------
 # Main area: one tab per result
@@ -79,14 +80,14 @@ with st.sidebar:
 tabs = st.tabs(["Football Field", "Overview", "Growth (ML)", "Multiples (ML)", "DCF", "LBO"])
 
 with tabs[0]:
-    tab_football_field.render()
+    tab_football_field.render(company)
 with tabs[1]:
-    tab_overview.render()
+    tab_overview.render(company)
 with tabs[2]:
-    tab_growth.render()
+    tab_growth.render(company)
 with tabs[3]:
-    tab_multiples.render()
+    tab_multiples.render(company)
 with tabs[4]:
-    tab_dcf.render()
+    tab_dcf.render(company)
 with tabs[5]:
-    tab_lbo.render()
+    tab_lbo.render(company)
