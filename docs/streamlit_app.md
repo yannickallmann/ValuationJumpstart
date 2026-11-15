@@ -8,11 +8,11 @@ This document describes **how the app is built now**. How we got there, step
 by step, is in [app_development_log.md](app_development_log.md).
 
 **Status:** frame (title, sidebar, tabs), the selection of a listed company
-in the sidebar, the Growth tab (ML growth forecast) and the Multiples tab
-(peer median and ML-adjusted multiple). The Overview tab shows who the
-company is; the Football Field, DCF and LBO tabs are still placeholders. The
-other results and the manual input for private companies are added in the
-next steps.
+in the sidebar, the Overview tab (who the company is and its key figures),
+the Growth tab (ML growth forecast) and the Multiples tab (peer median and
+ML-adjusted multiple). The Football Field, DCF and LBO tabs are still
+placeholders. The football field and the manual input for private companies
+are added in the next steps.
 
 ## How to start the app
 
@@ -56,10 +56,11 @@ One page with a sidebar and tabs:
 |---|---|
 | `app.py` | Page frame: settings, title, sidebar, tabs. Gets the chosen company from the sidebar and hands it to `render(company)` of each tab file |
 | `ui/__init__.py` | Marks `ui/` as a package and lists the tab files |
-| `ui/data.py` | Loads the company database, the growth forecast and the peer multiple per company, and the two model reports, each only once (`@st.cache_data`) |
+| `ui/data.py` | Loads the company database, the fiscal-year figures, the growth forecast and the peer multiple per company, and the two model reports, each only once (`@st.cache_data`) |
+| `ui/formatting.py` | Turns numbers into readable text (`fmt_money` e.g. "USD 478.8 bn", `fmt_pct`, `is_number`); missing values become "n/a" |
 | `ui/sidebar.py` | `select_company()`: region filter + company list; returns the chosen company (one row of `companies.csv` as a dict); warning for banks and insurers |
 | `ui/tab_football_field.py` | Football Field tab |
-| `ui/tab_overview.py` | Overview tab (name, ticker, sector, industry, region) |
+| `ui/tab_overview.py` | Overview tab: name, sector, industry, region; financials of the last fiscal year; market figures of today; business description |
 | `ui/tab_growth.py` | Growth tab: forecast and range, revenue chart, 5-year growth path, explanation (uses `ml/predict_growth.py`) |
 | `ui/tab_multiples.py` | Multiples tab: switches for the multiple and the peers, key figures, waterfall, peer list, explanation (uses `ml/predict_peer.py`) |
 | `ui/tab_dcf.py` | DCF tab (placeholder) |
@@ -90,6 +91,36 @@ One page with a sidebar and tabs:
 | Peer list | Table with name, region, industry, multiple, margin, growth, revenue and (for similar companies) the similarity | The similarity search sometimes finds odd peers (e.g. a media company for a tech company); the user must be able to judge them |
 | Beta | Not in the Multiples tab; shown later in the DCF tab | The beta comes from the same model but is an input of the DCF (discount rate); keeps the Multiples tab focused |
 | Multiple to enterprise value | Not in the Multiples tab; done in the Football Field step | The conversion (multiple x EBITDA or revenue) is needed for all bars and should happen in one place |
+| Key figures (Overview tab) | Two rows of four: financials (revenue, EBITDA, EBITDA margin, revenue growth) and market (share price, market cap, net debt, enterprise value) | Exactly the numbers that go into the valuation (revenue / EBITDA for the multiples; market cap and net debt for the enterprise value); more figures would make the tab harder to read |
+| Basis of the financials | Last fiscal year (the year is shown), not the last twelve months (TTM) | Both ML models and the multiples are built on the last fiscal year; the overview must show the same EBITDA the football field will use. The figures come from the same function the peer model uses (`fiscal_year_multiples`) |
+| Currencies (Overview tab) | Amounts in the reporting currency, share price in the trading currency, both labelled | The reporting currency is the currency of the financial statements and of the enterprise value; the share price is shown as quoted on the exchange (e.g. Unilever: price in GBP, amounts in EUR) |
+| Sector, industry, region (Overview tab) | One line of text, not metric cards | Metric cards are made for short numbers and cut long names with "..." (e.g. "Drug Manufacturers - Specialty & Generic"); a text line wraps instead. The cards now only show numbers |
+| Business description | Shown, folded away | Explains what the company does; it is also the text the peer model uses to find similar companies, which helps to understand the peer list |
+| History table in the Overview tab | No | The Growth tab already shows the revenue history as a chart; the same content twice would make the app harder to read |
+| Shared formatting helpers | New file `ui/formatting.py` | Amounts of money are shown the same way in several tabs (Overview now, Football Field next); one place for the format |
+
+## The Overview tab
+
+The tab shows who the company is and which numbers go into the valuation:
+
+1. **Identity:** name, ticker, country and exchange; sector, industry and
+   region as one line of text.
+2. **Financials of the last fiscal year** (reporting currency): revenue,
+   EBITDA, EBITDA margin (EBITDA / revenue) and revenue growth versus the
+   year before. Revenue and EBITDA come from `fiscal_year_figures(ticker)`
+   in `ui/data.py`, which uses `fiscal_year_multiples` of
+   `ml/peer_groups.py`, the same figures the peer model works with. The
+   revenue growth comes from the revenue history of the growth model (the
+   same numbers as the chart in the Growth tab).
+3. **Market figures of today:** share price (trading currency), market
+   capitalisation, net debt (debt minus cash; a missing debt or cash value
+   counts as 0 unless both are missing) and enterprise value (market cap +
+   net debt + minority interests, from `companies.csv`).
+4. **Business description** (folded), from Yahoo Finance.
+
+Every figure has a short help text (the "?" next to it). Missing values are
+shown as "n/a", e.g. the EBITDA of a bank or all financials of a company
+without revenue in the database.
 
 ## The Growth tab
 

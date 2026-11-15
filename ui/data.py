@@ -12,10 +12,12 @@ later call with the same input gets the saved copy instantly.
 
 import json
 
+import pandas as pd
 import streamlit as st
 
 import config
 from data_pipeline import load_data
+from ml.peer_groups import fiscal_year_multiples
 from ml.predict_growth import inputs_from_database, predict_growth
 from ml.predict_peer import adjusted_multiple
 
@@ -29,6 +31,32 @@ def load_companies():
     """All companies of the database (companies.csv), one row per company, sorted by name."""
     companies = load_data.load_companies()
     return companies.sort_values("name").reset_index(drop=True)
+
+
+@st.cache_data(show_spinner="Loading the fiscal-year figures ...")
+def load_fiscal_year_figures():
+    """Revenue and EBITDA of the LAST FISCAL YEAR of every company, indexed by ticker.
+
+    Uses fiscal_year_multiples of the peer model (ml/peer_groups.py), so the
+    app shows exactly the figures the models work with: columns "revenue",
+    "ebitda" (in the reporting currency of the company, the currency of
+    enterprise_value) and "multiples_fiscal_year" (the year).
+    """
+    table = fiscal_year_multiples(
+        load_data.load_companies(), load_data.load_multiples_history(), load_data.load_fx()
+    )
+    return table.set_index("ticker")
+
+
+def fiscal_year_figures(ticker):
+    """(fiscal year, revenue, EBITDA) of the last fiscal year of one company; None if missing."""
+    table = load_fiscal_year_figures()
+    if ticker not in table.index:
+        return None, None, None
+    row = table.loc[ticker]
+    year = row["multiples_fiscal_year"]
+    year = int(year) if pd.notna(year) else None        # NaN (missing) -> None
+    return year, row["revenue"], row["ebitda"]
 
 
 def company_label(company):

@@ -17,6 +17,7 @@ new file carries an AI notice at the top (see the course rules on AI use).
 | A2 | Company selection | Region filter + searchable company list in the sidebar; the chosen company is handed to every tab; database cached | Apple at start; banks and insurers stay in the list with a warning |
 | A3 | Growth tab | Forecast and range, revenue chart (past + 5-year projection with range), growth path, model explanation | Chart in money, growth in % as key figures; no override until the DCF exists |
 | A4 | Multiples tab | Switches for multiple and peers, key figures incl. market multiple, waterfall, peer list, model explanation | EV/EBITDA and similar companies by default; switches as buttons (visible in the dark theme); beta and the conversion to enterprise value come later |
+| A5 | Overview tab | Financials of the last fiscal year, market figures of today, business description; shared formatting helpers | Fiscal year (not TTM) to match the models; amounts in the reporting currency, price in the trading currency |
 
 ## Chronological log
 
@@ -165,3 +166,45 @@ test found two problems, both fixed:
 * The tip "switch to EV/Revenue" also appeared for banks, because their
   warning also says "not meaningful". The tip now only appears when the
   model itself recommends EV/Revenue (negative EBITDA, e.g. PUMA).
+
+### A5: Overview tab
+
+**What we did.** The Overview tab, which so far only showed name, sector,
+industry and region, now also shows the key figures of the company in two
+rows: the financials of the last fiscal year (revenue, EBITDA, EBITDA
+margin, revenue growth) and the market figures of today (share price,
+market cap, net debt, enterprise value), plus the business description
+(folded). Every figure has a short help text. A new file
+`ui/formatting.py` formats amounts of money ("USD 478.8 bn") and
+percentages, and shows missing values as "n/a"; the Football Field will use
+it too.
+
+**Decisions and reasons.**
+
+1. *Which figures:* two rows of four. These are exactly the numbers that go
+   into the valuation (revenue and EBITDA for the multiples; market cap and
+   net debt for the enterprise value); more would make the tab harder to read.
+2. *Last fiscal year, not the last twelve months:* both ML models and the
+   multiples are built on the last fiscal year, and the football field will
+   use the fiscal-year EBITDA. The figures come from `fiscal_year_multiples`
+   (`ml/peer_groups.py`), the same function the peer model uses, so the app
+   shows the same numbers everywhere. A check for Apple, Nestle, Unilever,
+   SAP, PUMA and UBS showed that its fiscal year and revenue match the
+   revenue history of the growth model.
+3. *Currencies:* amounts in the reporting currency of the company (the
+   currency of the statements and of the enterprise value), the share price
+   in the trading currency, as quoted on the exchange; both are labelled
+   (e.g. Unilever: price in GBP, amounts in EUR).
+4. *Business description:* shown, folded away. It explains what the company
+   does and is the text the peer model uses to find similar companies.
+5. *No history table:* the Growth tab already shows the revenue history as a
+   chart.
+6. *Sector, industry and region as text:* the first version showed them as
+   metric cards (like the numbers). In the browser, long industry names were
+   cut with "..." (the longest in the database is "Drug Manufacturers -
+   Specialty & Generic"). They are now one line of text, which wraps instead
+   of cutting; the cards only show numbers, which is what they are made for.
+
+**Test.** `AppTest` with Apple, Unilever (two currencies), Nestle, PUMA, UBS
+(bank: EBITDA and margin "n/a") and ABVX.PA (no financials in the database:
+all financials "n/a", negative net debt = more cash than debt): no errors.
