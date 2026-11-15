@@ -8,8 +8,9 @@ This document describes **how the app is built now**. How we got there, step
 by step, is in [app_development_log.md](app_development_log.md).
 
 **Status:** frame (title, sidebar, tabs), the selection of a listed company
-in the sidebar, and the Growth tab with the ML growth forecast. The Overview
-tab shows who the company is; the other tabs are still placeholders. The
+in the sidebar, the Growth tab (ML growth forecast) and the Multiples tab
+(peer median and ML-adjusted multiple). The Overview tab shows who the
+company is; the Football Field, DCF and LBO tabs are still placeholders. The
 other results and the manual input for private companies are added in the
 next steps.
 
@@ -55,12 +56,12 @@ One page with a sidebar and tabs:
 |---|---|
 | `app.py` | Page frame: settings, title, sidebar, tabs. Gets the chosen company from the sidebar and hands it to `render(company)` of each tab file |
 | `ui/__init__.py` | Marks `ui/` as a package and lists the tab files |
-| `ui/data.py` | Loads the company database, the growth forecast per company and the growth model report, each only once (`@st.cache_data`) |
+| `ui/data.py` | Loads the company database, the growth forecast and the peer multiple per company, and the two model reports, each only once (`@st.cache_data`) |
 | `ui/sidebar.py` | `select_company()`: region filter + company list; returns the chosen company (one row of `companies.csv` as a dict); warning for banks and insurers |
 | `ui/tab_football_field.py` | Football Field tab |
 | `ui/tab_overview.py` | Overview tab (name, ticker, sector, industry, region) |
 | `ui/tab_growth.py` | Growth tab: forecast and range, revenue chart, 5-year growth path, explanation (uses `ml/predict_growth.py`) |
-| `ui/tab_multiples.py` | Multiples tab (will use `ml/predict_peer.py`) |
+| `ui/tab_multiples.py` | Multiples tab: switches for the multiple and the peers, key figures, waterfall, peer list, explanation (uses `ml/predict_peer.py`) |
 | `ui/tab_dcf.py` | DCF tab (placeholder) |
 | `ui/tab_lbo.py` | LBO tab (placeholder) |
 
@@ -80,7 +81,15 @@ One page with a sidebar and tabs:
 | Growth chart | Revenue in money (past: solid line; forecast: dashed line; 10%-90% range: shaded band); the growth rates in % as key figures above, as a row below and on mouse-over | Money shows what the growth means (how big the company gets, how the forecast continues the past, how wide the uncertainty is); the model docs ask to show the range |
 | Overriding the forecast | Not yet | Only useful once the DCF exists (then a changed growth rate changes a value) |
 | Model explanation | One line visible, details in a folded box ("How does the model work?") | Keeps the tab clean, but the method and its test result are one click away |
-| Test numbers in the explanation | Read from `models/growth_model_report.json` | They stay correct when the model is retrained |
+| Test numbers in the explanations | Read from `models/growth_model_report.json` and `models/peer_models_report.json` | They stay correct when the models are retrained |
+| Multiple (Multiples tab) | Switch EV/EBITDA (default) / EV/Revenue | EV/EBITDA is the classic multiple of the original plan; EV/Revenue is needed for companies with a negative EBITDA. If the model says EV/EBITDA is not meaningful (negative EBITDA), the tab suggests switching |
+| Peers (Multiples tab) | Switch "Similar companies" (default) / "Same industry" | Similar companies is the model's default and was better in the strictest test; the switch lets the user compare with the classic industry peers. It also prepares the football field: the bar "Industry multiple" uses the industry peers, the bar "ML multiple" the adjusted multiple with similar companies |
+| Look of the switches | Segmented control (joined buttons, the chosen one filled with colour; one option is always chosen) instead of radio buttons | In the dark theme the small radio circles were hard to see; filled buttons are visible in the light and the dark theme, and for two options they are the usual control. Standard Streamlit element, so the style of the app stays the same |
+| Market multiple | Shown as a fourth key figure ("Market today") for listed companies | Shows at once whether the market pays more or less than the model suggests; not available for private companies |
+| Waterfall | Plotly waterfall with one bar per feature group (sector / region, growth, profitability, size, debt, investment, risk, business description); details on mouse-over | The explainable adjustment is the core of the peer model, so it gets a prominent chart; the groups keep it readable, the hover text keeps the details |
+| Peer list | Table with name, region, industry, multiple, margin, growth, revenue and (for similar companies) the similarity | The similarity search sometimes finds odd peers (e.g. a media company for a tech company); the user must be able to judge them |
+| Beta | Not in the Multiples tab; shown later in the DCF tab | The beta comes from the same model but is an input of the DCF (discount rate); keeps the Multiples tab focused |
+| Multiple to enterprise value | Not in the Multiples tab; done in the Football Field step | The conversion (multiple x EBITDA or revenue) is needed for all bars and should happen in one place |
 
 ## The Growth tab
 
@@ -105,6 +114,38 @@ Special cases: if the model returns a warning (bank or insurer, only one
 year of revenue so the sector median is used), it is shown at the top of the
 tab. If a company has no revenue in the database, the tab shows a message
 instead of a forecast.
+
+## The Multiples tab
+
+`peer_multiple(ticker, metric, peer_method)` (in `ui/data.py`) calls
+`adjusted_multiple` of `ml/predict_peer.py` and caches the result for each
+combination of company, multiple and peer method. The first call takes a few
+seconds (the text model is loaded), later calls are instant. The tab shows:
+
+1. **Two switches** (segmented controls): the multiple (EV/EBITDA or
+   EV/Revenue) and the peers (similar companies or same industry).
+2. **Key figures:** the peer median, the ML-adjusted multiple (with its
+   change versus the peer median), the range (25% / 75% quantile of the
+   model's test errors, so about half of the companies lie inside) and the
+   multiple the market pays today.
+3. **Waterfall:** from the peer median, one bar per group of differences to
+   the peers, to the adjusted multiple. The bars add up exactly (the model is
+   a linear formula). Green raises the multiple, red lowers it; the full
+   explanation of each step appears on mouse-over.
+4. **Peer list:** a table of the peers, with the similarity score when
+   "Similar companies" is chosen.
+5. **Explanation** (folded): how the peers are chosen, what the adjustment
+   learns, and the result of the strictest test (new companies, later
+   years) compared with the classic industry median.
+
+All multiples are "enterprise value today / EBITDA (revenue) of the last
+fiscal year", the basis the model was trained on.
+
+Special cases: warnings of the model are shown at the top of the tab (e.g.
+bank or insurer; EBITDA not positive). Only when the model itself
+recommends EV/Revenue (negative EBITDA) does the tab add the tip to switch;
+for banks it does not, because no EV multiple fits them. A missing market
+multiple (e.g. banks) is shown as "n/a".
 
 ## How the chosen company reaches the tabs
 

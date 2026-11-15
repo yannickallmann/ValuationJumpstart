@@ -16,6 +16,7 @@ new file carries an AI notice at the top (see the course rules on AI use).
 | A1 | Frame of the app | `app.py` with title, problem statement, sidebar and 6 tabs with placeholders; one file per tab in `ui/` | One page with tabs; Football Field first; one file per tab |
 | A2 | Company selection | Region filter + searchable company list in the sidebar; the chosen company is handed to every tab; database cached | Apple at start; banks and insurers stay in the list with a warning |
 | A3 | Growth tab | Forecast and range, revenue chart (past + 5-year projection with range), growth path, model explanation | Chart in money, growth in % as key figures; no override until the DCF exists |
+| A4 | Multiples tab | Switches for multiple and peers, key figures incl. market multiple, waterfall, peer list, model explanation | EV/EBITDA and similar companies by default; switches as buttons (visible in the dark theme); beta and the conversion to enterprise value come later |
 
 ## Chronological log
 
@@ -107,3 +108,60 @@ shows the sector median with the model's warning.
 **Technical note.** `st.plotly_chart(..., use_container_width=True)` is
 deprecated in the installed Streamlit version; `width="stretch"` is used
 instead.
+
+### A4: Multiples tab
+
+**What we did.** The Multiples tab now shows the peer model for the chosen
+company: two switches (multiple and peers), four key figures (peer median,
+ML-adjusted multiple, range, market multiple today), a waterfall chart from
+the peer median to the adjusted multiple, the peer list and a folded
+explanation with the test results read from the model report. The result is
+cached per company, multiple and peer method (`peer_multiple` in
+`ui/data.py`).
+
+**Decisions and reasons.**
+
+1. *Multiple:* a switch EV/EBITDA (default) / EV/Revenue. EV/EBITDA is the
+   classic multiple of the original plan; EV/Revenue is needed for
+   loss-making companies, where EV/EBITDA is not meaningful.
+2. *Peers:* a switch "Similar companies" (default) / "Same industry".
+   Similar companies is the model's default and was better in the strictest
+   test (EV/EBITDA error 6.33x vs 7.20x for the industry median). The switch
+   lets the user compare with the classic method, and it prepares the
+   football field: the bar "Industry multiple" will use the industry peers
+   (median and 25%-75% quartiles), the bar "ML multiple" the adjusted
+   multiple.
+3. *Market multiple:* shown as a fourth key figure for listed companies, so
+   the user sees at once whether the market pays more or less than the model
+   suggests (e.g. Apple: 30.0x in the market vs 20.3x adjusted).
+4. *Waterfall:* a Plotly waterfall with one bar per feature group, the full
+   text on mouse-over. The explainable adjustment is the core of the peer
+   model, so it gets a prominent chart.
+5. *Beta:* not shown here, but later in the DCF tab, where it is used (the
+   discount rate).
+6. *Conversion to enterprise value:* not done here, but in the Football
+   Field step, so the conversion (multiple x EBITDA or revenue) happens in
+   one place for all bars.
+7. *Look of the switches:* the first version used radio buttons. When the
+   app was viewed in the dark theme, the small radio circles were hard to
+   see. They were replaced by segmented controls (joined buttons, the
+   chosen one filled with colour, `required=True` so one option is always
+   chosen). Both versions were compared in the browser before deciding; the
+   buttons are clearly visible in both themes and are a standard Streamlit
+   element, so the style of the app stays the same.
+
+**Observation.** The similarity peers are sometimes surprising: Apple's 8
+peers include Disney, Comcast and Verizon next to Amazon, Alphabet and
+Microsoft (the text search matches similar words). This is a known
+limitation of the peer model (see `ml_peer_adjustment.md`) and the reason
+the peer list is shown in the tab.
+
+**Test and fixes.** `AppTest` with Apple (both peer methods, both
+multiples), Nestle, PUMA (negative EBITDA) and UBS (bank): no errors. The
+test found two problems, both fixed:
+
+* For banks the market multiple is missing and was shown as "nanx"; missing
+  values (also NaN) are now shown as "n/a".
+* The tip "switch to EV/Revenue" also appeared for banks, because their
+  warning also says "not meaningful". The tip now only appears when the
+  model itself recommends EV/Revenue (negative EBITDA, e.g. PUMA).

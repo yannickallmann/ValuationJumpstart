@@ -17,9 +17,11 @@ import streamlit as st
 import config
 from data_pipeline import load_data
 from ml.predict_growth import inputs_from_database, predict_growth
+from ml.predict_peer import adjusted_multiple
 
-# Report of the last training run of the growth model (test errors etc.).
+# Reports of the last training runs (test errors etc.) of the two ML models.
 GROWTH_REPORT_FILE = config.PROJECT_ROOT / "models" / "growth_model_report.json"
+PEER_REPORT_FILE = config.PROJECT_ROOT / "models" / "peer_models_report.json"
 
 
 @st.cache_data(show_spinner="Loading the company database ...")
@@ -53,4 +55,26 @@ def growth_forecast(ticker):
 def load_growth_report():
     """The report of the last training run of the growth model (a dict)."""
     with open(GROWTH_REPORT_FILE, encoding="utf-8") as file:
+        return json.load(file)
+
+
+@st.cache_data(show_spinner="Finding peers and adjusting the multiple ...")
+def peer_multiple(ticker, metric, peer_method):
+    """Peer median + ML-adjusted multiple for a listed company (ml/predict_peer.py).
+
+    metric: "ev_ebitda" or "ev_revenue".
+    peer_method: "similarity" (companies with a similar business description
+    and financial profile) or "industry" (same industry, else same sector).
+    Returns the result dict of adjusted_multiple: peer_median, adjusted,
+    low, high, actual_multiple, peers, contributions, warnings, ...
+    The first call takes a few seconds (the text model is loaded), later
+    calls for the same inputs are instant.
+    """
+    return adjusted_multiple(ticker, metric=metric, peer_method=peer_method)
+
+
+@st.cache_data
+def load_peer_report():
+    """The report of the last training run of the peer models (a dict)."""
+    with open(PEER_REPORT_FILE, encoding="utf-8") as file:
         return json.load(file)
