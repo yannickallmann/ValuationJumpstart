@@ -18,6 +18,7 @@ new file carries an AI notice at the top (see the course rules on AI use).
 | A3 | Growth tab | Forecast and range, revenue chart (past + 5-year projection with range), growth path, model explanation | Chart in money, growth in % as key figures; no override until the DCF exists |
 | A4 | Multiples tab | Switches for multiple and peers, key figures incl. market multiple, waterfall, peer list, model explanation | EV/EBITDA and similar companies by default; switches as buttons (visible in the dark theme); beta and the conversion to enterprise value come later |
 | A5 | Overview tab | Financials of the last fiscal year, market figures of today, business description; shared formatting helpers | Fiscal year (not TTM) to match the models; amounts in the reporting currency, price in the trading currency |
+| A6 | Football Field | `valuation/` package with the `Bar` interface; three bars (52-week range, industry multiple, ML-adjusted multiple), DCF and LBO as "coming soon"; current EV as a line | Reporting currency; fixed EV/EBITDA rule; computing separated from display, so DCF/LBO only return a `Bar` |
 
 ## Chronological log
 
@@ -208,3 +209,66 @@ it too.
 **Test.** `AppTest` with Apple, Unilever (two currencies), Nestle, PUMA, UBS
 (bank: EBITDA and margin "n/a") and ABVX.PA (no financials in the database:
 all financials "n/a", negative net debt = more cash than debt): no errors.
+
+### A6: Football Field
+
+**What we did.** The Football Field tab now shows the main result: one
+horizontal bar per valuation method, as enterprise value, with the low and
+high value at the ends, the calculation on mouse-over and today's enterprise
+value as a dashed line. Three bars exist: 52-week range, industry multiple
+and ML-adjusted multiple; DCF and LBO are shown as "coming soon". The bars
+are computed in a new package `valuation/` (file `football_field.py`); the
+tab only collects and draws them.
+
+**Decisions and reasons.**
+
+1. *Bars:* three real bars now, DCF and LBO as placeholders. The comparison
+   "classic industry multiple vs ML-adjusted multiple" from the business
+   case is visible already. The industry bar follows the original plan:
+   25% to 75% quartile of the industry peers' multiples.
+2. *Currency:* the reporting currency of the company. EBITDA, debt and
+   enterprise value are in this currency, so no extra exchange rate is
+   needed; the Overview tab uses the same currency.
+3. *Multiple:* a fixed rule, EV/EBITDA, and EV/Revenue only if EV/EBITDA is
+   not meaningful. The main result must not depend on the switch in the
+   Multiples tab. During the test, PUMA showed that "not meaningful" has two
+   cases: the fiscal-year EBITDA is missing or not positive, or it is
+   positive but the EBITDA of the last twelve months is negative (then the
+   peer model itself recommends EV/Revenue). Both cases use EV/Revenue, and
+   a note in the tab names them.
+4. *Code structure:* a new package `valuation/`, separate from the display
+   in `ui/`, as `ml/` is separate from the app. Every method returns the
+   same `Bar` (method, low, high, explanation, available). This implements
+   the original plan ("every module delivers a minimum and a maximum value
+   to the app"): a DCF or LBO module only needs a function that returns a
+   `Bar`, and one line in `collect_bars` (see "Interface to the valuation
+   modules" in `streamlit_app.md`).
+5. *Labels:* values at both ends of each bar, the calculation on
+   mouse-over, so every bar is traceable.
+
+**Problem found before coding.** For about 245 companies (mostly with
+several share classes, e.g. Swedish A/B shares), share price x number of
+shares in the database does not equal the market cap, because only one
+share class is counted. The 52-week range therefore scales today's market
+cap with the price ratio (52-week price / today's price) instead of
+multiplying the price by the number of shares. A check confirmed that the
+enterprise value formula (market cap + debt - cash + minority interests)
+matches `enterprise_value` for all companies.
+
+**Added after the test.** A warning in the Football Field tab for banks and
+insurers (enterprise value bars are not meaningful for them), so the main
+result states this limitation directly and not only in the sidebar.
+
+**Changed after viewing in the browser.** The label "Current EV" was first
+written at the top of the dashed line. When today's enterprise value lies
+on the right of the chart, Plotly's toolbar (zoom, download) partly hid the
+label. The label moved into a legend below the chart ("Current enterprise
+value: ..."), plus the value on mouse-over; the line itself stays. The
+legend is always at the same place, for every company and any number of
+bars, and the toolbar is kept.
+
+**Test.** Bars computed for Apple, Nestle, Unilever, PUMA (EV/Revenue),
+UBS (bank warning), ABVX.PA (no revenue: only the 52-week bar) and Atlas
+Copco (several share classes); `AppTest`: no errors. Example (Nestle, CHF
+bn): 52-week range 237.8 - 281.0, industry multiple 136.0 - 248.2,
+ML-adjusted multiple 159.7 - 291.9, today's enterprise value 277.9.

@@ -8,11 +8,12 @@ This document describes **how the app is built now**. How we got there, step
 by step, is in [app_development_log.md](app_development_log.md).
 
 **Status:** frame (title, sidebar, tabs), the selection of a listed company
-in the sidebar, the Overview tab (who the company is and its key figures),
-the Growth tab (ML growth forecast) and the Multiples tab (peer median and
-ML-adjusted multiple). The Football Field, DCF and LBO tabs are still
-placeholders. The football field and the manual input for private companies
-are added in the next steps.
+in the sidebar, the Football Field with three bars (52-week range, industry
+multiple, ML-adjusted multiple), the Overview tab (who the company is and
+its key figures), the Growth tab (ML growth forecast) and the Multiples tab
+(peer median and ML-adjusted multiple). The DCF and LBO modules are not
+built yet: their tabs are placeholders and their bars are shown as "coming
+soon". The manual input for private companies is added in a next step.
 
 ## How to start the app
 
@@ -43,7 +44,7 @@ One page with a sidebar and tabs:
 |---|---|
 | Title | Name of the app and the problem it solves |
 | Sidebar (left) | Input: region filter and the list of listed companies (search by typing); later also the manual input for a private company |
-| Tab "Football Field" | The main result: one bar per valuation method (Enterprise Value) |
+| Tab "Football Field" | The main result: one bar per valuation method (enterprise value), today's enterprise value as a dashed line |
 | Tab "Overview" | Key figures of the company |
 | Tab "Growth (ML)" | Revenue growth forecast of the growth model |
 | Tab "Multiples (ML)" | Peer median and ML-adjusted multiple, waterfall, peer list |
@@ -59,7 +60,9 @@ One page with a sidebar and tabs:
 | `ui/data.py` | Loads the company database, the fiscal-year figures, the growth forecast and the peer multiple per company, and the two model reports, each only once (`@st.cache_data`) |
 | `ui/formatting.py` | Turns numbers into readable text (`fmt_money` e.g. "USD 478.8 bn", `fmt_pct`, `is_number`); missing values become "n/a" |
 | `ui/sidebar.py` | `select_company()`: region filter + company list; returns the chosen company (one row of `companies.csv` as a dict); warning for banks and insurers |
-| `ui/tab_football_field.py` | Football Field tab |
+| `ui/tab_football_field.py` | Football Field tab: collects the bars (`collect_bars`) and draws them; it computes nothing itself |
+| `valuation/__init__.py` | Marks `valuation/` as a package; lists the valuation methods |
+| `valuation/football_field.py` | The `Bar` format (the interface for all valuation methods) and the bars of today: `bar_52_week_range`, `bar_industry_multiple`, `bar_ml_multiple`, `planned_bar`; the rule which multiple is used (`choose_metric`). No Streamlit: only computing |
 | `ui/tab_overview.py` | Overview tab: name, sector, industry, region; financials of the last fiscal year; market figures of today; business description |
 | `ui/tab_growth.py` | Growth tab: forecast and range, revenue chart, 5-year growth path, explanation (uses `ml/predict_growth.py`) |
 | `ui/tab_multiples.py` | Multiples tab: switches for the multiple and the peers, key figures, waterfall, peer list, explanation (uses `ml/predict_peer.py`) |
@@ -97,7 +100,49 @@ One page with a sidebar and tabs:
 | Sector, industry, region (Overview tab) | One line of text, not metric cards | Metric cards are made for short numbers and cut long names with "..." (e.g. "Drug Manufacturers - Specialty & Generic"); a text line wraps instead. The cards now only show numbers |
 | Business description | Shown, folded away | Explains what the company does; it is also the text the peer model uses to find similar companies, which helps to understand the peer list |
 | History table in the Overview tab | No | The Growth tab already shows the revenue history as a chart; the same content twice would make the app harder to read |
-| Shared formatting helpers | New file `ui/formatting.py` | Amounts of money are shown the same way in several tabs (Overview now, Football Field next); one place for the format |
+| Shared formatting helpers | New file `ui/formatting.py` | Amounts of money are shown the same way in several tabs (Overview, Football Field); one place for the format |
+| Bars of the football field (today) | Three bars: 52-week range, industry multiple, ML-adjusted multiple; DCF and LBO shown as "coming soon" | The comparison "classic industry multiple vs ML-adjusted multiple" from the business case is visible now; DCF and LBO are added when their modules exist |
+| Currency of the football field | Reporting currency of the company, labelled | EBITDA, debt and enterprise value are in this currency, so no extra exchange rate is needed; same as the Overview tab |
+| Multiple of the football field | Fixed rule: EV/EBITDA; EV/Revenue only if EV/EBITDA is not meaningful (fiscal-year EBITDA missing or not positive, or the peer model recommends EV/Revenue because the EBITDA of the last twelve months is negative); a note says when EV/Revenue is used | The main result must follow a clear rule and must not change with the switch in the Multiples tab |
+| Where the bars are computed | New package `valuation/`, separate from the display in `ui/` | Computing and displaying are separated (as `ml/` and `ml/predict_*.py` in the ML part); every method returns the same `Bar` format, so DCF and LBO only need a function that returns a `Bar` (the original plan: "every module delivers a minimum and a maximum value to the app") |
+| Labels of the chart | Low and high value at both ends of every bar; how the bar was computed on mouse-over | The calculation is traceable for every bar |
+| Label of the current EV line | In a legend below the chart (and on mouse-over), not as text on the line | A text at the top of the line was partly hidden by Plotly's toolbar (zoom, download) at the top right; the legend is always at the same place, for every company and any number of bars. The toolbar stays (e.g. "download as PNG") |
+| 52-week range as enterprise value | Today's market cap x (52-week low or high / today's price) + debt - cash + minority interests | For about 245 companies with several share classes, price x number of shares in the database does not equal the market cap (only one class is counted); scaling the market cap avoids this |
+| Banks and insurers in the football field | Bars are shown, with a warning that they are not meaningful | Consistent with the sidebar warning; the main result should state the limitation directly |
+
+## The Football Field tab
+
+The main result of the app. `collect_bars(company)` (in
+`ui/tab_football_field.py`) gathers one `Bar` per method from
+`valuation/football_field.py`, and `show_chart` draws them with Plotly: one
+horizontal bar from low to high per method, the two values written at the
+ends, the explanation on mouse-over, and today's enterprise value as a
+dashed red line, labelled in a legend below the chart. Methods that cannot
+be computed (DCF and LBO for now, or a
+multiple for a company without EBITDA and revenue) are shown as a grey note
+in their row.
+
+How each bar is computed (all in the reporting currency of the company):
+
+| Bar | Low | High |
+|---|---|---|
+| 52-week range | EV at the 52-week low price | EV at the 52-week high price |
+| Industry multiple | 25% quartile of the industry peers' multiples x EBITDA | 75% quartile x EBITDA |
+| ML-adjusted multiple | low end of the peer model's range x EBITDA | high end x EBITDA |
+
+* EV at a price = today's market cap x price / today's price + debt - cash
+  + minority interests (the same formula as `enterprise_value` in
+  `companies.csv`).
+* EBITDA = EBITDA of the last fiscal year (the basis the peer model was
+  trained on; the same figure as in the Overview tab). With EV/Revenue, the
+  revenue of the last fiscal year is used instead.
+* The industry peers are the companies of the same industry (or of the same
+  sector if the industry has fewer than 8 companies); the ML-adjusted
+  multiple uses the similar companies, exactly as in the Multiples tab.
+
+Example (Nestle, CHF bn): 52-week range 237.8 - 281.0; industry multiple
+136.0 - 248.2 (Packaged Foods, median 11.1x); ML-adjusted multiple
+159.7 - 291.9 (adjusted 13.2x); today's enterprise value 277.9.
 
 ## The Overview tab
 
@@ -192,8 +237,39 @@ Note on the region filter: if the selected company is not in the filtered
 list (e.g. Apple with the filter "Switzerland"), the first company of the
 list is selected.
 
-## Interface to the valuation modules
+## Interface to the valuation modules (for DCF and LBO)
 
-Each valuation method gives its bar to the football field as a **low and a
-high Enterprise Value** (as planned for all modules: data, ML, DCF, LBO). The
-exact form is defined when the football field is built.
+Every valuation method gives its bar to the football field as a `Bar`
+(defined in `valuation/football_field.py`):
+
+```python
+from valuation.football_field import Bar
+
+Bar(
+    method="DCF",                 # name shown on the chart
+    low=240.0e9,                  # lowest enterprise value of the method
+    high=310.0e9,                 # highest enterprise value of the method
+    explanation="WACC 6-8%, terminal growth 1.5-2.5% (sensitivity table).",
+    available=True,               # False if it cannot be computed (low/high None)
+)
+```
+
+* `low` and `high` are **enterprise values** in the **reporting currency**
+  of the company (the currency of its statements and of `enterprise_value`
+  in `companies.csv`), in full units (240.0e9, not 240).
+* `explanation` is shown on mouse-over: one or two sentences on how the
+  range was computed.
+* If the method cannot be computed for a company, return
+  `Bar(method, explanation="why not", available=False)`.
+
+**Adding a new method** (e.g. the DCF):
+
+1. Write the module, e.g. `valuation/dcf.py`, with a function that returns a
+   `Bar` (for example `bar_dcf(...)`).
+2. In `collect_bars` (`ui/tab_football_field.py`), replace
+   `planned_bar("DCF")` by a call of that function.
+
+The football field then shows the new bar automatically; the chart code
+does not change. The DCF can use the growth path of the growth model
+(`predict_growth(...)["path"]`, shown in the Growth tab) and the relevered
+beta of the peer model (`adjusted_beta(...)["relevered_beta"]`).
