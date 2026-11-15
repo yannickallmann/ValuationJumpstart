@@ -15,6 +15,7 @@ new file carries an AI notice at the top (see the course rules on AI use).
 | A0 | Preparation | Own branch `streamlit-app`; missing packages installed; the model functions tested | Work only on the branch, `main` stays untouched |
 | A1 | Frame of the app | `app.py` with title, problem statement, sidebar and 6 tabs with placeholders; one file per tab in `ui/` | One page with tabs; Football Field first; one file per tab |
 | A2 | Company selection | Region filter + searchable company list in the sidebar; the chosen company is handed to every tab; database cached | Apple at start; banks and insurers stay in the list with a warning |
+| A3 | Growth tab | Forecast and range, revenue chart (past + 5-year projection with range), growth path, model explanation | Chart in money, growth in % as key figures; no override until the DCF exists |
 
 ## Chronological log
 
@@ -77,3 +78,32 @@ The new file `ui/data.py` loads the database once and caches it
 no errors; Apple at start; filter "Switzerland" leaves 204 companies; UBS
 shows the bank warning; Nestle shows Consumer Defensive / Packaged Foods /
 Switzerland without a warning.
+
+### A3: Growth tab
+
+**What we did.** The Growth tab now shows the forecast of the ML growth
+model for the chosen company: the forecast and its 10%-90% range as key
+figures, a chart of the revenue (reported years as a solid line, the next 5
+years as a dashed line, the range as a shaded band), the growth rate of each
+forecast year, and a folded explanation of the model. The forecast is cached
+per company (`growth_forecast` in `ui/data.py`). The test numbers in the
+explanation are read from the model report, so they stay correct after a
+retraining.
+
+**Decisions.**
+
+* The chart shows revenue in money, not growth rates: it shows what the
+  growth means and how wide the uncertainty is. The rates in % stay visible
+  as key figures, as a row below the chart and on mouse-over.
+* No field to override the forecast yet: it only makes sense once the DCF
+  uses the growth.
+
+**Test.** `AppTest` with Apple (7.5%, range 0.2% to 13.2%), Nestle (-0.8%),
+SAP (5.0%) and UBS (6.2%, with the model's bank warning): no errors. Special
+cases: a company without revenue in the database (ABVX.PA) shows a message
+instead of a forecast; a company with only one year of revenue (BTRW.L)
+shows the sector median with the model's warning.
+
+**Technical note.** `st.plotly_chart(..., use_container_width=True)` is
+deprecated in the installed Streamlit version; `width="stretch"` is used
+instead.

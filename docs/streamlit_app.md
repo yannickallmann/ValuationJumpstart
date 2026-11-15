@@ -7,10 +7,11 @@ company according to several methods, as horizontal bars next to each other.
 This document describes **how the app is built now**. How we got there, step
 by step, is in [app_development_log.md](app_development_log.md).
 
-**Status:** frame (title, sidebar, tabs) and the selection of a listed
-company in the sidebar. The Overview tab shows who the company is; the other
-tabs are still placeholders. The results and the manual input for private
-companies are added in the next steps.
+**Status:** frame (title, sidebar, tabs), the selection of a listed company
+in the sidebar, and the Growth tab with the ML growth forecast. The Overview
+tab shows who the company is; the other tabs are still placeholders. The
+other results and the manual input for private companies are added in the
+next steps.
 
 ## How to start the app
 
@@ -54,11 +55,11 @@ One page with a sidebar and tabs:
 |---|---|
 | `app.py` | Page frame: settings, title, sidebar, tabs. Gets the chosen company from the sidebar and hands it to `render(company)` of each tab file |
 | `ui/__init__.py` | Marks `ui/` as a package and lists the tab files |
-| `ui/data.py` | Loads the company database once and keeps it in memory (`@st.cache_data`) |
+| `ui/data.py` | Loads the company database, the growth forecast per company and the growth model report, each only once (`@st.cache_data`) |
 | `ui/sidebar.py` | `select_company()`: region filter + company list; returns the chosen company (one row of `companies.csv` as a dict); warning for banks and insurers |
 | `ui/tab_football_field.py` | Football Field tab |
 | `ui/tab_overview.py` | Overview tab (name, ticker, sector, industry, region) |
-| `ui/tab_growth.py` | Growth tab (will use `ml/predict_growth.py`) |
+| `ui/tab_growth.py` | Growth tab: forecast and range, revenue chart, 5-year growth path, explanation (uses `ml/predict_growth.py`) |
 | `ui/tab_multiples.py` | Multiples tab (will use `ml/predict_peer.py`) |
 | `ui/tab_dcf.py` | DCF tab (placeholder) |
 | `ui/tab_lbo.py` | LBO tab (placeholder) |
@@ -76,6 +77,34 @@ One page with a sidebar and tabs:
 | Region filter | Optional filter All / US / Europe / Switzerland above the list | Shorter list; shows that the database covers three regions |
 | Company at start | Apple (AAPL) | The user sees a result right away; Apple is also the example used in the model docs |
 | Banks and insurers | In the list, with a warning in the sidebar | Hiding them would confuse a user who searches for e.g. UBS; the warning explains that EV multiples and a cash flow DCF do not fit them |
+| Growth chart | Revenue in money (past: solid line; forecast: dashed line; 10%-90% range: shaded band); the growth rates in % as key figures above, as a row below and on mouse-over | Money shows what the growth means (how big the company gets, how the forecast continues the past, how wide the uncertainty is); the model docs ask to show the range |
+| Overriding the forecast | Not yet | Only useful once the DCF exists (then a changed growth rate changes a value) |
+| Model explanation | One line visible, details in a folded box ("How does the model work?") | Keeps the tab clean, but the method and its test result are one click away |
+| Test numbers in the explanation | Read from `models/growth_model_report.json` | They stay correct when the model is retrained |
+
+## The Growth tab
+
+`growth_forecast(ticker)` (in `ui/data.py`) calls `inputs_from_database`
+and `predict_growth` of `ml/predict_growth.py` and caches the result per
+company. The tab shows:
+
+1. **Key figures:** the forecast (average yearly growth of the next 3 years)
+   and the low / high end of the range (10% / 90% quantile, calibrated so
+   that about 80% of real values fall inside).
+2. **Revenue chart:** the reported revenue of the last (up to) 4 fiscal years
+   and the projected revenue of the next 5 years. The projection applies the
+   growth path of the model: years 1-3 at the forecast, years 4-5 fading
+   towards 2%. The band uses the same rule for the low and high end.
+3. **Growth path:** the growth rate of each of the 5 forecast years (the
+   input the DCF will use).
+4. **Explanation** (folded): what the model predicts, which inputs it uses,
+   and its error on the strictest test (new companies, later years) compared
+   with the sector median.
+
+Special cases: if the model returns a warning (bank or insurer, only one
+year of revenue so the sector median is used), it is shown at the top of the
+tab. If a company has no revenue in the database, the tab shows a message
+instead of a forecast.
 
 ## How the chosen company reaches the tabs
 
