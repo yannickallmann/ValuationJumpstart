@@ -51,7 +51,10 @@ LBO_PERCENT_INPUTS = [
 def edit_assumptions(company):
     """Show the assumption boxes; return a dict with the values the user changed."""
     ticker = company["ticker"]
-    defaults = default_assumptions(ticker)
+    # A private company brings its defaults along (ui/private_company.py).
+    defaults = company.get("default_assumptions")
+    if defaults is None:
+        defaults = default_assumptions(ticker)
     if defaults is None:
         return {}               # banks and insurers: nothing to edit
 

@@ -167,10 +167,12 @@ def bar_color(name):
 
 def show_notes(company, bars, currency, current_ev):
     """How to read the chart, and the warning of every bar that has one."""
+    market_text = ""
+    if is_number(current_ev):               # a private company has no market value
+        market_text = f"The dashed line is today's enterprise value ({fmt_money(current_ev, currency)}). "
     st.caption(
         f"All values are enterprise values in {currency} (the reporting currency of the "
-        f"company). The dashed line is today's enterprise value "
-        f"({fmt_money(current_ev, currency)}), the black tick on each bar the base case. "
+        f"company). {market_text}The black tick on each bar is the base case. "
         f"Move the mouse over a bar to see how it was computed. The assumptions of the DCF "
         f"and the LBO can be changed in the sidebar."
     )

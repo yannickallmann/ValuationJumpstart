@@ -3,8 +3,8 @@
 """
 sidebar.py - the input in the sidebar: which company should be valued?
 
-For now the user picks a listed company from the database. (The manual input
-for a private company is added later.)
+The user picks a listed company from the database. (The form for a private
+company is in ui/private_company.py.)
 
     company = select_company()     # one row of companies.csv as a dict
     company["ticker"], company["name"], company["sector"], ...
@@ -31,7 +31,8 @@ def select_company():
     st.header("Company")
 
     # 1. Optional region filter: makes the list of about 2,250 companies shorter.
-    region = st.selectbox("Region", REGIONS, help="Show only the companies of one region.")
+    region = st.selectbox("Region", REGIONS, key="region_filter",
+                          help="Show only the companies of one region.")
     if region != "All":
         companies = companies[companies["region"] == region]
 
@@ -39,12 +40,17 @@ def select_company():
     #    user sees is "Name (TICKER)". Typing in the box searches the list.
     tickers = companies["ticker"].tolist()
     labels = {row["ticker"]: company_label(row) for _, row in companies.iterrows()}
-    default_index = tickers.index(DEFAULT_TICKER) if DEFAULT_TICKER in tickers else 0
+    # st.session_state remembers the chosen company between two runs of the
+    # app. The screener can set it too ("Open the valuation" button). If the
+    # remembered company is not in the list (first run, or the region filter
+    # removed it), we start with Apple or the first company.
+    if st.session_state.get("listed_ticker") not in tickers:
+        st.session_state["listed_ticker"] = DEFAULT_TICKER if DEFAULT_TICKER in tickers else tickers[0]
     ticker = st.selectbox(
         "Listed company",
         tickers,
-        index=default_index,
-        format_func=lambda t: labels[t],
+        key="listed_ticker",
+        format_func=labels.get,
         help="Type to search by name or ticker.",
     )
 

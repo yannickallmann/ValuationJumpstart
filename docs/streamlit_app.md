@@ -59,6 +59,16 @@ so they only run once.
 
 ## Structure of the page
 
+**Three modes** (radio buttons at the top of the sidebar, added 16 Nov 2026):
+
+| Mode | What the user does | Files |
+|---|---|---|
+| Value a listed company | choose a company from the database; six tabs | `ui/sidebar.py` and the `ui/tab_*.py` files below |
+| Value a private company | type in name, region, industry, 3 years of revenue and EBITDA, net debt; tabs Football Field, Inputs (what was filled in from the industry medians), DCF, LBO | `ui/private_company.py` |
+| Find undervalued companies | the screener: filters, a chart quality vs value score, a table, and a button that opens a company in mode 1 | `ui/tab_screener.py`, table from `valuation/screener.py` |
+
+The rest of this document describes mode 1.
+
 One page with a sidebar and tabs:
 
 | Area | Content |

@@ -23,6 +23,7 @@ from ml.predict_peer import adjusted_multiple
 from valuation import dcf, lbo, market_bars
 from valuation import inputs as valuation_inputs
 from valuation.football_field import football_field
+from valuation.screener import load_screener_table
 
 # Reports of the last training runs (test errors etc.) of the two ML models.
 GROWTH_REPORT_FILE = config.PROJECT_ROOT / "models" / "growth_model_report.json"
@@ -147,6 +148,11 @@ def default_assumptions(ticker):
         return None
     if inputs["is_bank_or_insurance"]:
         return None
+    return assumption_defaults(inputs)
+
+
+def assumption_defaults(inputs):
+    """The default assumptions for completed inputs (listed or private company)."""
     forecast = dcf.operating_forecast(inputs)
     defaults = dict(forecast["drivers"])          # EBITDA margin, D&A, capex, NWC, tax rate
     defaults["terminal_growth"] = forecast["terminal_growth"]
@@ -161,3 +167,38 @@ def default_assumptions(ticker):
     defaults["target_irr_high_value"] = lbo.TARGET_IRR_HIGH_VALUE
     defaults["holding_years"] = lbo.HOLDING_YEARS
     return defaults
+
+
+# ---------------------------------------------------------------------------
+# Private company (typed in by the user, see ui/private_company.py)
+# ---------------------------------------------------------------------------
+
+@st.cache_data(show_spinner="Valuing the company (multiples, DCF, LBO) ...")
+def private_valuation_bars(private_inputs, assumptions):
+    """Like valuation_bars, for the inputs dict of a private company. Returns (bars, error)."""
+    try:
+        return football_field(inputs=private_inputs, assumptions=assumptions), None
+    except ValueError as error:
+        return None, str(error)
+
+
+@st.cache_data
+def private_default_assumptions(private_inputs):
+    """Like default_assumptions, for the inputs dict of a private company."""
+    return assumption_defaults(valuation_inputs.complete_inputs(private_inputs))
+
+
+@st.cache_data
+def completed_private_inputs(private_inputs):
+    """The inputs with everything that was filled in from the industry medians."""
+    return valuation_inputs.complete_inputs(private_inputs)
+
+
+# ---------------------------------------------------------------------------
+# Screener
+# ---------------------------------------------------------------------------
+
+@st.cache_data
+def load_screener():
+    """The screener table (data/screener.csv, built by valuation/screener.py), or None."""
+    return load_screener_table()

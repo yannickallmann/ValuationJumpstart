@@ -14,12 +14,12 @@ is no "event loop" to program, the page is simply rebuilt.
 
 What this file does:
     1. page settings and the title with the problem the app solves,
-    2. the SIDEBAR (left): where the user chooses a company and can change
-       the valuation assumptions,
-    3. the VALUATION: all bars of the football field are computed once
-       (valuation/, through ui/data.valuation_bars),
-    4. the TABS (main area): one tab per result. The Football Field (the
-       main result) comes first, then the details of each method.
+    2. the SIDEBAR (left): the user chooses what to do (three modes),
+    3. mode 1, a LISTED company: choose it, change assumptions, then all bars
+       of the football field are computed once (valuation/, through
+       ui/data.valuation_bars) and shown in one tab per result,
+    4. mode 2, a PRIVATE company: the same with numbers typed into a form,
+    5. mode 3, the SCREENER: a table of all companies to find cheap, good ones.
 
 This file only builds the frame. The content of each tab lives in its own
 small file in the folder ui/ (e.g. ui/tab_growth.py), so every file stays
@@ -37,9 +37,11 @@ from ui import (
     tab_lbo,
     tab_multiples,
     tab_overview,
+    tab_screener,
 )
 from ui.assumptions import edit_assumptions
-from ui.data import valuation_bars
+from ui.data import private_valuation_bars, valuation_bars
+from ui.private_company import private_company_form, show_inputs
 from ui.sidebar import select_company
 
 # ---------------------------------------------------------------------------
@@ -60,48 +62,83 @@ st.markdown(
     "a company is valued with several methods, shown side by side as a "
     "*football field*. Doing this in Excel takes hours. This app builds it in "
     "seconds for a listed company from our database of about 2,250 US, "
-    "European and Swiss companies. Machine learning forecasts the revenue growth and adjusts the "
-    "peer multiple to the company."
+    "European and Swiss companies, or for a private company whose numbers you type in. "
+    "Machine learning forecasts the revenue growth and adjusts the peer multiple to the "
+    "company. The screener searches the whole database for companies that look cheap and good."
 )
 
 # ---------------------------------------------------------------------------
-# Sidebar: the input (which company?)
+# Sidebar: what does the user want to do?
 # ---------------------------------------------------------------------------
 
-# The chosen company (one row of the database as a dict) is handed to every
-# tab, so all tabs show the same company. Below it, the valuation assumptions
-# (only the values the user changed). The manual input for a private
-# company is added later.
+MODE_LISTED = "Value a listed company"
+MODE_PRIVATE = "Value a private company"
+MODE_SCREENER = "Find undervalued companies"
+
 with st.sidebar:
-    company = select_company()
-    assumptions = edit_assumptions(company)
+    # key="mode": Streamlit remembers the choice, and the screener can change
+    # it (its "Open the valuation" button, see ui/tab_screener.py).
+    mode = st.radio("What do you want to do?", [MODE_LISTED, MODE_PRIVATE, MODE_SCREENER], key="mode")
 
 # ---------------------------------------------------------------------------
-# The valuation: all bars of the football field, computed once
+# Mode 1: a listed company from the database
 # ---------------------------------------------------------------------------
 
-# The Football Field, DCF and LBO tabs all show these bars (and their
-# details), so the chart and the detail tabs always agree.
-bars, error = valuation_bars(company["ticker"], assumptions)
+if mode == MODE_LISTED:
+    # The chosen company (one row of the database as a dict) is handed to
+    # every tab, so all tabs show the same company. Below it, the valuation
+    # assumptions (only the values the user changed).
+    with st.sidebar:
+        company = select_company()
+        assumptions = edit_assumptions(company)
+
+    # All bars of the football field, computed once. The Football Field, DCF
+    # and LBO tabs all show these bars (and their details), so the chart and
+    # the detail tabs always agree.
+    bars, error = valuation_bars(company["ticker"], assumptions)
+
+    # The order follows the logic of the valuation: the main result first,
+    # then the details in the order they build on each other.
+    tabs = st.tabs(["Football Field", "Overview", "Growth (ML)", "Multiples (ML)", "DCF", "LBO"])
+    with tabs[0]:
+        tab_football_field.render(company, bars, error)
+    with tabs[1]:
+        tab_overview.render(company)
+    with tabs[2]:
+        tab_growth.render(company, bars)
+    with tabs[3]:
+        tab_multiples.render(company)
+    with tabs[4]:
+        tab_dcf.render(company, bars, error)
+    with tabs[5]:
+        tab_lbo.render(company, bars, error)
 
 # ---------------------------------------------------------------------------
-# Main area: one tab per result
+# Mode 2: a private company typed in by the user
 # ---------------------------------------------------------------------------
 
-# The order follows the logic of the valuation: the main result first, then
-# the details in the order they build on each other (growth feeds the
-# multiples and the DCF; the multiple can later be the exit multiple of the LBO).
-tabs = st.tabs(["Football Field", "Overview", "Growth (ML)", "Multiples (ML)", "DCF", "LBO"])
+elif mode == MODE_PRIVATE:
+    # The same valuation and the same tabs, fed with the numbers of the form.
+    # (The Overview, Growth and Multiples tabs read the database, so they are
+    # not shown; the Inputs tab shows what the valuation uses instead.)
+    with st.sidebar:
+        company, private_inputs = private_company_form()
+        assumptions = edit_assumptions(company)
+    bars, error = private_valuation_bars(private_inputs, assumptions)
 
-with tabs[0]:
-    tab_football_field.render(company, bars, error)
-with tabs[1]:
-    tab_overview.render(company)
-with tabs[2]:
-    tab_growth.render(company, bars)
-with tabs[3]:
-    tab_multiples.render(company)
-with tabs[4]:
-    tab_dcf.render(company, bars, error)
-with tabs[5]:
-    tab_lbo.render(company, bars, error)
+    tabs = st.tabs(["Football Field", "Inputs", "DCF", "LBO"])
+    with tabs[0]:
+        tab_football_field.render(company, bars, error)
+    with tabs[1]:
+        show_inputs(private_inputs)
+    with tabs[2]:
+        tab_dcf.render(company, bars, error)
+    with tabs[3]:
+        tab_lbo.render(company, bars, error)
+
+# ---------------------------------------------------------------------------
+# Mode 3: the screener
+# ---------------------------------------------------------------------------
+
+else:
+    tab_screener.render()

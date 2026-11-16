@@ -22,7 +22,8 @@ Planned bars (all as Enterprise Value):
 - [x] ML models: revenue growth forecast ([docs/ml_growth_model.md](docs/ml_growth_model.md)) and peer-adjusted EV/EBITDA, EV/Revenue and beta with similarity peers (business description + financials) trained on the multiples panel ([docs/ml_peer_adjustment.md](docs/ml_peer_adjustment.md)); retrain with `python -m ml.train_all`. How the models evolved: [docs/ml_learning_log.md](docs/ml_learning_log.md)
 - [x] Valuation modules: 52-week range, industry EV/EBITDA, ML-adjusted EV/EBITDA, DCF (with ML growth and a WACC x growth sensitivity), DCF with ML growth uncertainty, LBO (price for a 20-25% IRR); listed and private companies, see [docs/valuation.md](docs/valuation.md). Try it: `python -m valuation.football_field AAPL NESN.SW`
 - [x] Streamlit app: football field chart, Overview, Growth, Multiples, DCF and LBO tabs, editable assumptions, see [docs/streamlit_app.md](docs/streamlit_app.md)
-- [ ] Manual input for private companies in the app (the valuation package already supports it)
+- [x] Private companies in the app: a form for the numbers, the rest is filled in from the industry medians
+- [x] Screener for value investing: all non-financial companies ranked inside their sector by cheapness (classic ratios, DCF upside, ML multiple upside) and quality; rebuild the table with `python -m valuation.screener`
 - [ ] Deployment on Streamlit Community Cloud
 
 ## How we used AI
