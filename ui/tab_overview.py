@@ -28,7 +28,7 @@ from ui.formatting import fmt_money, fmt_pct, is_number
 
 
 def render(company):
-    """Fill the Overview tab. company: one row of companies.csv as a dict (see ui/sidebar.py)."""
+    """Fill the Overview tab. company: one row of companies.csv as a dict (see ui/pick_company.py)."""
     st.subheader(company["name"])
     st.caption(f"Ticker {company['ticker']} · {company['country']} · "
                f"listed on {company['exchange']}")

@@ -116,12 +116,15 @@ def load_peer_report():
 # The valuation (valuation/): the bars of the football field, DCF and LBO
 # ---------------------------------------------------------------------------
 
-@st.cache_data(show_spinner="Valuing the company (multiples, DCF, LBO) ...")
-def valuation_bars(ticker, assumptions):
+@st.cache_data(show_spinner=False)
+def valuation_bars(ticker, assumptions, _progress):
     """All bars of the football field of a listed company (valuation/football_field.py).
 
-    assumptions: dict with the values the user changed in the sidebar (empty
-    dict = the defaults), see ui/assumptions.py.
+    assumptions: dict with the values the user changed (empty dict = the
+    defaults), see ui/assumptions.py.
+    _progress: function that shows a text for each step while the user waits
+    (app.py passes st.write). The underscore tells st.cache_data to ignore
+    this argument when it checks whether it already knows the result.
     Returns (bars, error): bars is a list of dicts {"name", "low", "mid", "high",
     "explanation", "details", "warning"}; error is a text if the company cannot
     be valued at all (e.g. no revenue in the database), else None.
@@ -129,16 +132,16 @@ def valuation_bars(ticker, assumptions):
     loaded); later calls with the same ticker and assumptions are instant.
     """
     try:
-        return football_field(ticker, assumptions=assumptions), None
+        return football_field(ticker, assumptions=assumptions, progress=_progress), None
     except ValueError as error:
         return None, str(error)
 
 
-@st.cache_data
+@st.cache_data(show_spinner="Loading the database and the ML models (only the first time: about a minute) ...")
 def default_assumptions(ticker):
     """The assumptions the valuation uses for this company when the user changes nothing.
 
-    The sidebar shows them as the starting values of its input boxes.
+    The assumptions window shows them as the starting values of its input boxes.
     Returns None for banks and insurers and for companies without revenue
     (there is nothing to edit for them).
     """
@@ -173,16 +176,16 @@ def assumption_defaults(inputs):
 # Private company (typed in by the user, see ui/private_company.py)
 # ---------------------------------------------------------------------------
 
-@st.cache_data(show_spinner="Valuing the company (multiples, DCF, LBO) ...")
-def private_valuation_bars(private_inputs, assumptions):
+@st.cache_data(show_spinner=False)
+def private_valuation_bars(private_inputs, assumptions, _progress):
     """Like valuation_bars, for the inputs dict of a private company. Returns (bars, error)."""
     try:
-        return football_field(inputs=private_inputs, assumptions=assumptions), None
+        return football_field(inputs=private_inputs, assumptions=assumptions, progress=_progress), None
     except ValueError as error:
         return None, str(error)
 
 
-@st.cache_data
+@st.cache_data(show_spinner="Loading the database and the ML models (only the first time: about a minute) ...")
 def private_default_assumptions(private_inputs):
     """Like default_assumptions, for the inputs dict of a private company."""
     return assumption_defaults(valuation_inputs.complete_inputs(private_inputs))

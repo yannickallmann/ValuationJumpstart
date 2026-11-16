@@ -23,7 +23,7 @@ def render(company, bars, error):
     """Fill the LBO tab. company: the chosen company; bars, error: from ui/data.valuation_bars."""
     st.subheader("Leveraged buyout (LBO)")
     st.caption("Maximum price a private equity investor can pay for a 20-25% return. "
-               "Change the assumptions in the sidebar.")
+               "Change the assumptions with the Assumptions button above.")
     if error:
         st.error(f"This company cannot be valued: {error}")
         return

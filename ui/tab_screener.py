@@ -6,7 +6,10 @@ for all companies (see that file for what every number means). This page only
 filters, shows and explains them:
 
     1. short explanation
-    2. the filters, in three groups that are combined (a company must pass all):
+    2. "What are you looking for?": the filters, in three groups that are combined
+       (a company must pass all). Nothing is listed before the user presses
+       "Show companies"; afterwards the box is folded but can be opened and
+       changed at any time, and the list follows.
          a) which companies: search by name, region, sector, size
          b) the scores: companies that look good on AVERAGE over all measures
          c) your own criteria: a minimum and / or maximum for single measures
@@ -20,6 +23,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from ui.data import load_screener
+from ui.style import BLUE, BORDER, GREY, section_label, style_chart
 
 # Columns of the table: (column of screener.csv, title, kind). The kind
 # decides how the number is shown: "x" = multiple, "pct" = percent, "score".
@@ -78,17 +82,17 @@ def own_criteria_filter(table):
 def open_company(ticker):
     """Called when the button is pressed: switch to the valuation of this company.
 
-    st.session_state remembers values between two runs of the app; the sidebar
-    widgets with these keys (app.py, ui/sidebar.py) then show the new values.
+    st.session_state remembers values between two runs of the app; the
+    screen (app.py) and the company box (ui/pick_company.py) then show the new values.
     """
-    st.session_state["mode"] = "Value a listed company"
+    st.session_state["screen"] = "listed"
     st.session_state["region_filter"] = "All"
     st.session_state["listed_ticker"] = ticker
 
 
 def render():
     """Fill the Screener page."""
-    st.subheader("Screener: which companies look cheap and good?")
+    st.title("Which companies look cheap and good?")
     table = load_screener()
     if table is None:
         st.info("The screener table does not exist yet. Build it once from the project folder "
@@ -119,7 +123,29 @@ def render():
             "This is a starting point for research, not investment advice."
         )
 
-    # --- 2a. Which companies? ----------------------------------------------------------
+    # --- 2. What are you looking for? ----------------------------------------------------
+    # The filters sit in a box that is open until the first search and folded
+    # afterwards. "screener_shown" remembers that the user has searched.
+    shown = st.session_state.get("screener_shown", False)
+    section_label("01 / What are you looking for?")
+    filters = st.expander("Search settings (click to change)" if shown else "Search settings",
+                          expanded=not shown)
+    with filters:
+        keep = filter_boxes(table)
+        if st.button("Show companies", type="primary"):
+            st.session_state["screener_shown"] = True
+            st.rerun()
+    if not shown:
+        st.stop()                       # no list before the first search
+
+    section_label("02 / Companies that fit")
+    found = table[keep].sort_values("value_score", ascending=False)
+    show_results(table, found)
+
+
+def filter_boxes(table):
+    """The three groups of filters; returns True/False per company (passes all filters?)."""
+    # --- a) Which companies? ---------------------------------------------------------------
     st.markdown("**1. Which companies?**")
     col_search, col_region, col_sector, col_size = st.columns(4)
     search = col_search.text_input("Search by name or ticker", "", placeholder="e.g. Apple or AAPL")
@@ -137,7 +163,7 @@ def render():
     if sectors:
         keep &= table["sector"].isin(sectors)
 
-    # --- 2b. The scores: good on average over all measures ------------------------------
+    # --- b) The scores: good on average over all measures --------------------------------
     st.markdown("**2. Companies that look good on average** (the two scores; set both to 0 to switch this off)")
     col_value, col_quality, col_debt, col_profit = st.columns(4)
     min_value = col_value.slider("Value score at least", 0, 100, 60)
@@ -157,11 +183,15 @@ def render():
     if only_profitable:
         keep &= table["pe"] > 0
 
-    # --- 2c. The user's own criteria -----------------------------------------------------
+    # --- c) The user's own criteria --------------------------------------------------------
     st.markdown("**3. Your own criteria** (optional)")
     keep &= own_criteria_filter(table)
+    st.caption(f"{int(keep.sum())} of {len(table)} companies pass these settings.")
+    return keep
 
-    found = table[keep].sort_values("value_score", ascending=False)
+
+def show_results(table, found):
+    """The chart, the table and the button to open one company."""
     st.markdown(f"**{len(found)} of {len(table)} companies** pass the filters.")
     if found.empty:
         st.warning("No company passes the filters. Lower the scores, remove a criterion or "
@@ -172,18 +202,18 @@ def render():
     figure = go.Figure()
     figure.add_trace(go.Scatter(
         x=table["quality_score"], y=table["value_score"], mode="markers", name="All companies",
-        marker={"color": "lightgray", "size": 5}, hoverinfo="skip",
+        marker={"color": BORDER, "size": 5}, hoverinfo="skip",
     ))
     figure.add_trace(go.Scatter(
         x=found["quality_score"], y=found["value_score"], mode="markers", name="Pass the filters",
-        marker={"color": "#1f77b4", "size": 8},
+        marker={"color": "#3DD6C6", "size": 8, "line": {"color": "#0A0E14", "width": 1}},
         text=found["name"] + " (" + found["ticker"] + ")",
         hovertemplate="%{text}<br>quality %{x:.0f}, value %{y:.0f}<extra></extra>",
     ))
     figure.update_layout(xaxis_title="Quality score (100 = best of its sector)",
                          yaxis_title="Value score (100 = cheapest of its sector)",
                          height=420, margin={"t": 20}, legend={"orientation": "h", "y": -0.25})
-    st.plotly_chart(figure, width="stretch")
+    st.plotly_chart(style_chart(figure), width="stretch")
 
     # --- 4. Table -----------------------------------------------------------------------
     shown = found[["ticker", "name", "region", "sector"]].copy()

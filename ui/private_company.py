@@ -1,5 +1,5 @@
 """
-private_company.py - the input form for a PRIVATE company (in the sidebar).
+private_company.py - the input form for a PRIVATE company and the Inputs tab.
 
 A private company is not in our database and has no share price. The user
 types in a few numbers; everything else is filled in from the medians of the
@@ -8,7 +8,7 @@ industry (valuation/inputs.complete_inputs), and the app says what was filled in
     company, inputs = private_company_form()
 
     inputs   the dict the valuation needs (valuation/inputs.py), money in full
-             currency units
+             currency units; None until the user pressed "Value this company"
     company  a small dict in the shape the tabs expect from a listed company
              (name, currency, ...), so the same tabs can show the result
 
@@ -17,6 +17,13 @@ What the user types in (the minimum for a valuation):
     a short description (optional)         for the similarity peers of the ML multiple
     revenue and EBITDA of the last 3 years for the growth forecast and the margin
     net debt (debt minus cash)             to get from enterprise value to equity value
+
+HOW THE FORM REMEMBERS
+The numbers of the last valuation are kept in st.session_state["private_form"]
+(what the app remembers between two runs, see app.py). The valuation always
+uses these stored numbers: typing in the form changes nothing until the button
+is pressed. After the first valuation the form is folded, but it stays on the
+page and can be opened and changed at any time.
 """
 
 import pandas as pd
@@ -28,14 +35,18 @@ from valuation.inputs import DEFAULT_CURRENCY_PER_REGION
 
 REGIONS = ["Switzerland", "Europe", "US"]
 
-# The example the form starts with, so the user sees a result right away.
-EXAMPLE_NAME = "Example Machines AG"
-EXAMPLE_SECTOR = "Industrials"
-EXAMPLE_INDUSTRY = "Specialty Industrial Machinery"
-EXAMPLE_REVENUES = [80.0, 90.0, 100.0]          # in millions, oldest first
-EXAMPLE_EBITDAS = [12.0, 14.0, 15.0]
-EXAMPLE_NET_DEBT = 20.0
-
+# The example the form starts with, so the user can try the app right away.
+EXAMPLE = {
+    "name": "Example Machines AG",
+    "region": "Switzerland",
+    "sector": "Industrials",
+    "industry": "Specialty Industrial Machinery",
+    "description": "",
+    "revenues": [80.0, 90.0, 100.0],            # in millions, oldest first
+    "ebitdas": [12.0, 14.0, 15.0],
+    "net_debt": 20.0,
+}
+YEAR_LABELS = ["2 years ago", "last year", "latest year"]
 MILLION = 1e6
 
 # Readable names for the list "Filled in for you" of the Inputs tab.
@@ -51,60 +62,97 @@ READABLE_NAMES = {
 }
 
 
+def position_of(value, options):
+    """Where value is in the list of options (0 if it is not there)."""
+    if value in options:
+        return options.index(value)
+    return 0
+
+
 def private_company_form():
-    """Show the form; return (company dict for the tabs, inputs dict for the valuation)."""
+    """Show the form; return (company dict for the tabs, inputs dict for the valuation).
+
+    Both are None until the user has pressed "Value this company" once.
+    """
     companies = load_companies()
-    st.header("Private company")
+    stored = st.session_state.get("private_form")       # the numbers of the last valuation
+    start = stored if stored is not None else EXAMPLE    # what the boxes show at first
 
-    # --- 1. Who is the company? -------------------------------------------------
-    name = st.text_input("Name", EXAMPLE_NAME)
-    region = st.selectbox("Region", REGIONS, help="Decides the currency and the risk-free interest rate.")
-    currency = DEFAULT_CURRENCY_PER_REGION[region]
+    title = "Company and figures"
+    if stored is not None:
+        title = f"Company and figures: {stored['name']} (click to change)"
+    with st.expander(title, expanded=stored is None):
+        # --- 1. Who is the company? ---------------------------------------------
+        col_name, col_region = st.columns([2, 1])
+        name = col_name.text_input("Name", start["name"])
+        region = col_region.selectbox("Region", REGIONS, index=position_of(start["region"], REGIONS),
+                                      help="Decides the currency and the risk-free interest rate.")
+        currency = DEFAULT_CURRENCY_PER_REGION[region]
 
-    # Sector and industry use the names of our database (Yahoo Finance), so
-    # that listed companies of the same industry can be found as peers.
-    sectors = sorted(companies["sector"].dropna().unique())
-    sector = st.selectbox("Sector", sectors, index=sectors.index(EXAMPLE_SECTOR))
-    industries = sorted(companies[companies["sector"] == sector]["industry"].dropna().unique())
-    industry_index = industries.index(EXAMPLE_INDUSTRY) if EXAMPLE_INDUSTRY in industries else 0
-    industry = st.selectbox("Industry", industries, index=industry_index)
-    description = st.text_area(
-        "What does the company do? (optional, in English)", "",
-        help="Two or three sentences. They are compared with the descriptions of the listed "
-             "companies to find the most similar ones as peers.")
+        # Sector and industry use the names of our database (Yahoo Finance), so
+        # that listed companies of the same industry can be found as peers.
+        col_sector, col_industry = st.columns(2)
+        sectors = sorted(companies["sector"].dropna().unique())
+        sector = col_sector.selectbox("Sector", sectors, index=position_of(start["sector"], sectors))
+        industries = sorted(companies[companies["sector"] == sector]["industry"].dropna().unique())
+        industry = col_industry.selectbox("Industry", industries,
+                                          index=position_of(start["industry"], industries))
+        description = st.text_area(
+            "What does the company do? (optional, in English)", start["description"], height=80,
+            help="Two or three sentences. They are compared with the descriptions of the listed "
+                 "companies to find the most similar ones as peers.")
 
-    # --- 2. The numbers -----------------------------------------------------------
-    st.markdown(f"**Figures in millions of {currency}**")
-    year_labels = ["2 years ago", "Last year", "Latest year"]
-    revenues, ebitdas = [], []
-    for position, label in enumerate(year_labels):
-        col_revenue, col_ebitda = st.columns(2)
-        revenue = col_revenue.number_input(f"Revenue, {label.lower()}", min_value=0.1,
-                                           value=EXAMPLE_REVENUES[position], step=1.0)
-        ebitda = col_ebitda.number_input(f"EBITDA, {label.lower()}", value=EXAMPLE_EBITDAS[position], step=1.0)
-        revenues.append(revenue * MILLION)
-        ebitdas.append(ebitda * MILLION)
-    net_debt = st.number_input("Net debt (debt minus cash)", value=EXAMPLE_NET_DEBT, step=1.0,
-                               help="Negative if the company has more cash than debt.")
+        # --- 2. The numbers --------------------------------------------------------
+        st.markdown(f"**Figures in millions of {currency}**")
+        revenues, ebitdas = [], []
+        revenue_columns = st.columns(3)
+        ebitda_columns = st.columns(3)
+        for position, label in enumerate(YEAR_LABELS):
+            revenue = revenue_columns[position].number_input(
+                f"Revenue, {label}", min_value=0.1, value=float(start["revenues"][position]), step=1.0)
+            ebitda = ebitda_columns[position].number_input(
+                f"EBITDA, {label}", value=float(start["ebitdas"][position]), step=1.0)
+            revenues.append(revenue)
+            ebitdas.append(ebitda)
+        col_debt, col_button = st.columns([1, 2])
+        net_debt = col_debt.number_input("Net debt (debt minus cash)", value=float(start["net_debt"]), step=1.0,
+                                         help="Negative if the company has more cash than debt.")
+        col_button.write("")                # moves the button down to the height of the box
+        col_button.write("")
+        if col_button.button("Value this company", type="primary"):
+            # Store what is in the form; the valuation below uses the stored numbers.
+            stored = {"name": name, "region": region, "sector": sector, "industry": industry,
+                      "description": description, "revenues": revenues, "ebitdas": ebitdas,
+                      "net_debt": net_debt}
+            st.session_state["private_form"] = stored
+            # New figures: the assumptions start again from their new defaults.
+            st.session_state["assumptions"]["PRIVATE"] = {}
+            # Run the app again right away, so the form is folded and the
+            # valuation of the stored numbers is shown below it.
+            st.rerun()
 
+    if stored is None:
+        return None, None
+
+    # The inputs dict of the valuation (money in full units, not millions).
     inputs = {
-        "name": name,
-        "region": region,
-        "sector": sector,
-        "industry": industry,
-        "revenue_history": revenues,
-        "ebitda_history": ebitdas,
-        "net_debt": net_debt * MILLION,
+        "name": stored["name"],
+        "region": stored["region"],
+        "sector": stored["sector"],
+        "industry": stored["industry"],
+        "revenue_history": [value * MILLION for value in stored["revenues"]],
+        "ebitda_history": [value * MILLION for value in stored["ebitdas"]],
+        "net_debt": stored["net_debt"] * MILLION,
     }
-    if description.strip():
-        inputs["description"] = description.strip()
+    if stored["description"].strip():
+        inputs["description"] = stored["description"].strip()
 
     # The tabs were written for a listed company (one row of companies.csv).
     # This dict has the fields they read. "PRIVATE" stands in for the ticker.
     company = {
         "ticker": "PRIVATE",
-        "name": name,
-        "financial_currency": currency,
+        "name": stored["name"],
+        "financial_currency": DEFAULT_CURRENCY_PER_REGION[stored["region"]],
         "enterprise_value": None,               # no share price, so no market value
         "is_bank_or_insurance": False,
         "default_assumptions": private_default_assumptions(inputs),
@@ -131,8 +179,8 @@ def show_inputs(inputs):
         ("Debt / equity", f"{complete['debt_to_equity']:.2f}"),
     ]
     st.dataframe(pd.DataFrame(lines, columns=["", "Value"]), hide_index=True, width="stretch")
-    st.markdown("**Filled in for you** (you did not type these in; change them under "
-                "*Valuation assumptions* in the sidebar):")
+    st.markdown("**Filled in for you** (you did not type these in; change them with the "
+                "*Assumptions* button):")
     for text in complete["filled_in"]:
         # Replace the internal names by readable ones.
         for internal_name, readable in READABLE_NAMES.items():

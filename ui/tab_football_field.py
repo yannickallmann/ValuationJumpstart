@@ -18,24 +18,25 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from ui.formatting import fmt_money, is_number, money_scale
+from ui.style import style_chart
 
 # Colour of each kind of bar: the first entry whose text the bar name starts
 # with wins (so "DCF with" must come before "DCF"). Market data grey, the two
 # multiples light and dark blue (meant to be compared), DCF green, LBO orange.
 COLORS = [
-    ("52-week", "#9e9e9e"),
-    ("Industry", "#8fb8de"),
-    ("Adjusted", "#1f77b4"),
-    ("DCF with", "#98df8a"),
-    ("DCF", "#2ca02c"),
-    ("LBO", "#ff7f0e"),
+    ("52-week", "#7C8A9E"),         # grey: the market, for reference
+    ("Industry", "#8FB1F5"),        # blues: the two multiples
+    ("Adjusted", "#5B8DEF"),
+    ("DCF with", "#8FE7DC"),        # teals: the two DCF bars
+    ("DCF", "#3DD6C6"),
+    ("LBO", "#B79CF0"),             # violet: the financial buyer
 ]
 
 
 def render(company, bars, error):
     """Fill the Football Field tab.
 
-    company: the chosen company (dict, see ui/sidebar.py).
+    company: the chosen company (dict, see ui/pick_company.py).
     bars, error: from ui/data.valuation_bars.
     """
     st.subheader("Football Field")
@@ -104,17 +105,17 @@ def show_chart(bars, current_ev, currency):
         height=160 + 70 * len(bars),
         margin={"t": 40, "l": 10, "r": 10, "b": 90},
     )
-    st.plotly_chart(figure, width="stretch")
+    st.plotly_chart(style_chart(figure), width="stretch")
 
 
 def add_current_ev_line(figure, bars, current_ev):
-    """Today's enterprise value as a dashed red line over the full height, labelled in the legend.
+    """Today's enterprise value as a dashed amber line over the full height, labelled in the legend.
 
     Two parts: a vertical line over the full chart height (no text on it, so
     nothing can be hidden by the toolbar), and a line through the rows that
     gives the legend entry and shows the value on mouse-over.
     """
-    color = "#d62728"
+    color = "#F2B84B"                   # amber: today's market value
     names = []
     for bar in bars:
         names.append(bar["name"])
@@ -158,7 +159,7 @@ def bar_color(name):
     for start, color in COLORS:
         if name.startswith(start):
             return color
-    return "#1f77b4"
+    return "#5B8DEF"
 
 
 # ---------------------------------------------------------------------------
@@ -174,7 +175,7 @@ def show_notes(company, bars, currency, current_ev):
         f"All values are enterprise values in {currency} (the reporting currency of the "
         f"company). {market_text}The black tick on each bar is the base case. "
         f"Move the mouse over a bar to see how it was computed. The assumptions of the DCF "
-        f"and the LBO can be changed in the sidebar."
+        f"and the LBO can be changed with the Assumptions button above."
     )
     if company.get("is_bank_or_insurance"):
         st.warning("Banks and insurers are valued with other methods (e.g. price / book "

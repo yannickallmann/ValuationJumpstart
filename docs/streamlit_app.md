@@ -59,15 +59,27 @@ so they only run once.
 
 ## Structure of the page
 
-**Three modes** (radio buttons at the top of the sidebar, added 16 Nov 2026):
+**The flow** (redesigned 16 Nov 2026: no sidebar, one screen after the other):
 
-| Mode | What the user does | Files |
+| Screen | What the user does | Files |
 |---|---|---|
-| Value a listed company | choose a company from the database; six tabs | `ui/sidebar.py` and the `ui/tab_*.py` files below |
-| Value a private company | type in name, region, industry, 3 years of revenue and EBITDA, net debt; tabs Football Field, Inputs (what was filled in from the industry medians), DCF, LBO | `ui/private_company.py` |
-| Find undervalued companies | the screener: filters, a chart quality vs value score, a table, and a button that opens a company in mode 1 | `ui/tab_screener.py`, table from `valuation/screener.py` |
+| Start | "What do you want to do?": three choices | `app.py` |
+| Listed company | 1. choose a company (the box starts empty) 2. the valuation in six tabs | `ui/pick_company.py`, the `ui/tab_*.py` files |
+| Private company | 1. a form for name, region, industry, 3 years of revenue and EBITDA, net debt (folded after the valuation, can be reopened) 2. tabs Football Field, Inputs, DCF, LBO | `ui/private_company.py` |
+| Screener | 1. search settings (name, region, sector, size, the two scores, own criteria) 2. a chart, a table, and a button that opens a company in the valuation | `ui/tab_screener.py`, table from `valuation/screener.py` |
 
-The rest of this document describes mode 1.
+- **Assumptions** are changed in a window that opens with the *Assumptions* button on the
+  result screen (`ui/assumptions.py`). What the user applied is kept in
+  `st.session_state["assumptions"]` per company and can be changed or reset at any time.
+- **Loading**: while a valuation is computed, a status box lists the steps (reading the
+  figures, peers, ML multiple, DCF, LBO), so the user sees why it takes time
+  (`progress` argument of `valuation/football_field.py`).
+- **Look**: dark theme with one accent colour (`.streamlit/config.toml`), a little CSS and the
+  chart colours in `ui/style.py`. The DCF sensitivity table is a heat map (green above the
+  base case, red below).
+- `st.session_state["screen"]` remembers which screen is shown.
+
+The description below was written for the first version with a sidebar; the tabs are unchanged.
 
 One page with a sidebar and tabs:
 

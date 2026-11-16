@@ -1,0 +1,14 @@
+# Look of the app (Streamlit reads this file at start).
+# A dark, technical look: near-black background, one cool accent colour,
+# thin borders. The same colours are used for the charts (ui/style.py).
+
+[theme]
+base = "dark"
+primaryColor = "#3DD6C6"                 # accent: buttons, sliders, active tab
+backgroundColor = "#0A0E14"              # page
+secondaryBackgroundColor = "#111823"     # input boxes, panels
+textColor = "#DCE3EC"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"                  # hides Streamlit's developer menu

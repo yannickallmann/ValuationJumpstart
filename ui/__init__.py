@@ -1,10 +1,18 @@
 # AI notice: Created with the assistance of Claude Code (Anthropic, Claude Opus 5.5).
 # Reviewed and adapted by the project team.
 """
-ui - the parts of the Streamlit app (one file per tab).
+ui - the parts of the Streamlit app (one file per screen part or tab).
 
-app.py builds the page frame (title, sidebar, tabs) and calls the render()
-function of each file here to fill its tab:
+app.py decides which screen is shown (start, listed company, private company,
+screener) and calls the functions of the files here:
+
+    pick_company.py         listed company, step 1: choose the company
+    private_company.py      private company, step 1: the form; and the Inputs tab
+    tab_screener.py         the screener: search settings, chart and table
+    assumptions.py          the window with the editable valuation assumptions
+    style.py                colours, CSS and small text helpers (the look)
+
+The result of a valuation is shown in tabs, one file per tab:
 
     tab_football_field.py   the football field chart (main result)
     tab_overview.py         key figures of the company
@@ -13,8 +21,6 @@ function of each file here to fill its tab:
     tab_dcf.py              discounted cash flow (valuation/dcf.py)
     tab_lbo.py              leveraged buyout (valuation/lbo.py)
 
-    sidebar.py              the company selection
-    assumptions.py          the editable valuation assumptions (sidebar)
     data.py                 loading and caching of data, ML results and the valuation
     formatting.py           numbers as readable text
 

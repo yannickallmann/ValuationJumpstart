@@ -23,12 +23,13 @@ import streamlit as st
 from ml.predict_growth import DEFAULT_TERMINAL_GROWTH
 from ui.data import growth_forecast, load_growth_report
 from ui.formatting import is_number, money_scale
+from ui.style import style_chart
 from valuation import dcf
 
 
 
 def render(company, bars):
-    """Fill the Growth tab. company: the chosen company (dict, see ui/sidebar.py),
+    """Fill the Growth tab. company: the chosen company (dict, see ui/pick_company.py),
     bars: the football-field bars (to use the same terminal growth as the DCF)."""
     st.subheader("Revenue growth forecast (machine learning)")
     st.caption("Average yearly revenue growth over the next 3 years, with a range.")
@@ -46,7 +47,7 @@ def render(company, bars):
 
     # The growth path is the one the DCF uses (number of forecast years, years
     # at the first-years growth, terminal growth: the defaults or the values
-    # set in the sidebar), so this tab and the DCF tab always show the same numbers.
+    # set with the Assumptions button), so this tab and the DCF tab always show the same numbers.
     result["terminal_growth"] = DEFAULT_TERMINAL_GROWTH
     result["growth_years"] = dcf.GROWTH_YEARS
     result["path"] = dcf.fade_growth_path(result["growth_3y"], DEFAULT_TERMINAL_GROWTH)
@@ -103,17 +104,17 @@ def show_revenue_chart(inputs, result):
     ))
     figure.add_trace(go.Scatter(
         x=future_years, y=[v / scale for v in low], mode="lines",
-        line={"width": 0}, fill="tonexty", fillcolor="rgba(31, 119, 180, 0.15)",
+        line={"width": 0}, fill="tonexty", fillcolor="rgba(61, 214, 198, 0.14)",
         name="Range (10%-90%)", hoverinfo="skip",
     ))
     figure.add_trace(go.Scatter(
         x=past_years, y=[v / scale for v in history], mode="lines+markers",
-        name="Reported revenue", line={"color": "#1f77b4"},
+        name="Reported revenue", line={"color": "#3DD6C6"},
         hovertemplate="%{x}: %{y:,.1f}<extra>reported</extra>",
     ))
     figure.add_trace(go.Scatter(
         x=future_years, y=[v / scale for v in middle], mode="lines+markers",
-        name="Forecast", line={"color": "#1f77b4", "dash": "dash"},
+        name="Forecast", line={"color": "#3DD6C6", "dash": "dash"},
         customdata=growth_texts,
         hovertemplate="%{x}: %{y:,.1f} (%{customdata})<extra>forecast</extra>",
     ))
@@ -124,7 +125,7 @@ def show_revenue_chart(inputs, result):
         margin={"t": 20},
         height=420,
     )
-    st.plotly_chart(figure, width="stretch")
+    st.plotly_chart(style_chart(figure), width="stretch")
     if inputs.get("source"):
         st.caption(f"Reported revenue: {inputs['source']} data, "
                    f"fiscal years {past_years[0]}-{base_year}.")
@@ -143,7 +144,7 @@ def show_growth_path(inputs, result):
     st.caption(f"Years 1-{result['growth_years']}: the growth of the first years (default: the forecast "
                f"of the model). After that the growth fades in equal steps towards "
                f"{result['terminal_growth']:.1%} per year (the terminal growth of the DCF), because very "
-               f"high (or negative) growth rarely lasts. Change this in the sidebar.")
+               f"high (or negative) growth rarely lasts. Change this with the Assumptions button above.")
 
 
 def show_explanation(result):

@@ -57,12 +57,21 @@ BAR_NAMES = [
 DATA_ERRORS = (ValueError, KeyError, TypeError, ZeroDivisionError)
 
 
-def football_field(ticker=None, inputs=None, assumptions=None):
-    """The list of bars for a listed company (ticker) or a private one (inputs dict)."""
+def no_progress(text):
+    """The default for the progress argument of football_field: do nothing."""
+
+
+def football_field(ticker=None, inputs=None, assumptions=None, progress=no_progress):
+    """The list of bars for a listed company (ticker) or a private one (inputs dict).
+
+    progress: a function that is called with a short text before each step
+    (the app shows these texts while the user waits).
+    """
     if assumptions is None:
         assumptions = {}
 
     # --- 1. The inputs ---------------------------------------------------------
+    progress("Reading the figures of the company")
     if ticker is not None:
         inputs = inputs_from_database(ticker)
     elif inputs is None:
@@ -82,22 +91,27 @@ def football_field(ticker=None, inputs=None, assumptions=None):
 
     bars = []
     # --- 3. 52-week range ----------------------------------------------------------
+    progress("52-week range of the share price")
     try:
         bars.append(market_bars.week52_bar(inputs))
     except DATA_ERRORS as error:
         bars.append(market_bars.warning_bar(BAR_NAMES[0], f"Could not be computed: {error}"))
 
     # --- 4. Industry multiple and ML-adjusted multiple ------------------------------
+    progress("Finding the industry peers and their multiples (the first valuation also loads "
+             "the database and the ML models: about a minute)")
     try:
         bars.append(market_bars.industry_multiple_bar(inputs, assumptions))
     except DATA_ERRORS as error:
         bars.append(market_bars.warning_bar(BAR_NAMES[1], f"Could not be computed: {error}"))
+    progress("ML model: the most similar companies and the adjusted multiple")
     try:
         bars.append(market_bars.ml_multiple_bar(inputs, assumptions))
     except DATA_ERRORS as error:
         bars.append(market_bars.warning_bar(BAR_NAMES[2], f"Could not be computed: {error}"))
 
     # --- 5. DCF (two bars) ----------------------------------------------------------
+    progress("DCF: growth forecast (ML), discount rate, cash flows, sensitivity table")
     try:
         bars.extend(dcf.dcf_bars(inputs, assumptions))
     except DATA_ERRORS as error:
@@ -105,6 +119,7 @@ def football_field(ticker=None, inputs=None, assumptions=None):
         bars.append(market_bars.warning_bar(BAR_NAMES[4], f"Could not be computed: {error}"))
 
     # --- 6. LBO -----------------------------------------------------------------------
+    progress("LBO: the highest price for a 20-25% return")
     try:
         bars.append(lbo.lbo_bar(inputs, assumptions))
     except DATA_ERRORS as error:

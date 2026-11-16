@@ -35,6 +35,7 @@ import streamlit as st
 
 from ui.data import load_peer_report, peer_multiple
 from ui.formatting import fmt_multiple, fmt_pct, is_number
+from ui.style import style_chart
 
 # The two switches: text shown to the user -> value for ml/predict_peer.py.
 METRICS = {"EV/EBITDA": "ev_ebitda", "EV/Revenue": "ev_revenue"}
@@ -49,7 +50,7 @@ REPORT_BASELINE = "Baseline: industry peer median (LOO, same year)"
 
 
 def render(company):
-    """Fill the Multiples tab. company: the chosen company (dict, see ui/sidebar.py)."""
+    """Fill the Multiples tab. company: the chosen company (dict, see ui/pick_company.py)."""
     st.subheader("Peer multiples (machine learning)")
     st.caption("Median multiple of comparable companies, adjusted to this company by ML.")
 
@@ -136,13 +137,13 @@ def show_waterfall(result):
         textposition="outside",
         customdata=hover,
         hovertemplate="%{customdata}<extra></extra>",
-        increasing={"marker": {"color": "#2ca02c"}},
-        decreasing={"marker": {"color": "#d62728"}},
-        totals={"marker": {"color": "#1f77b4"}},
+        increasing={"marker": {"color": "#4CC38A"}},
+        decreasing={"marker": {"color": "#F0616D"}},
+        totals={"marker": {"color": "#5B8DEF"}},
     ))
     figure.update_layout(yaxis_title=f"{result['metric_name']} (x)", margin={"t": 30},
                          height=420, showlegend=False)
-    st.plotly_chart(figure, width="stretch")
+    st.plotly_chart(style_chart(figure), width="stretch")
     st.caption("Green = this difference to the peers raises the multiple, red = lowers it. "
                "Move the mouse over a bar for the details.")
 

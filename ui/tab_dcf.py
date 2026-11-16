@@ -18,6 +18,7 @@ DCF bar), so the tab always shows the same numbers as the chart.
 import pandas as pd
 import streamlit as st
 
+from ui.style import ACCENT, GREY
 from ui.formatting import fmt_money, fmt_multiple, fmt_pct, is_number, money_scale
 
 
@@ -25,7 +26,7 @@ def render(company, bars, error):
     """Fill the DCF tab. company: the chosen company; bars, error: from ui/data.valuation_bars."""
     st.subheader("Discounted cash flow (DCF)")
     st.caption("Value of the future free cash flows, discounted to today with the WACC. "
-               "Change the assumptions in the sidebar.")
+               "Change the assumptions with the Assumptions button above.")
     if error:
         st.error(f"This company cannot be valued: {error}")
         return
@@ -33,7 +34,7 @@ def render(company, bars, error):
     if dcf_bar["low"] is None:
         st.warning(dcf_bar["warning"])
         if not company.get("is_bank_or_insurance"):
-            st.caption("You can set a positive EBITDA margin in the sidebar to see a DCF anyway.")
+            st.caption("You can set a positive EBITDA margin with the Assumptions button to see a DCF anyway.")
         return
     if dcf_bar["warning"]:
         st.info(dcf_bar["warning"])
@@ -180,35 +181,75 @@ def show_equity_bridge(result, currency):
 # ---------------------------------------------------------------------------
 
 def show_sensitivity(result, currency):
-    """EV for each WACC (rows) and terminal growth (columns); the base case is highlighted."""
+    """EV for each WACC (rows) and terminal growth (columns), coloured like a heat map.
+
+    Green = above the base case, red = below it; the stronger the colour, the
+    further away. So one look shows how much the value depends on the two
+    assumptions, and in which direction.
+    """
     sensitivity = result["sensitivity"]
-    scale, unit = money_scale(result["enterprise_value"])
+    base_value = result["enterprise_value"]
+    scale, unit = money_scale(base_value)
     row_names = []
     for wacc in sensitivity["waccs"]:
         row_names.append(f"WACC {wacc:.1%}")
     column_names = []
     for growth in sensitivity["growths"]:
         column_names.append(f"g {growth:.2%}")
-    values = []
+
+    # The largest distance of any cell from the base case (as a share of the
+    # base case). It gets the strongest colour, so the colours always use
+    # their full range, whether the table moves by 5% or by 50%.
+    largest_difference = 0.0
     for table_row in sensitivity["enterprise_values"]:
-        shown_row = []
         for value in table_row:
-            shown_row.append(f"{value / scale:,.1f}" if is_number(value) else "n/a")
-        values.append(shown_row)
-    table = pd.DataFrame(values, index=row_names, columns=column_names)
+            if is_number(value) and base_value != 0:
+                largest_difference = max(largest_difference, abs(value - base_value) / abs(base_value))
+
+    # Two tables of the same shape: the text of every cell and its colour.
+    texts, colours = [], []
+    middle_row, middle_column = len(row_names) // 2, len(column_names) // 2
+    for row_number, table_row in enumerate(sensitivity["enterprise_values"]):
+        text_row, colour_row = [], []
+        for column_number, value in enumerate(table_row):
+            if not is_number(value):
+                text_row.append("n/a")
+                colour_row.append(f"color: {GREY}")
+                continue
+            text_row.append(f"{value / scale:,.1f}")
+            style = cell_colour(value, base_value, largest_difference)
+            if row_number == middle_row and column_number == middle_column:
+                style = f"font-weight: 700; border: 2px solid {ACCENT}; color: {ACCENT}"     # the base case
+            colour_row.append(style)
+        texts.append(text_row)
+        colours.append(colour_row)
+    table = pd.DataFrame(texts, index=row_names, columns=column_names)
+    colour_table = pd.DataFrame(colours, index=row_names, columns=column_names)
 
     st.markdown(f"**Sensitivity: enterprise value in {currency} {unit}** (the range of the DCF bar)")
-    st.dataframe(table.style.apply(highlight_base_case, axis=None), width="stretch")
-    st.caption("The highlighted cell is the base case. 'n/a': WACC - growth is below 1 pp, "
-               "where the terminal value formula breaks down.")
+    # st.table shows every cell (no scrolling) and keeps the colours.
+    st.table(table.style.apply(colours_for, axis=None, colours=colour_table))
+    st.caption("Rows: the discount rate (WACC). Columns: the terminal growth g. The framed cell is the "
+               "base case; green cells are above it, red cells below it. 'n/a': WACC - growth is below "
+               "1 pp, where the terminal value formula breaks down. Equal values in a row mean the "
+               "limit on the terminal value applies.")
 
 
-def highlight_base_case(table):
-    """Style of the sensitivity table: the middle cell (the base case) bold and green."""
-    styles = pd.DataFrame("", index=table.index, columns=table.columns)
-    styles.iloc[len(table.index) // 2, len(table.columns) // 2] = (
-        "font-weight: bold; background-color: #d9ead3; color: black")
-    return styles
+def colours_for(table, colours):
+    """Hands the prepared colour table to pandas (which asks for the style of all cells at once)."""
+    return colours
+
+
+def cell_colour(value, base_value, largest_difference):
+    """The background of one cell of the sensitivity table: green above the base
+    case, red below, stronger the further away from it."""
+    if base_value == 0 or largest_difference == 0:
+        return ""
+    difference = (value - base_value) / abs(base_value)
+    strength = abs(difference) / largest_difference * 0.6        # 0 .. 0.6 = how opaque the colour is
+    if difference >= 0:
+        return f"background-color: rgba(76, 195, 138, {strength:.2f})"
+    return f"background-color: rgba(240, 97, 109, {strength:.2f})"
 
 
 def table_height(row_count):

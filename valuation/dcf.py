@@ -163,7 +163,7 @@ TERMINAL_MULTIPLE_LIMIT_QUARTILE = 0.75
 #   - the yearly change in working capital to -2% .. +3% of revenue,
 #   - capex to at most 1.5 x depreciation (a company that grows slowly mostly
 #     replaces what wears out).
-# Values typed into the sidebar are NOT limited.
+# Values the user sets in the app are NOT limited.
 NWC_CHANGE_MIN = -0.02
 NWC_CHANGE_MAX = 0.03
 CAPEX_MAX_TIMES_DEPRECIATION = 1.5
