@@ -1,0 +1,245 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic, Claude Opus 5.5).
+# Reviewed and adapted by the project team.
+"""
+tab_dcf.py - the "DCF" tab: discounted cash flow valuation.
+
+Shows the details behind the two DCF bars of the football field. Nothing is
+computed here: everything comes from valuation/dcf.py (the "details" of the
+DCF bar), so the tab always shows the same numbers as the chart.
+
+    1. key figures              enterprise value, value per share, WACC, terminal growth
+    2. the forecast             revenue -> EBITDA -> free cash flow, years 1-5
+    3. the WACC                 cost of equity (CAPM), cost of debt, weights
+    4. from EV to equity        present values, net debt, value per share
+    5. sensitivity table        WACC x terminal growth (the range of the DCF bar)
+    6. cross-checks             ML growth range, exit-multiple terminal value
+"""
+
+import pandas as pd
+import streamlit as st
+
+from ui.formatting import fmt_money, fmt_multiple, fmt_pct, is_number, money_scale
+
+
+def render(company, bars, error):
+    """Fill the DCF tab. company: the chosen company; bars, error: from ui/data.valuation_bars."""
+    st.subheader("Discounted cash flow (DCF)")
+    st.caption("Value of the future free cash flows, discounted to today with the WACC. "
+               "Change the assumptions in the sidebar.")
+    if error:
+        st.error(f"This company cannot be valued: {error}")
+        return
+    dcf_bar, growth_bar = bars[3], bars[4]
+    if dcf_bar["low"] is None:
+        st.warning(dcf_bar["warning"])
+        if not company.get("is_bank_or_insurance"):
+            st.caption("You can set a positive EBITDA margin in the sidebar to see a DCF anyway.")
+        return
+    if dcf_bar["warning"]:
+        st.info(dcf_bar["warning"])
+
+    result = dcf_bar["details"]
+    currency = company["financial_currency"]
+    show_key_figures(result, currency)
+    show_forecast(result, currency)
+    show_wacc(result)
+    show_equity_bridge(result, currency)
+    show_sensitivity(result, currency)
+    show_cross_checks(result, growth_bar, currency)
+
+
+# ---------------------------------------------------------------------------
+# 1. Key figures
+# ---------------------------------------------------------------------------
+
+def show_key_figures(result, currency):
+    """Four numbers at the top: EV, value per share (vs price), WACC, terminal growth."""
+    bridge = result["equity_bridge"]
+    columns = st.columns(4)
+    columns[0].metric("Enterprise value (base case)", fmt_money(result["enterprise_value"], currency))
+    per_share = bridge["value_per_share"]
+    price = bridge["price"]
+    if is_number(per_share) and is_number(price) and price > 0:
+        columns[1].metric("Value per share", f"{per_share:,.2f}", f"{per_share / price - 1:+.1%} vs price {price:,.2f}")
+    else:
+        columns[1].metric("Equity value", fmt_money(bridge["equity_value"], currency))
+    columns[2].metric("WACC", fmt_pct(result["wacc_parts"]["wacc"]))
+    columns[3].metric("Terminal growth", fmt_pct(result["forecast"]["terminal_growth"]))
+
+
+# ---------------------------------------------------------------------------
+# 2. The forecast
+# ---------------------------------------------------------------------------
+
+def show_forecast(result, currency):
+    """The yearly forecast as a table: one column per year, one row per line item."""
+    forecast = result["forecast"]
+    rows = forecast["rows"]
+    wacc = result["wacc_parts"]["wacc"]
+    scale, unit = money_scale(forecast["base_revenue"])
+
+    # Line items: (label, key in the forecast rows, sign shown in the label).
+    items = [
+        ("Revenue", "revenue"),
+        ("EBITDA", "ebitda"),
+        ("- D&A", "depreciation_amortization"),
+        ("= EBIT", "ebit"),
+        ("- Taxes on EBIT", "taxes"),
+        ("- Capex", "capex"),
+        ("- Increase in working capital", "nwc_increase"),
+        ("= Free cash flow", "free_cash_flow"),
+    ]
+    table = {}
+    for row in rows:
+        column = {"Revenue growth": fmt_pct(row["growth"])}
+        for label, key in items:
+            column[f"{label} ({unit})"] = f"{row[key] / scale:,.1f}"
+        # Discounting: a cash flow in year t is worth FCF / (1 + WACC)^t today.
+        discount_factor = 1 / (1 + wacc) ** row["year"]
+        column["Discount factor"] = f"{discount_factor:.3f}"
+        column[f"Present value of FCF ({unit})"] = f"{row['free_cash_flow'] * discount_factor / scale:,.1f}"
+        table[f"Year {row['year']}"] = column
+
+    st.markdown(f"**Forecast** (in {currency} {unit}; last fiscal year revenue "
+                f"{fmt_money(forecast['base_revenue'], currency)})")
+    st.dataframe(pd.DataFrame(table), width="stretch", height=table_height(len(items) + 3))
+    drivers = forecast["drivers"]
+    growth = forecast["growth_forecast"]
+    st.caption(
+        f"Revenue growth: {fmt_pct(forecast['start_growth'])} per year for years 1-{forecast['growth_years']} "
+        f"(ML forecast, {growth['model_name']}: {fmt_pct(growth['growth_3y'])}), then a fade to the terminal "
+        f"growth. Constant: EBITDA margin "
+        f"{fmt_pct(drivers['ebitda_margin'])}, D&A {fmt_pct(drivers['da_pct_revenue'])}, capex "
+        f"{fmt_pct(drivers['capex_pct_revenue'])}, working capital {fmt_pct(drivers['nwc_change_pct_revenue'])} "
+        f"of revenue, tax rate {fmt_pct(drivers['tax_rate'])}."
+    )
+
+
+# ---------------------------------------------------------------------------
+# 3. The WACC
+# ---------------------------------------------------------------------------
+
+def show_wacc(result):
+    """The WACC built up step by step, as a two-column table."""
+    parts = result["wacc_parts"]
+    lines = [
+        ("Risk-free rate (10-year government bond)", fmt_pct(parts["risk_free_rate"])),
+        ("Unlevered beta (ML-adjusted peer beta)",
+         f"{parts['unlevered_beta']:.2f} (peer median {parts['peer_median_unlevered_beta']:.2f})"),
+        ("Debt / equity (market values)", f"{parts['debt_to_equity']:.2f}"),
+        ("Relevered beta = unlevered x (1 + (1 - tax) x D/E)", f"{parts['relevered_beta']:.2f}"),
+        ("Equity risk premium", fmt_pct(parts["equity_risk_premium"])),
+        ("Cost of equity = risk-free + beta x ERP", fmt_pct(parts["cost_of_equity"])),
+        (f"Cost of debt ({parts['cost_of_debt_source']})", fmt_pct(parts["cost_of_debt"])),
+        ("Tax rate", fmt_pct(parts["tax_rate"])),
+        ("Weight of equity / debt", f"{fmt_pct(parts['weight_equity'])} / {fmt_pct(parts['weight_debt'])}"),
+        ("WACC = E/(D+E) x cost of equity + D/(D+E) x cost of debt x (1 - tax)", fmt_pct(parts["wacc"])),
+    ]
+    if parts.get("market_correlation") is not None:
+        # Private company: the unlevered beta above is a TOTAL beta.
+        lines.insert(2, ("Total beta: ML-adjusted peer beta / correlation with the market (private company)",
+                         f"{parts['ml_adjusted_unlevered_beta']:.2f} / {parts['market_correlation']:.2f}"))
+    st.markdown("**Discount rate (WACC)**")
+    st.dataframe(pd.DataFrame(lines, columns=["", "Value"]), hide_index=True, width="stretch",
+                 height=table_height(len(lines)))
+
+
+# ---------------------------------------------------------------------------
+# 4. From enterprise value to equity value
+# ---------------------------------------------------------------------------
+
+def show_equity_bridge(result, currency):
+    """Present values -> EV -> equity value -> value per share."""
+    bridge = result["equity_bridge"]
+    last_year = result["forecast"]["forecast_years"]
+    terminal_label = f"Terminal value (Gordon growth) in year {last_year}"
+    if result["terminal_value_limited"]:
+        terminal_label = (f"Terminal value in year {last_year}, limited to "
+                          f"{result['terminal_multiple_limit']:.1f}x EBITDA (peers' 75% quartile)")
+    share_of_terminal = result["pv_terminal_value"] / result["enterprise_value"]
+    lines = [
+        (f"Present value of the free cash flows, years 1-{last_year}", fmt_money(result["pv_cash_flows"], currency)),
+        (terminal_label, fmt_money(result["terminal_value"], currency)),
+        (f"Present value of the terminal value ({fmt_pct(share_of_terminal)} of EV)",
+         fmt_money(result["pv_terminal_value"], currency)),
+        ("= Enterprise value", fmt_money(bridge["enterprise_value"], currency)),
+        ("- Net debt (debt - cash)", fmt_money(bridge["minus_net_debt"], currency)),
+        ("- Minority interest", fmt_money(bridge["minus_minority_interest"], currency)),
+        ("= Equity value", fmt_money(bridge["equity_value"], currency)),
+    ]
+    if is_number(bridge["value_per_share"]):
+        lines.append(("/ Shares outstanding", f"{bridge['shares_outstanding'] / 1e6:,.1f} m"))
+        lines.append(("= Value per share", f"{bridge['value_per_share']:,.2f} (price today {bridge['price']:,.2f})"))
+    st.markdown("**From enterprise value to equity value**")
+    st.dataframe(pd.DataFrame(lines, columns=["", "Value"]), hide_index=True, width="stretch",
+                 height=table_height(len(lines)))
+
+
+# ---------------------------------------------------------------------------
+# 5. Sensitivity table
+# ---------------------------------------------------------------------------
+
+def show_sensitivity(result, currency):
+    """EV for each WACC (rows) and terminal growth (columns); the base case is highlighted."""
+    sensitivity = result["sensitivity"]
+    scale, unit = money_scale(result["enterprise_value"])
+    row_names = []
+    for wacc in sensitivity["waccs"]:
+        row_names.append(f"WACC {wacc:.1%}")
+    column_names = []
+    for growth in sensitivity["growths"]:
+        column_names.append(f"g {growth:.2%}")
+    values = []
+    for table_row in sensitivity["enterprise_values"]:
+        shown_row = []
+        for value in table_row:
+            shown_row.append(f"{value / scale:,.1f}" if is_number(value) else "n/a")
+        values.append(shown_row)
+    table = pd.DataFrame(values, index=row_names, columns=column_names)
+
+    st.markdown(f"**Sensitivity: enterprise value in {currency} {unit}** (the range of the DCF bar)")
+    st.dataframe(table.style.apply(highlight_base_case, axis=None), width="stretch")
+    st.caption("The highlighted cell is the base case. 'n/a': WACC - growth is below 1 pp, "
+               "where the terminal value formula breaks down.")
+
+
+def highlight_base_case(table):
+    """Style of the sensitivity table: the middle cell (the base case) bold and green."""
+    styles = pd.DataFrame("", index=table.index, columns=table.columns)
+    styles.iloc[len(table.index) // 2, len(table.columns) // 2] = (
+        "font-weight: bold; background-color: #d9ead3; color: black")
+    return styles
+
+
+def table_height(row_count):
+    """Height in pixels that shows a table with this many rows without a scroll bar."""
+    return 35 * (row_count + 1) + 3
+
+
+# ---------------------------------------------------------------------------
+# 6. Cross-checks
+# ---------------------------------------------------------------------------
+
+def show_cross_checks(result, growth_bar, currency):
+    """The DCF with the low / high ML growth, and the terminal value with an exit multiple."""
+    st.markdown("**Cross-checks**")
+    columns = st.columns(2)
+    growth_range = result["ml_growth_range"]
+    columns[0].markdown(
+        f"*ML growth uncertainty* (second DCF bar)  \n"
+        f"low growth {fmt_pct(growth_range['growth_low']['growth_3y'])}: "
+        f"{fmt_money(growth_range['growth_low']['enterprise_value'], currency)}  \n"
+        f"base growth {fmt_pct(result['forecast']['growth_forecast']['growth_3y'])}: "
+        f"{fmt_money(result['enterprise_value'], currency)}  \n"
+        f"high growth {fmt_pct(growth_range['growth_high']['growth_3y'])}: "
+        f"{fmt_money(growth_range['growth_high']['enterprise_value'], currency)}"
+    )
+    check = result["exit_multiple_check"]
+    last_year = result["forecast"]["forecast_years"]
+    columns[1].markdown(
+        f"*Exit multiple instead of Gordon growth*  \n"
+        f"sold after year {last_year} at the industry median {fmt_multiple(check['exit_multiple'])} EBITDA: "
+        f"EV {fmt_money(check['enterprise_value'], currency)}  \n"
+        f"the Gordon terminal value equals {fmt_multiple(check['implied_exit_multiple_of_gordon'])} "
+        f"the EBITDA of year {last_year}"
+    )

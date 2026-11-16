@@ -20,10 +20,29 @@ Planned bars (all as Enterprise Value):
 - [x] Long annual history (10-15+ years) of the US companies from SEC EDGAR for ML training
 - [x] Historic multiples (EV/EBITDA, EV/Revenue per company and fiscal year, split-adjusted) for ML training: `multiples_history.csv`
 - [x] ML models: revenue growth forecast ([docs/ml_growth_model.md](docs/ml_growth_model.md)) and peer-adjusted EV/EBITDA, EV/Revenue and beta with similarity peers (business description + financials) trained on the multiples panel ([docs/ml_peer_adjustment.md](docs/ml_peer_adjustment.md)); retrain with `python -m ml.train_all`. How the models evolved: [docs/ml_learning_log.md](docs/ml_learning_log.md)
-- [ ] DCF module
-- [ ] LBO module
-- [ ] Streamlit app + football field chart
+- [x] Valuation modules: 52-week range, industry EV/EBITDA, ML-adjusted EV/EBITDA, DCF (with ML growth and a WACC x growth sensitivity), DCF with ML growth uncertainty, LBO (price for a 20-25% IRR); listed and private companies, see [docs/valuation.md](docs/valuation.md). Try it: `python -m valuation.football_field AAPL NESN.SW`
+- [x] Streamlit app: football field chart, Overview, Growth, Multiples, DCF and LBO tabs, editable assumptions, see [docs/streamlit_app.md](docs/streamlit_app.md)
+- [ ] Manual input for private companies in the app (the valuation package already supports it)
 - [ ] Deployment on Streamlit Community Cloud
+
+## How we used AI
+
+All code in this repository was generated with Claude Code (Anthropic). Our
+group did not write the code by hand. What we did:
+
+- we decided what the app should do and which methods and assumptions it uses
+  (the valuation methods, the ML targets, the tests),
+- we read all of the code and the documentation, checked that the results are
+  correct and that everything works, and made sure we understand it,
+- we had the code checked and simplified until we could follow it; results
+  before and after each change were compared (see
+  [docs/ml_learning_log.md](docs/ml_learning_log.md)).
+
+We do not think it makes sense to type this code ourselves: with Claude we
+could build much more in the same time than we could have alone (a data
+pipeline for 2,250 companies, two groups of ML models, five valuation methods
+and the app). Using AI efficiently and checking its work is the way we expect
+to work in the future, so this is the skill we practised in this project.
 
 ## Setup
 
@@ -31,6 +50,12 @@ Planned bars (all as Enterprise Value):
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (Mac/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
+```
+
+Start the app (opens in the browser; the first company takes about a minute, because the database and the ML models are loaded once):
+
+```bash
+streamlit run app.py
 ```
 
 ## Data
@@ -68,9 +93,14 @@ rows of `multiples_history.csv` with `usable_for_multiples` (EV/EBITDA) or
 ## Project structure
 
 ```
+app.py                 the Streamlit app (start page: title, sidebar, tabs)
+ui/                    the parts of the app: one file per tab, sidebar, assumptions
 config.py              all settings (paths, delays, thresholds)
 data_pipeline/         download + process + validate the data
 data/current/          the live database (CSV)
 data/tickers/          fallback list of all tickers
+ml/                    machine learning: growth forecast, peer-adjusted multiple and beta
+models/                the trained ML models
+valuation/             the valuation methods (bars of the football field)
 docs/                  documentation
 ```

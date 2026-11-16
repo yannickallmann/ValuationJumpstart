@@ -326,11 +326,11 @@ def adjusted_multiple(ticker=None, inputs=None, metric="ev_ebitda", peer_method=
         ebitda_ttm = rf.to_number(source.get("ebitda_ttm"))      # last twelve months (listed companies)
         if ebitda <= 0:
             result["warnings"].append("EBITDA is not positive: EV/EBITDA is not meaningful, "
-                                      "use metric='ev_revenue'.")
+                                      "use EV/Revenue instead.")
         elif ebitda_ttm <= 0:
             result["warnings"].append("EBITDA of the last twelve months is not positive (the last fiscal "
                                       "year was still positive): EV/EBITDA is not meaningful, "
-                                      "use metric='ev_revenue'.")
+                                      "use EV/Revenue instead.")
 
     # The range: in half of the test cases the actual multiple was between
     # adjusted x exp(q25) and adjusted x exp(q75) (train_peer_models.residual_quantiles).
