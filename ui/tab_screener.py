@@ -6,7 +6,11 @@ for all companies (see that file for what every number means). This page only
 filters, shows and explains them:
 
     1. short explanation
-    2. the filters (region, sector, size, scores, debt, profit)
+    2. the filters, in three groups that are combined (a company must pass all):
+         a) which companies: search by name, region, sector, size
+         b) the scores: companies that look good on AVERAGE over all measures
+         c) your own criteria: a minimum and / or maximum for single measures
+            (e.g. P/E at most 15 and DCF upside at least 20%)
     3. a chart: quality score (x) against value score (y)
     4. the table, the cheapest companies first
     5. a button to open one company in the valuation
@@ -34,6 +38,41 @@ TABLE_COLUMNS = [
     ("ebitda_margin", "EBITDA margin (%)", "pct"),
     ("net_debt_to_ebitda", "Net debt / EBITDA", "x"),
 ]
+
+
+def own_criteria_filter(table):
+    """The boxes for the user's own criteria; returns True/False per company (passes all of them?).
+
+    The user first picks the measures, then gets a "at least" and a "at most"
+    box for each one. An empty box means "no limit". Percent measures are
+    typed in percent (20 = 20%). A company without a value for a chosen
+    measure does not pass.
+    """
+    titles = {}
+    for column, title, kind in TABLE_COLUMNS:
+        titles[title] = (column, kind)
+    chosen = st.multiselect(
+        "Your own criteria (choose one or more measures, then set the limits)", list(titles),
+        help="Example: choose P/E and DCF upside, then type 15 as the highest P/E and 20 as the "
+             "lowest DCF upside.")
+    keep = table["ticker"].notna()                  # start: every company passes
+    for title in chosen:
+        column, kind = titles[title]
+        values = table[column]
+        if kind == "pct":
+            values = values * 100                   # the user thinks in percent
+        col_name, col_min, col_max = st.columns([2, 1, 1])
+        col_name.markdown(f"**{title}**")
+        lowest = col_min.number_input("at least", value=None, key=f"criterion_min_{column}",
+                                      placeholder="no limit")
+        highest = col_max.number_input("at most", value=None, key=f"criterion_max_{column}",
+                                       placeholder="no limit")
+        keep &= values.notna()
+        if lowest is not None:
+            keep &= values >= lowest
+        if highest is not None:
+            keep &= values <= highest
+    return keep
 
 
 def open_company(ticker):
@@ -80,32 +119,53 @@ def render():
             "This is a starting point for research, not investment advice."
         )
 
-    # --- 2. Filters -------------------------------------------------------------------
-    col_region, col_sector, col_size = st.columns(3)
+    # --- 2a. Which companies? ----------------------------------------------------------
+    st.markdown("**1. Which companies?**")
+    col_search, col_region, col_sector, col_size = st.columns(4)
+    search = col_search.text_input("Search by name or ticker", "", placeholder="e.g. Apple or AAPL")
     regions = col_region.multiselect("Region", sorted(table["region"].dropna().unique()))
     sectors = col_sector.multiselect("Sector", sorted(table["sector"].dropna().unique()))
     min_size = col_size.number_input("Market cap at least (USD bn)", min_value=0.0, value=0.0, step=1.0)
-    col_value, col_quality, col_debt = st.columns(3)
-    min_value = col_value.slider("Value score at least", 0, 100, 60)
-    min_quality = col_quality.slider("Quality score at least", 0, 100, 50)
-    max_debt = col_debt.number_input("Net debt / EBITDA at most", value=4.0, step=0.5,
-                                     help="Companies with a lot of debt are riskier. Companies with a "
-                                          "negative EBITDA are left out by this filter.")
-    only_profitable = st.checkbox("Only companies with a profit (positive P/E)", value=True)
 
-    keep = (table["value_score"] >= min_value) & (table["quality_score"] >= min_quality)
-    keep &= table["market_cap_usd"] >= min_size * 1e9
-    keep &= table["net_debt_to_ebitda"] <= max_debt
+    keep = table["market_cap_usd"] >= min_size * 1e9
+    if search.strip():
+        text = search.strip().lower()
+        keep &= (table["name"].str.lower().str.contains(text, regex=False, na=False)
+                 | table["ticker"].str.lower().str.contains(text, regex=False, na=False))
     if regions:
         keep &= table["region"].isin(regions)
     if sectors:
         keep &= table["sector"].isin(sectors)
+
+    # --- 2b. The scores: good on average over all measures ------------------------------
+    st.markdown("**2. Companies that look good on average** (the two scores; set both to 0 to switch this off)")
+    col_value, col_quality, col_debt, col_profit = st.columns(4)
+    min_value = col_value.slider("Value score at least", 0, 100, 60)
+    min_quality = col_quality.slider("Quality score at least", 0, 100, 50)
+    limit_debt = col_debt.checkbox("Net debt / EBITDA at most 4", value=True,
+                                   help="Companies with a lot of debt are riskier. Companies with a "
+                                        "negative EBITDA are also left out by this filter.")
+    only_profitable = col_profit.checkbox("Only companies with a profit", value=True,
+                                          help="Leaves out companies with a loss (no positive P/E).")
+    # A score of 0 as the minimum means "no filter": companies without a score pass too.
+    if min_value > 0:
+        keep &= table["value_score"] >= min_value
+    if min_quality > 0:
+        keep &= table["quality_score"] >= min_quality
+    if limit_debt:
+        keep &= table["net_debt_to_ebitda"] <= 4.0
     if only_profitable:
         keep &= table["pe"] > 0
+
+    # --- 2c. The user's own criteria -----------------------------------------------------
+    st.markdown("**3. Your own criteria** (optional)")
+    keep &= own_criteria_filter(table)
+
     found = table[keep].sort_values("value_score", ascending=False)
     st.markdown(f"**{len(found)} of {len(table)} companies** pass the filters.")
     if found.empty:
-        st.warning("No company passes the filters. Lower the scores or remove a filter.")
+        st.warning("No company passes the filters. Lower the scores, remove a criterion or "
+                   "untick a box.")
         return
 
     # --- 3. Chart: quality against value ----------------------------------------------
