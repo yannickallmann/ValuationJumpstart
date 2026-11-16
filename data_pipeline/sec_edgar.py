@@ -43,6 +43,20 @@ Cache (same idea as the Yahoo cache in download.py):
 Rules of the SEC (fair access): every request must say who we are
 (config.SEC_USER_AGENT), and we must stay below 10 requests per second.
 
+HOW TO READ THIS FILE
+    Start at the bottom: download_sec_financials() is the main function. For
+    every US ticker it does these steps:
+    1. load_ticker_to_cik()      (once) the SEC list: ticker -> CIK number
+    2. load_fresh_cache()        is there a young cache file? Then no download.
+    3. download_company_facts()  otherwise download the company's file with
+                                 sec_get_json(), keep only what we need
+                                 (reduce_company_facts()) and save it in the cache
+    4. build_rows()              turn the facts into one row per fiscal year.
+                                 It uses annual_values() (income statement, cash
+                                 flow), instant_values() (balance sheet),
+                                 cover_page_shares() and total_debt_estimate().
+    At the top of the file are the lists of XBRL tags for each of our columns.
+
 Run it alone (for tests), e.g.:
     python -m data_pipeline.sec_edgar AAPL MSFT JNJ
 """
@@ -59,6 +73,7 @@ import requests
 
 import config
 from data_pipeline import process
+from data_pipeline.download import print_progress
 
 logger = logging.getLogger(__name__)
 
@@ -159,11 +174,11 @@ COVER_PAGE_SHARES_TAG = "EntityCommonStockSharesOutstanding"
 COVER_PAGE_MAX_DAYS_AFTER_YEAR_END = 120
 
 # All tags we keep in the cache (used to notice a cache made with an older tag list).
-ALL_TAGS = sorted(
-    {tag for tags in DURATION_ITEMS.values() for tag in tags}
-    | {tag for tags in INSTANT_ITEMS.values() for tag in tags}
-    | {COVER_PAGE_SHARES_TAG}
-)
+all_tags_set = {COVER_PAGE_SHARES_TAG}
+for tags_of_column in list(DURATION_ITEMS.values()) + list(INSTANT_ITEMS.values()):
+    for tag_name in tags_of_column:
+        all_tags_set.add(tag_name)
+ALL_TAGS = sorted(all_tags_set)
 
 # Columns of the SEC table: the financials.csv columns + fiscal_year and source.
 SEC_COLUMNS = process.FINANCIALS_HISTORY_COLUMNS
@@ -173,19 +188,13 @@ download_stats = {"requests": 0, "megabytes": 0.0}
 
 
 class SecDownloadError(Exception):
-    """The SEC did not answer properly, even after all retries."""
+    """Our own kind of error: the SEC did not answer properly, even after all
+    retries. (A "class ...(Exception)" is how Python defines a new error type.)"""
 
 
 # ---------------------------------------------------------------------------
 # Talking to the SEC server
 # ---------------------------------------------------------------------------
-
-def make_session():
-    """A requests session that sends our User-Agent (required by the SEC)."""
-    session = requests.Session()
-    session.headers.update({"User-Agent": config.SEC_USER_AGENT, "Accept-Encoding": "gzip, deflate"})
-    return session
-
 
 def sec_get_json(session, url):
     """Download one JSON file from the SEC, politely.
@@ -252,8 +261,12 @@ def load_ticker_to_cik(session, force_refresh=False):
     with open(path, "r", encoding="utf-8") as file:
         data = json.load(file)
     # The file looks like {"0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}, ...}
-    ticker_to_cik = {entry["ticker"].upper(): int(entry["cik_str"]) for entry in data.values()}
-    ticker_to_cik.update(config.SEC_CIK_OVERRIDES)  # manual fixes, see config.py
+    ticker_to_cik = {}
+    for entry in data.values():
+        ticker_to_cik[entry["ticker"].upper()] = int(entry["cik_str"])
+    # Manual fixes (see config.py) replace the CIK of the list.
+    for ticker, cik in config.SEC_CIK_OVERRIDES.items():
+        ticker_to_cik[ticker] = cik
     return ticker_to_cik
 
 
@@ -309,13 +322,14 @@ def reduce_company_facts(company_facts, cik):
             for unit, facts in (tag_data.get("units") or {}).items():
                 if unit not in ("USD", "shares"):
                     continue
-                kept = [
-                    [fact.get("start", ""), fact["end"], fact["val"], fact.get("filed", "")]
-                    for fact in facts
-                    if fact.get("form") in config.SEC_ANNUAL_FORMS and fact.get("val") is not None
-                ]
+                kept = []
+                for fact in facts:
+                    if fact.get("form") in config.SEC_ANNUAL_FORMS and fact.get("val") is not None:
+                        kept.append([fact.get("start", ""), fact["end"], fact["val"], fact.get("filed", "")])
                 if kept:
-                    reduced.setdefault(tag, {})[unit] = kept
+                    if tag not in reduced:
+                        reduced[tag] = {}
+                    reduced[tag][unit] = kept
     return {
         "cik": cik,
         "entity_name": company_facts.get("entityName"),
@@ -395,47 +409,31 @@ def instant_values(facts, tag, unit="USD"):
     return values
 
 
-def first_tag_per_date(facts, tags, value_function, unit="USD"):
-    """Combine several tags: for each date use the FIRST tag of the list that has a value."""
-    combined = {}
-    for tag in tags:
-        for date, value in value_function(facts, tag, unit).items():
-            if date not in combined:
-                combined[date] = value
-    return combined
-
-
-def largest_tag_per_date(facts, tags, value_function, unit="USD"):
-    """Combine several tags: for each date use the LARGEST value of all tags."""
-    combined = {}
-    for tag in tags:
-        for date, value in value_function(facts, tag, unit).items():
-            if date not in combined or value > combined[date]:
-                combined[date] = value
-    return combined
-
-
 def cover_page_shares(facts, year_end):
     """Shares from the 10-K cover page, counted shortly after the fiscal year end."""
-    candidates = []
+    closest_shares = np.nan
+    closest_days = None
     for date, value in instant_values(facts, COVER_PAGE_SHARES_TAG, "shares").items():
         days_after = days_between(year_end, date)
         if 0 <= days_after <= COVER_PAGE_MAX_DAYS_AFTER_YEAR_END:
-            candidates.append((days_after, value))
-    if not candidates:
-        return np.nan
-    return min(candidates)[1]  # the one closest to the year end
-
-
-def value_or_nan(values, date):
-    """values[date], or NaN if there is no value for that date."""
-    return values.get(date, np.nan)
+            # Keep the number that was counted closest to the year end.
+            if closest_days is None or days_after < closest_days:
+                closest_shares = value
+                closest_days = days_after
+    return closest_shares
 
 
 def add_up(*values):
     """Sum of the values that are not missing; NaN if all are missing."""
-    present = [value for value in values if not process.is_missing(value)]
-    return sum(present) if present else np.nan
+    total = 0
+    found_one = False
+    for value in values:
+        if not process.is_missing(value):
+            total = total + value
+            found_one = True
+    if not found_one:
+        return np.nan
+    return total
 
 
 def total_debt_estimate(balance, year_end):
@@ -452,36 +450,57 @@ def total_debt_estimate(balance, year_end):
     Operating lease liabilities are NOT included (Yahoo's "Total Debt" often
     includes them), so SEC debt is often lower than Yahoo's.
     """
-    def get(name):
-        return value_or_nan(balance[name], year_end)
+    # The value of each debt part on the year end date (NaN if not reported).
+    all_debt = balance["debt_total"].get(year_end, np.nan)
+    long_term_total = balance["debt_long_term_total"].get(year_end, np.nan)
+    long_term_noncurrent = balance["debt_long_term_noncurrent"].get(year_end, np.nan)
+    long_term_current = balance["debt_long_term_current"].get(year_end, np.nan)
+    current_total = balance["debt_current_total"].get(year_end, np.nan)
+    short_term = balance["debt_short_term"].get(year_end, np.nan)
 
-    if not process.is_missing(get("debt_total")):
-        return get("debt_total")
-    if not process.is_missing(get("debt_long_term_total")):
-        return add_up(get("debt_long_term_total"), get("debt_short_term"))
-    if not process.is_missing(get("debt_current_total")):
-        return add_up(get("debt_long_term_noncurrent"), get("debt_current_total"))
-    return add_up(get("debt_long_term_noncurrent"), get("debt_long_term_current"), get("debt_short_term"))
+    if not process.is_missing(all_debt):
+        return all_debt
+    if not process.is_missing(long_term_total):
+        return add_up(long_term_total, short_term)
+    if not process.is_missing(current_total):
+        return add_up(long_term_noncurrent, current_total)
+    return add_up(long_term_noncurrent, long_term_current, short_term)
 
 
 def build_rows(ticker, facts):
     """Build the rows (one per fiscal year) of one company from its reduced facts."""
+    # Step 1: income statement and cash flow items. For each column:
+    # {fiscal year end: value}, combined from all tags of the column.
     yearly = {}
     for column, tags in DURATION_ITEMS.items():
-        if column in LARGEST_VALUE_COLUMNS:
-            yearly[column] = largest_tag_per_date(facts, tags, annual_values)
-        else:
-            yearly[column] = first_tag_per_date(facts, tags, annual_values)
+        combined = {}
+        for tag in tags:
+            for date, value in annual_values(facts, tag).items():
+                if date not in combined:
+                    combined[date] = value  # the FIRST tag that has a value wins
+                elif column in LARGEST_VALUE_COLUMNS and value > combined[date]:
+                    combined[date] = value  # revenue: the LARGEST value wins
+        yearly[column] = combined
+
+    # Step 2: balance sheet items. For each column: {date: value}.
     balance = {}
     for column, tags in INSTANT_ITEMS.items():
-        unit = "shares" if column == "shares_outstanding" else "USD"
-        balance[column] = first_tag_per_date(facts, tags, instant_values, unit)
+        unit = "USD"
+        if column == "shares_outstanding":
+            unit = "shares"
+        combined = {}
+        for tag in tags:
+            for date, value in instant_values(facts, tag, unit).items():
+                if date not in combined:
+                    combined[date] = value
+        balance[column] = combined
 
-    # Every end date of a one-year period is the end of a fiscal year.
+    # Step 3: every end date of a one-year period is the end of a fiscal year.
     year_ends = set()
     for values in yearly.values():
         year_ends.update(values.keys())
 
+    # Step 4: one row per fiscal year.
     rows = []
     for year_end in sorted(year_ends):
         row = {
@@ -491,10 +510,10 @@ def build_rows(ticker, facts):
             "currency": "USD",
         }
         for column in DURATION_ITEMS:
-            row[column] = value_or_nan(yearly[column], year_end)
+            row[column] = yearly[column].get(year_end, np.nan)
         # Balance sheet values on the last day of the fiscal year.
         for column in ["cash", "total_equity", "total_assets", "minority_interest", "shares_outstanding"]:
-            row[column] = value_or_nan(balance[column], year_end)
+            row[column] = balance[column].get(year_end, np.nan)
         if process.is_missing(row["shares_outstanding"]):
             row["shares_outstanding"] = cover_page_shares(facts, year_end)
         row["total_debt"] = total_debt_estimate(balance, year_end)
@@ -533,11 +552,6 @@ def build_rows(ticker, facts):
 # Main function of this step
 # ---------------------------------------------------------------------------
 
-def print_progress(message, fraction):
-    """Default progress function: print to the console."""
-    print(f"[{fraction * 100:5.1f}%] {message}")
-
-
 def download_sec_financials(tickers, force_refresh=False, progress=None):
     """Download and build the SEC annual history of the given US tickers.
 
@@ -559,7 +573,12 @@ def download_sec_financials(tickers, force_refresh=False, progress=None):
         "downloaded": [], "from_cache": [], "old_cache": [], "no_cik": [], "no_data": [],
         "failed": [], "stopped_early": False,
     }
-    session = make_session()
+    # A "session" keeps the connection open and sends our User-Agent (who we
+    # are, required by the SEC) with every request.
+    session = requests.Session()
+    session.headers.update({"User-Agent": config.SEC_USER_AGENT, "Accept-Encoding": "gzip, deflate"})
+
+    # Step 1: the SEC list ticker -> CIK.
     ticker_to_cik = load_ticker_to_cik(session, force_refresh)
 
     tables = []
@@ -570,7 +589,11 @@ def download_sec_financials(tickers, force_refresh=False, progress=None):
         if cik is None:
             result["no_cik"].append(ticker)
             continue
-        company = None if force_refresh else load_fresh_cache(cik)
+
+        # Steps 2 + 3: take the company's facts from the cache or download them.
+        company = None
+        if not force_refresh:
+            company = load_fresh_cache(cik)
         if company is not None:
             status = "cache"
         else:
@@ -592,15 +615,24 @@ def download_sec_financials(tickers, force_refresh=False, progress=None):
         if status == "no_data":
             result["no_data"].append(ticker)
             continue
-        result[{"cache": "from_cache", "downloaded": "downloaded", "old_cache": "old_cache"}[status]].append(ticker)
+        if status == "cache":
+            result["from_cache"].append(ticker)
+        elif status == "downloaded":
+            result["downloaded"].append(ticker)
+        else:  # status == "old_cache": download failed, older cache file used
+            result["old_cache"].append(ticker)
 
+        # Step 4: one row per fiscal year.
         company_table = build_rows(ticker, company["facts"])
         if company_table.empty:
             result["no_data"].append(ticker)
         else:
             tables.append(company_table)
 
-    table = pd.concat(tables, ignore_index=True) if tables else pd.DataFrame(columns=SEC_COLUMNS)
+    if tables:
+        table = pd.concat(tables, ignore_index=True)
+    else:
+        table = pd.DataFrame(columns=SEC_COLUMNS)
     progress(
         f"SEC done: {len(result['downloaded'])} downloaded, {len(result['from_cache'])} from cache, "
         f"{len(result['no_cik'])} without CIK, {len(result['no_data'])} without data, "
@@ -620,4 +652,6 @@ if __name__ == "__main__":
         years = rows.dropna(subset=["revenue"])["fiscal_year"]
         print(f"{test_ticker}: {len(rows)} years ({rows['fiscal_year'].min()}-{rows['fiscal_year'].max()}), "
               f"{len(years)} with revenue")
-    print({key: value for key, value in sec_result.items() if value})
+    for key, value in sec_result.items():
+        if value:
+            print(key, value)

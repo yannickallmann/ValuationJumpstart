@@ -29,6 +29,8 @@ is closer to the actual value than the classic peer median.
 | P3 | Description (text) | TF-IDF + SVD vs sentence embeddings, as features and for peers | similarity median 6.75x (no text) -> 6.48x (TF-IDF), 6.50x (embeddings) | TF-IDF + SVD |
 | P4 | Similarity peers | Peers by description + financials, tuned weights and k | industry median 7.20x -> similarity + Ridge 6.33x, 57.2% closer | Default for EV/EBITDA, EV/Revenue, beta |
 | P5 | Neural network | MLP vs Ridge vs gradient boosting, same splits | EV/EBITDA: Ridge 6.33x, boosting 6.22x, MLP 6.51x (train 3.87x); EV/Revenue: 1.76x / 1.65x / 1.71x | Not used: no gain, overfits, worst in Switzerland |
+| S1 | Simplification: growth model | Code made shorter and linear (1,441 -> 1,053 lines): feature-variant comparison, squared-error boosting and company + time split removed from the code, tuning done with scikit-learn's `GridSearchCV` | identical: 8.58 pp company split, 9.39 pp time split, same forecasts | Old code in git commit `3d69140`; results stay in the docs |
+| S2 | Simplification: peer models and data pipeline | Code restructured for readers with little programming experience: a "how to read this file" map in every file, duplicated functions merged, legacy fallbacks removed, plain Python instead of compact idioms. Nothing removed from the models or the evaluation | identical: every number of `peer_models_report.json`, 128 example results of `predict_peer`, all 9 pipeline tables | `ml/experiments.py` and the download code were adapted but not re-run |
 
 ## Chronological log
 

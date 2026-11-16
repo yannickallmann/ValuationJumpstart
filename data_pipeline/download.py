@@ -21,6 +21,20 @@ market indices (S&P 500, SPI, STOXX Europe 600) that we need for our own beta
 calculation (download_index_history).
 
 Nothing is cleaned or computed here; that happens in process.py.
+
+HOW TO READ THIS FILE
+    update.py calls three functions, in this order:
+    1. download_all()            every ticker: skip it if the cache file is fresh
+                                 (is_cache_fresh()), else download it with
+                                 fetch_ticker_with_retry() -> fetch_ticker()
+                                 and save it with save_cache()
+    2. download_price_history()  monthly prices and splits of all tickers, 100
+                                 tickers per request: download_price_chunk()
+                                 -> batch_to_long_table()
+    3. download_index_history()  monthly prices of the three market indices
+    process.py later reads the cache files with load_cached_ticker().
+    make_json_safe() and statement_to_dict() only convert Yahoo's answer into
+    something that can be saved as a JSON file.
 """
 
 import json
@@ -92,10 +106,16 @@ def make_json_safe(value):
     normal Python numbers, dates become text.
     """
     if isinstance(value, dict):
-        return {str(key): make_json_safe(item) for key, item in value.items()}
+        safe_dict = {}
+        for key, item in value.items():
+            safe_dict[str(key)] = make_json_safe(item)
+        return safe_dict
     if isinstance(value, (list, tuple)):
-        return [make_json_safe(item) for item in value]
-    if isinstance(value, (np.integer,)):
+        safe_list = []
+        for item in value:
+            safe_list.append(make_json_safe(item))
+        return safe_list
+    if isinstance(value, np.integer):
         return int(value)
     if isinstance(value, (float, np.floating)):
         if math.isnan(value) or math.isinf(value):
@@ -291,12 +311,18 @@ def batch_to_long_table(batch, chunk):
             ticker_data = batch  # only happens if the chunk has one ticker
         if "Close" not in ticker_data.columns:
             continue
+        adj_close = np.nan
+        if "Adj Close" in ticker_data.columns:
+            adj_close = ticker_data["Adj Close"].values
+        split_ratio = 0.0
+        if "Stock Splits" in ticker_data.columns:
+            split_ratio = ticker_data["Stock Splits"].fillna(0).values
         table = pd.DataFrame({
             "ticker": ticker,
             "date": pd.to_datetime(ticker_data.index).strftime("%Y-%m-%d"),
             "close": ticker_data["Close"].values,
-            "adj_close": ticker_data["Adj Close"].values if "Adj Close" in ticker_data.columns else np.nan,
-            "split_ratio": ticker_data["Stock Splits"].fillna(0).values if "Stock Splits" in ticker_data.columns else 0.0,
+            "adj_close": adj_close,
+            "split_ratio": split_ratio,
         })
         # Keep months with a price, and months with a split (even without a price).
         rows.append(table[table["close"].notna() | (table["split_ratio"] > 0)])
@@ -357,7 +383,10 @@ def download_price_history(tickers, progress=None):
         all_tables.append(download_price_chunk(chunk))
         time.sleep(random.uniform(config.DELAY_BETWEEN_TICKERS_MIN, config.DELAY_BETWEEN_TICKERS_MAX))
 
-    long_table = pd.concat(all_tables, ignore_index=True) if all_tables else pd.DataFrame(columns=PRICE_COLUMNS)
+    if all_tables:
+        long_table = pd.concat(all_tables, ignore_index=True)
+    else:
+        long_table = pd.DataFrame(columns=PRICE_COLUMNS)
     # Split the long table into the prices and the (few) stock splits.
     splits = long_table.loc[long_table["split_ratio"] > 0, ["ticker", "date", "split_ratio"]].reset_index(drop=True)
     prices = long_table.dropna(subset=["close"])[["ticker", "date", "close", "adj_close"]].reset_index(drop=True)
@@ -373,7 +402,7 @@ def download_price_history(tickers, progress=None):
     return prices, splits
 
 
-def download_index_history(progress=None, save_to=RAW_INDEX_PRICES_FILE):
+def download_index_history(progress=None):
     """Download the monthly history of the market indices (one request).
 
     The indices are listed in config.MARKET_INDEX_BY_REGION (one per region).
@@ -397,10 +426,12 @@ def download_index_history(progress=None, save_to=RAW_INDEX_PRICES_FILE):
             continue
         table.insert(0, "region", region)
         tables.append(table)
-    index_prices = pd.concat(tables, ignore_index=True)[columns] if tables else pd.DataFrame(columns=columns)
+    if tables:
+        index_prices = pd.concat(tables, ignore_index=True)[columns]
+    else:
+        index_prices = pd.DataFrame(columns=columns)
 
-    if save_to is not None:
-        save_to.parent.mkdir(parents=True, exist_ok=True)
-        index_prices.to_csv(save_to, index=False)
+    config.RAW_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    index_prices.to_csv(RAW_INDEX_PRICES_FILE, index=False)
     progress(f"Index prices downloaded for {index_prices['region'].nunique()} regions", 1.0)
     return index_prices

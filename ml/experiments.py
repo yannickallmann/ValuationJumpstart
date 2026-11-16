@@ -40,6 +40,7 @@ from ml import train_peer_models as tp
 
 EXPERIMENTS_FILE = tp.MODELS_DIR / "ml_experiments_report.json"
 EMBEDDINGS_FILE = tp.MODELS_DIR / "description_embeddings.npz"
+MULTIPLES = ["ev_ebitda", "ev_revenue"]
 
 
 def log(message):
@@ -129,7 +130,7 @@ def run(which=("data_filter", "text", "mlp")):
     if "data_filter" in which:
         log("Experiment: data filter (currency mismatch / failed share check)")
         report["data_filter"] = {}
-        for target in tp.MULTIPLE_TARGETS:
+        for target in MULTIPLES:
             for drop in [True, False]:
                 rows = panel.panel_rows(sources, target, sources["vectors"], drop_flagged=drop)
                 log(f"  {target}, drop flagged rows = {drop}: {len(rows)} rows")
@@ -145,7 +146,7 @@ def run(which=("data_filter", "text", "mlp")):
         if raw is not None:
             variants["sentence_embeddings"] = embedding_factory(raw)
         report["text"] = {}
-        for target in tp.MULTIPLE_TARGETS:
+        for target in MULTIPLES:
             rows = panel.panel_rows(sources, target, sources["vectors"])
             for name, factory in variants.items():
                 log(f"  {target}: {name}")
@@ -167,7 +168,7 @@ def run(which=("data_filter", "text", "mlp")):
     if "mlp" in which:
         log("Experiment: neural network (MLP) vs Ridge vs gradient boosting, all with log(peer median)")
         report["mlp"] = {}
-        for target in tp.MULTIPLE_TARGETS:
+        for target in MULTIPLES:
             rows = panel.panel_rows(sources, target, sources["vectors"])
             log(f"  {target}")
             result = tp.evaluate_kind(rows, sources, tfidf, "multiple", models=("ridge", "boosting", "mlp"),

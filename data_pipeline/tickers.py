@@ -13,6 +13,18 @@ uses (e.g. "NESN.SW" for Nestle on the Swiss exchange).
 If Wikipedia cannot be reached (or a table looks wrong), we use the rows of
 that index from the committed fallback file data/tickers/universe_snapshot.csv.
 
+HOW TO READ THIS FILE
+    Start at build_universe() near the bottom. It does these steps:
+    1. get_index_rows()      for each of the five indices: download the
+                             Wikipedia page, find the member table and turn it
+                             into our columns with parse_sp_table(),
+                             parse_stoxx_table() (uses make_stoxx_ticker()) or
+                             parse_spi_table(). If anything fails:
+                             snapshot_rows_for_index() (the fallback file)
+    2. remove_duplicates()   one row per ticker (some Swiss companies are in
+                             two indices)
+    guess_region_from_ticker() is a small helper for update.py.
+
 Run this file directly to refresh the snapshot file:
     python -m data_pipeline.tickers
 """
@@ -29,30 +41,6 @@ logger = logging.getLogger(__name__)
 
 # Columns of the universe table.
 UNIVERSE_COLUMNS = ["ticker", "name", "region", "country", "source_index", "index_sector"]
-
-
-# ---------------------------------------------------------------------------
-# Reading Wikipedia
-# ---------------------------------------------------------------------------
-
-def read_wikipedia_tables(url):
-    """Download a Wikipedia page and return all HTML tables on it as DataFrames."""
-    response = requests.get(url, headers=config.HTTP_HEADERS, timeout=config.HTTP_TIMEOUT_SECONDS)
-    response.raise_for_status()
-    return pd.read_html(io.StringIO(response.text))
-
-
-def find_table(tables, required_columns):
-    """Return the first table that has all the required column names.
-
-    We search by column names instead of using a fixed table number, because
-    the order of tables on a Wikipedia page can change.
-    """
-    for table in tables:
-        column_names = [str(column) for column in table.columns]
-        if all(required in column_names for required in required_columns):
-            return table
-    raise ValueError(f"No table with columns {required_columns} found")
 
 
 # ---------------------------------------------------------------------------
@@ -94,7 +82,13 @@ def parse_stoxx_table(table, index_name):
     rows["name"] = table["Company"]
     rows["country"] = table["Country"]
     # Swiss companies in the STOXX 600 belong to our region "Switzerland".
-    rows["region"] = ["Switzerland" if country == "Switzerland" else "Europe" for country in table["Country"]]
+    regions = []
+    for country in table["Country"]:
+        if country == "Switzerland":
+            regions.append("Switzerland")
+        else:
+            regions.append("Europe")
+    rows["region"] = regions
     rows["source_index"] = index_name
     rows["index_sector"] = table["Supersector"]
     # Countries without a known suffix get ticker None -> drop them.
@@ -116,27 +110,9 @@ def parse_spi_table(table, index_name):
     return rows
 
 
-def parse_source_table(index_name, table):
-    """Call the right parse function for an index."""
-    if index_name.startswith("S&P"):
-        return parse_sp_table(table, index_name)
-    if index_name == "STOXX 600":
-        return parse_stoxx_table(table, index_name)
-    if index_name == "SPI":
-        return parse_spi_table(table, index_name)
-    raise ValueError(f"Unknown index {index_name}")
-
-
 # ---------------------------------------------------------------------------
 # Snapshot fallback
 # ---------------------------------------------------------------------------
-
-def load_snapshot():
-    """Read the committed fallback ticker list (empty table if it does not exist)."""
-    if not config.UNIVERSE_SNAPSHOT_FILE.exists():
-        return pd.DataFrame(columns=UNIVERSE_COLUMNS)
-    return pd.read_csv(config.UNIVERSE_SNAPSHOT_FILE)
-
 
 def snapshot_rows_for_index(snapshot, index_name):
     """Rows of the snapshot that belong to one index.
@@ -155,11 +131,43 @@ def snapshot_rows_for_index(snapshot, index_name):
 
 
 def get_index_rows(index_name, source, snapshot):
-    """Download one index from Wikipedia; if that fails use the snapshot rows."""
+    """Download one index from Wikipedia; if that fails use the snapshot rows.
+
+    Returns (rows, True) if Wikipedia worked and (snapshot rows, False) if not.
+    """
     try:
-        tables = read_wikipedia_tables(source["url"])
-        table = find_table(tables, source["required_columns"])
-        rows = parse_source_table(index_name, table)
+        # Step 1: download the page and read all HTML tables on it.
+        response = requests.get(source["url"], headers=config.HTTP_HEADERS, timeout=config.HTTP_TIMEOUT_SECONDS)
+        response.raise_for_status()
+        tables = pd.read_html(io.StringIO(response.text))
+
+        # Step 2: find the first table that has all the required column
+        # names. We search by column names instead of using a fixed table
+        # number, because the order of tables on a Wikipedia page can change.
+        table = None
+        for candidate in tables:
+            column_names = [str(column) for column in candidate.columns]
+            has_all_columns = True
+            for required in source["required_columns"]:
+                if required not in column_names:
+                    has_all_columns = False
+            if has_all_columns:
+                table = candidate
+                break
+        if table is None:
+            raise ValueError(f"No table with columns {source['required_columns']} found")
+
+        # Step 3: turn the table into our universe columns.
+        if index_name.startswith("S&P"):
+            rows = parse_sp_table(table, index_name)
+        elif index_name == "STOXX 600":
+            rows = parse_stoxx_table(table, index_name)
+        elif index_name == "SPI":
+            rows = parse_spi_table(table, index_name)
+        else:
+            raise ValueError(f"Unknown index {index_name}")
+
+        # Step 4: sanity check. Far too few rows = the page has changed.
         if len(rows) < source["min_rows"]:
             raise ValueError(f"only {len(rows)} rows, expected at least {source['min_rows']}")
         logger.info("%s: %d companies from Wikipedia", index_name, len(rows))
@@ -194,7 +202,10 @@ def remove_duplicates(universe):
             first["region"] = "Switzerland"
         # Use a sector if any source has one (the SPI table has none).
         sectors = group["index_sector"].dropna()
-        first["index_sector"] = sectors.iloc[0] if len(sectors) > 0 else None
+        if len(sectors) > 0:
+            first["index_sector"] = sectors.iloc[0]
+        else:
+            first["index_sector"] = None
         merged_rows.append(first)
     return pd.DataFrame(merged_rows).reset_index(drop=True)
 
@@ -204,7 +215,13 @@ def build_universe():
 
     Returns (universe DataFrame, list of index names that used the snapshot).
     """
-    snapshot = load_snapshot()
+    # The committed fallback ticker list (empty table if it does not exist).
+    if config.UNIVERSE_SNAPSHOT_FILE.exists():
+        snapshot = pd.read_csv(config.UNIVERSE_SNAPSHOT_FILE)
+    else:
+        snapshot = pd.DataFrame(columns=UNIVERSE_COLUMNS)
+
+    # Step 1: the rows of every index (from Wikipedia or from the snapshot).
     all_rows = []
     used_snapshot_for = []
     for index_name, source in config.TICKER_SOURCES.items():
@@ -213,6 +230,7 @@ def build_universe():
             used_snapshot_for.append(index_name)
         all_rows.append(rows)
 
+    # Step 2: put all indices together, one row per ticker.
     universe = pd.concat(all_rows, ignore_index=True)
     universe = universe[UNIVERSE_COLUMNS]
     universe = universe[~universe["ticker"].isin(config.KNOWN_DEAD_TICKERS)]
@@ -230,19 +248,14 @@ def guess_region_from_ticker(ticker):
     return "US"
 
 
-def save_snapshot(universe):
-    """Write the universe to the committed fallback file."""
-    config.TICKERS_DIR.mkdir(parents=True, exist_ok=True)
-    universe.to_csv(config.UNIVERSE_SNAPSHOT_FILE, index=False)
-
-
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     universe_table, snapshot_used = build_universe()
     if snapshot_used:
         print(f"WARNING: snapshot was used for {snapshot_used}; snapshot file NOT overwritten.")
     else:
-        save_snapshot(universe_table)
+        config.TICKERS_DIR.mkdir(parents=True, exist_ok=True)
+        universe_table.to_csv(config.UNIVERSE_SNAPSHOT_FILE, index=False)
         print(f"Saved {len(universe_table)} tickers to {config.UNIVERSE_SNAPSHOT_FILE}")
     print("\nCompanies per region:")
     print(universe_table["region"].value_counts().to_string())

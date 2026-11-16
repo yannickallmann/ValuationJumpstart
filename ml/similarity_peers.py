@@ -140,23 +140,20 @@ def nearest(distances, k):
     return np.take_along_axis(part, order, axis=1)
 
 
-def loo_neighbours(parts, settings, k, exclude=None):
-    """k nearest peers of every company of a group of companies, WITHOUT the company itself.
+def loo_neighbours(parts, settings, k):
+    """k nearest peers of every company of a group of companies, WITHOUT the company itself
+    ("loo" = leave-one-out).
 
-    parts: distance_parts of the group with itself (square matrices).
-    exclude: optional square True/False matrix of further pairs that must not
-    be peers (e.g. two share classes of the same company).
+    parts: distance_parts of the group with itself (square tables: company x company).
     Returns an array (companies x k) of positions, nearest first.
     """
     distances = combine(parts, settings)
-    np.fill_diagonal(distances, np.inf)
-    if exclude is not None:
-        distances[exclude] = np.inf
+    np.fill_diagonal(distances, np.inf)         # the distance of a company to itself: never a peer
     return nearest(distances, k)
 
 
 def find_peers(company_vector, company_z, company_sector, candidate_vectors, candidate_z,
-               candidate_sectors, settings, k=None):
+               candidate_sectors, settings):
     """The k most similar candidates for ONE company (used by the app).
 
     company_vector: description vector (length 1) or None if there is no description
@@ -165,12 +162,11 @@ def find_peers(company_vector, company_z, company_sector, candidate_vectors, can
     text similarity). Without a description, only the financial distance and
     the sector penalty are used (text weight 0).
     """
-    k = k or settings["k"]
     if company_vector is None:
         settings = dict(settings, text_weight=0.0)
         company_vector = np.zeros(np.asarray(candidate_vectors).shape[1])
     parts = distance_parts(np.asarray(company_vector)[None, :], np.asarray(company_z)[None, :],
                            [company_sector], candidate_vectors, candidate_z, candidate_sectors)
     distances = combine(parts, settings)[0]
-    positions = nearest(distances[None, :], k)[0]
+    positions = nearest(distances[None, :], settings["k"])[0]
     return positions, distances[positions], 1.0 - parts[0][0][positions]

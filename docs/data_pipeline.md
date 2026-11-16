@@ -507,6 +507,16 @@ How the pipeline grew, in order, and which problem each step solved:
     year (about 25,700 rows, of which about 16,700 usable for EV/EBITDA).
   * EV/Revenue (`usable_for_ev_revenue`, quartiles in `sector_multiples.csv`)
     so that loss-making companies (negative EBITDA) can be valued too.
+* **Simplification for readers (16 Nov 2026).** No new feature and no changed
+  number: the code was rewritten so that it reads more like a notebook. Every
+  file now starts with a "HOW TO READ THIS FILE" map (numbered steps ->
+  function names), small helper functions that were used only once were moved
+  into their caller as commented steps (e.g. the seven steps of
+  `update.run_steps`, the eight steps of `process.build_tables`), and list
+  comprehensions, nested functions and one-line if/else were replaced by plain
+  loops. Removed: the unused setting `MARKET_INDEX_NAMES` and fallbacks for
+  cases that no longer occur. Checked by rebuilding all tables offline from
+  the caches before and after: every table is identical cell by cell.
 
 ## Known limitations
 

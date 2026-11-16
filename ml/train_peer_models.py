@@ -16,22 +16,20 @@ THE IDEA
     adjustment can be split into one part per feature and shown as a waterfall:
         peer median 12.0x -> +2.1x higher growth -> -0.8x lower margin -> 13.3x
 
-THE MODELS
-    multiples  trained on the PANEL (panel.py): every company x fiscal year with
-               a usable multiple, ~20,000 rows. Two multiples:
-               EV/EBITDA  (only companies with EBITDA > 0)
-               EV/Revenue (also loss-making companies, revenue > 0)
-               target = log(multiple) - log(peer median multiple of the SAME fiscal year)
+THE THREE MODELS (TARGETS below)
+    ev_ebitda, ev_revenue   trained on the PANEL (panel.py): every company x
+               fiscal year with a usable multiple, ~20,000 rows.
+               target = log(multiple) - log(peer median multiple of the SAME year)
                We use logarithms ("log") because multiples are ratios: a company
                at 15x vs a median of 10x is +50%, and log(15) - log(10) = 0.405 =
                log(1.5). The model then predicts a PERCENTAGE adjustment.
     beta       today's unlevered betas (one row per company).
                target = beta_unlevered - peer median beta_unlevered
 
-    Two PEER METHODS for each model:
+    Each model exists for two PEER METHODS:
     industry   same industry (if >= 8 peers), else same sector (peer_groups.py)
     similarity the k most similar companies by business description and
-               financials (similarity_peers.py); the weights are tuned
+               financials (similarity_peers.py); its weights are tuned
 
     The peer median of each row is a LEAVE-ONE-OUT median: the company itself
     is never one of its peers.
@@ -42,40 +40,25 @@ HOW WE TEST IT
     - the COMPANY: if the model has seen Nestle 2015, testing it on Nestle 2023
       is too easy (the model may just remember Nestle's typical premium),
     - the TIME: if the model has seen other companies in 2023, it knows the
-      market mood of 2023 (e.g. high multiples everywhere in software), which
-      an analyst valuing a company in 2023 with a model from 2018 would not know.
-    So the MAIN test is the company + time split: 5 company folds; for each fold
-    the model learns from the OTHER companies' fiscal years <= 2018 and is tested
-    on THIS fold's companies' fiscal years >= 2021 (2019-2020 are a gap). Inside
-    each part, everything that is fitted (text model, growth model, the
-    standardization and weights of the similarity peers, the hyperparameters
-    with an inner GroupKFold) only uses the training rows. Peer medians may use
-    other companies' multiples of the SAME year (market data known at that
-    time), but never the company itself.
-    Two less strict splits are reported as secondary results, labelled with
-    what they leak:
-    - company split ("cv"): 5-fold GroupKFold by company, all years (leaks time),
-    - time split: all companies, train <= 2018, test >= 2021 (leaks the company).
-    Snapshot test: the models of the company split also predict TODAY's
-    multiples of their test companies (comparable with the first model version).
-    Errors: MAE = mean absolute error (average distance to the actual value,
-    in turns "x" for multiples and in beta units for beta), median absolute
-    error, the % of rows where a method is closer to the actual value than the
-    classic industry peer median, and the TRAIN MAE (on the rows the model
-    learned from; much lower than the test MAE = overfitting).
+      market mood of 2023, which an analyst with a model from 2018 would not.
+    So there are three splits (see split_definitions):
+    - company_time_split  the MAIN test: other companies AND later years
+    - cv                  company split only, all years (leaks time)
+    - time_split          time split only, all companies (leaks the company)
+    Plus a snapshot test: the models of the company split also predict TODAY's
+    multiples of their test companies (what the app does).
     Baselines (simple rules without ML): the industry peer median and the
-    sector median (both leave-one-out, same year).
+    sector median. Errors: see error_summary.
 
-    Ridge regression (the app model): a linear formula with a penalty that
-    keeps the weights small (less overfitting). Gradient boosting (comparison):
-    many small decision trees; can learn non-linear patterns but cannot be
-    shown as a simple waterfall.
-
-RANGE (for the football field bar)
-    adjusted value x exp(25% and 75% quantile of the log errors in the main
-    split) for multiples, adjusted beta + the 25% / 75% quantile of the errors
-    for beta.
-    So in about half of the test cases the actual value was inside the range.
+HOW TO READ THIS FILE (top to bottom)
+    1. Settings
+    2. The target and the models (Ridge = the app model, gradient boosting and
+       a neural network = comparisons) and how their settings are tuned
+    3. Explaining a Ridge model (the waterfall parts, the weights in words)
+    4. Error measures
+    5. The evaluation: split_definitions() and evaluate_kind()
+    6. The final models: final_bundle()
+    7. train_and_save(): the whole run, step by step
 
 Run from the project folder (the growth model must exist, see ml.train_all):
 
@@ -86,7 +69,6 @@ ml/experiments.py.
 """
 
 import json
-import sys
 import time
 from datetime import datetime
 
@@ -104,50 +86,51 @@ from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 
 import config
 from ml import panel
-from ml import peer_groups as pg
 from ml import relative_features as rf
 from ml import text_features as tf
 
 # ---------------------------------------------------------------------------
-# Settings
+# 1. Settings
 # ---------------------------------------------------------------------------
 
 MODELS_DIR = config.PROJECT_ROOT / "models"
 MULTIPLE_MODEL_FILE = MODELS_DIR / "multiple_model.joblib"
 BETA_MODEL_FILE = MODELS_DIR / "beta_model.joblib"
 REPORT_FILE = MODELS_DIR / "peer_models_report.json"
-# The report of the first model version (one snapshot, EV/EBITDA and beta,
-# industry peers), kept to show how far we came (see docs/ml_learning_log.md).
-ITERATION_1_REPORT = MODELS_DIR / "archive" / "iteration_1_snapshot" / "peer_models_report.json"
 
-MULTIPLE_TARGETS = ["ev_ebitda", "ev_revenue"]
+# What we model -> the KIND of model. The kind decides how the target is
+# computed: "multiple" = in logs (a percentage adjustment), "beta" = a plain difference.
+TARGETS = {"ev_ebitda": "multiple", "ev_revenue": "multiple", "beta": "beta"}
+TARGET_NAMES = {"ev_ebitda": "EV/EBITDA", "ev_revenue": "EV/Revenue", "beta": "unlevered beta"}
 PEER_METHODS = ["similarity", "industry"]
-KIND_NAMES = {"ev_ebitda": "EV/EBITDA", "ev_revenue": "EV/Revenue", "beta": "unlevered beta"}
+REGIONS = ["US", "Europe", "Switzerland"]
 
 # HYPERPARAMETERS are the settings of a model that are not learned from the
 # data but chosen by us (e.g. how strong the Ridge penalty is). We choose them
-# by an INNER cross-validation that only uses the training rows of a split and
-# is also grouped by company (INNER_FOLDS folds): try every candidate, keep the
-# one with the smallest error on the inner held-out companies. The test rows of
-# the outer split are never used for this choice.
+# by an INNER cross-validation that only uses the training rows of a split
+# (see tune). These are the candidates:
 INNER_FOLDS = 3
-
-# Ridge: the penalty strength alpha (larger = smaller weights = more cautious).
-RIDGE_ALPHAS = [1.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0]
-
-# Gradient boosting: tree size (max_leaf_nodes = depth of the trees), minimum
-# rows per leaf and learning rate (how big each correction step is).
-BOOSTING_GRID = [
-    {"max_leaf_nodes": 7, "min_samples_leaf": 50, "learning_rate": 0.05},
-    {"max_leaf_nodes": 15, "min_samples_leaf": 30, "learning_rate": 0.05},
-    {"max_leaf_nodes": 15, "min_samples_leaf": 100, "learning_rate": 0.1},
-    {"max_leaf_nodes": 31, "min_samples_leaf": 20, "learning_rate": 0.1},
-]
-BOOSTING_FIXED = {"max_iter": 200, "l2_regularization": 1.0}
-# Neural network (stage E, ml/experiments.py): size of the hidden layers and penalty alpha.
-MLP_GRID = [{"hidden_layer_sizes": hidden, "alpha": alpha}
-            for hidden in [(32,), (64, 32)] for alpha in [0.01, 1.0]]
-# Used when tuning is switched off (fast experiments).
+CANDIDATES = {
+    # Ridge: the penalty strength alpha (larger = smaller weights = more cautious).
+    "ridge": [{"alpha": 1.0}, {"alpha": 10.0}, {"alpha": 30.0}, {"alpha": 100.0}, {"alpha": 300.0},
+              {"alpha": 1000.0}, {"alpha": 3000.0}],
+    # Gradient boosting: tree size (max_leaf_nodes), minimum rows per leaf and
+    # learning rate (how big each correction step is).
+    "boosting": [
+        {"max_leaf_nodes": 7, "min_samples_leaf": 50, "learning_rate": 0.05},
+        {"max_leaf_nodes": 15, "min_samples_leaf": 30, "learning_rate": 0.05},
+        {"max_leaf_nodes": 15, "min_samples_leaf": 100, "learning_rate": 0.1},
+        {"max_leaf_nodes": 31, "min_samples_leaf": 20, "learning_rate": 0.1},
+    ],
+    # Neural network (only in ml/experiments.py): size of the hidden layers and penalty alpha.
+    "mlp": [
+        {"hidden_layer_sizes": (32,), "alpha": 0.01},
+        {"hidden_layer_sizes": (32,), "alpha": 1.0},
+        {"hidden_layer_sizes": (64, 32), "alpha": 0.01},
+        {"hidden_layer_sizes": (64, 32), "alpha": 1.0},
+    ],
+}
+# Gradient boosting settings when tuning is switched off (faster experiments).
 BOOSTING_DEFAULT = {"max_leaf_nodes": 15, "min_samples_leaf": 30, "learning_rate": 0.05}
 
 # The training target is "winsorized" to this range (multiple: log difference,
@@ -156,10 +139,8 @@ BOOSTING_DEFAULT = {"max_leaf_nodes": 15, "min_samples_leaf": 30, "learning_rate
 # The evaluation uses the real, unclipped values.
 TARGET_LIMITS = {"multiple": (-1.5, 1.5), "beta": (-1.0, 1.0)}
 
-# Range of the football field bar: these quantiles of the cross-validated errors.
+# Range of the football field bar: these quantiles of the test errors.
 RANGE_QUANTILES = (0.25, 0.75)
-
-REGIONS = ["US", "Europe", "Switzerland"]
 
 # Names of the methods in the results tables.
 SECTOR = "Baseline: sector median (LOO, same year)"
@@ -173,25 +154,13 @@ def method_name(peer_method, model):
     return f"{peer_method.capitalize()} peers + {MODEL_NAMES[model]}"
 
 
-# One "natural" step per metric for the coefficients in plain words: 5
-# percentage points for ratios, 10 times the revenue for size, 1 turn of EBITDA for debt.
-WORDS_STEP = {"pp": 0.05, "size": 1.0, "x": 1.0}
-
-
 # ---------------------------------------------------------------------------
-# Target: value <-> "how far above / below the peer median"
+# 2. The target and the models
 # ---------------------------------------------------------------------------
-
-def target_from_values(kind, actual, peer_median):
-    """Multiple: log(actual) - log(peer median). Beta: actual - peer median."""
-    actual, peer_median = np.asarray(actual, dtype=float), np.asarray(peer_median, dtype=float)
-    if kind == "multiple":
-        return np.log(actual) - np.log(peer_median)
-    return actual - peer_median
-
 
 def value_from_target(kind, peer_median, target):
-    """The opposite: multiple = peer median x exp(target), beta = peer median + target."""
+    """From the model's prediction back to a value: multiple = peer median x exp(target),
+    beta = peer median + target. (The target itself is computed in panel.peer_table.)"""
     peer_median, target = np.asarray(peer_median, dtype=float), np.asarray(target, dtype=float)
     if kind == "multiple":
         return peer_median * np.exp(target)
@@ -203,10 +172,6 @@ def clipped_target(kind, target):
     low, high = TARGET_LIMITS[kind]
     return np.clip(np.asarray(target, dtype=float), low, high)
 
-
-# ---------------------------------------------------------------------------
-# The models
-# ---------------------------------------------------------------------------
 
 def make_ridge(numeric, alpha=100.0):
     """Ridge regression with the preparation steps (the app model).
@@ -230,9 +195,10 @@ def make_ridge(numeric, alpha=100.0):
     return Pipeline([("prepare", prepare), ("model", Ridge(alpha=alpha))])
 
 
-def make_boosting(numeric, settings=None):
-    """Gradient boosting (comparison model). It handles missing values itself;
-    sector and region are turned into category numbers by the OrdinalEncoder."""
+def make_boosting(numeric, **settings):
+    """Gradient boosting (comparison model): many small decision trees. It can learn
+    non-linear patterns but cannot be shown as a simple waterfall. It handles missing
+    values itself; sector and region become category numbers (OrdinalEncoder)."""
     prepare = ColumnTransformer(
         [
             ("category", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=np.nan),
@@ -241,74 +207,40 @@ def make_boosting(numeric, settings=None):
         ],
         verbose_feature_names_out=False,
     ).set_output(transform="pandas")
-    model = HistGradientBoostingRegressor(categorical_features=rf.CATEGORICAL_FEATURES,
-                                          early_stopping=False, random_state=panel.RANDOM_SEED,
-                                          **BOOSTING_FIXED, **(settings or BOOSTING_DEFAULT))
+    model = HistGradientBoostingRegressor(categorical_features=rf.CATEGORICAL_FEATURES, early_stopping=False,
+                                          random_state=panel.RANDOM_SEED, max_iter=200, l2_regularization=1.0,
+                                          **settings)
     return Pipeline([("prepare", prepare), ("model", model)])
 
 
 def make_mlp(numeric, hidden_layer_sizes=(32,), alpha=0.01):
-    """A small neural network ("multi-layer perceptron", stage E) with the preparation steps.
+    """A small neural network ("multi-layer perceptron", only used in ml/experiments.py).
 
-    Inputs: like Ridge (missing values filled + "was missing" flags, all numbers
-    standardized - neural networks need inputs on the same scale - and sector /
-    region one-hot). Early stopping: 10% of the training rows are kept aside and
-    training stops when the error on them stops falling (against overfitting).
+    Inputs prepared like for Ridge (neural networks need inputs on the same
+    scale). Early stopping: 10% of the training rows are kept aside and training
+    stops when the error on them stops falling (against overfitting).
     """
-    ridge = make_ridge(numeric)
     network = MLPRegressor(hidden_layer_sizes=hidden_layer_sizes, alpha=alpha, early_stopping=True,
                            validation_fraction=0.1, n_iter_no_change=15, max_iter=300,
                            random_state=panel.RANDOM_SEED)
-    return Pipeline([("prepare", ridge.named_steps["prepare"]), ("model", network)])
+    return Pipeline([("prepare", make_ridge(numeric).named_steps["prepare"]), ("model", network)])
 
 
 def make_model(model, numeric, settings):
-    """model = "ridge" (settings = {"alpha": ...}), "boosting" (a BOOSTING_GRID entry)
-    or "mlp" (a MLP_GRID entry)."""
+    """model = "ridge", "boosting" or "mlp"; settings = one entry of CANDIDATES[model]."""
     if model == "ridge":
         return make_ridge(numeric, **settings)
-    if model == "mlp":
-        return make_mlp(numeric, **settings)
-    return make_boosting(numeric, settings)
-
-
-def candidates(model, tune=True):
-    """The hyperparameter candidates of a model."""
-    if model == "ridge":
-        return [{"alpha": alpha} for alpha in RIDGE_ALPHAS]
-    if model == "mlp":
-        return MLP_GRID
-    return BOOSTING_GRID if tune else [BOOSTING_DEFAULT]
-
-
-def tune(model, train, numeric, kind, time_growth=False, tune_boosting=True):
-    """Choose the hyperparameters of a model by inner cross-validation on the training rows only.
-
-    The inner folds are grouped by company (GroupKFold), like the outer split,
-    so the choice is tested on companies the inner model has not seen.
-    Returns the best settings (dict) and its inner MAE (in target units).
-    """
-    options = candidates(model, tune_boosting)
-    if len(options) == 1:
-        return options[0], None
-    features = model_input(train, numeric, time_growth)
-    target = train["target"].to_numpy(dtype=float)
-    clipped = clipped_target(kind, target)
-    groups = train["ticker"].to_numpy()
-    scores = []
-    for settings in options:
-        errors = []
-        for fit_rows, check_rows in GroupKFold(n_splits=INNER_FOLDS).split(features, groups=groups):
-            fitted = make_model(model, numeric, settings).fit(features.iloc[fit_rows], clipped[fit_rows])
-            errors.append(np.mean(np.abs(fitted.predict(features.iloc[check_rows]) - target[check_rows])))
-        scores.append((float(np.mean(errors)), settings))
-    best_error, best = min(scores, key=lambda pair: pair[0])
-    return best, best_error
+    if model == "boosting":
+        return make_boosting(numeric, **settings)
+    return make_mlp(numeric, **settings)
 
 
 def model_input(table, numeric, time_growth=False):
-    """The feature columns of a table. time_growth=True uses the growth forecast
-    of the time split (a growth model that only saw base years <= 2015)."""
+    """The feature columns of a peer table (panel.peer_table).
+
+    time_growth=True: use the growth forecast of a growth model that has not seen
+    the test years (column predicted_growth_time) instead of the normal one.
+    """
     features = table[list(numeric) + rf.CATEGORICAL_FEATURES].copy()
     growth = rf.feature_name("predicted_growth")
     if time_growth and growth in features.columns:
@@ -316,12 +248,42 @@ def model_input(table, numeric, time_growth=False):
     return features
 
 
+def fit_model(model, numeric, kind, train, settings, time_growth=False):
+    """One model with the given settings, fitted on the rows of train (target clipped)."""
+    return make_model(model, numeric, settings).fit(model_input(train, numeric, time_growth),
+                                                    clipped_target(kind, train["target"]))
+
+
+def tune(model, train, numeric, kind, time_growth=False, tune_boosting=True):
+    """Choose the hyperparameters of a model by an inner cross-validation on the training rows only.
+
+    The training rows are cut into INNER_FOLDS parts by company (GroupKFold).
+    Every candidate is fitted on 2 parts and checked on the third, 3 times; the
+    candidate with the smallest average error wins. The test rows of the outer
+    split are never used for this choice.
+    """
+    options = CANDIDATES[model]
+    if model == "boosting" and not tune_boosting:
+        return BOOSTING_DEFAULT
+    target = train["target"].to_numpy(dtype=float)
+    groups = train["ticker"].to_numpy()
+    scores = []
+    for settings in options:
+        errors = []
+        for fit_rows, check_rows in GroupKFold(n_splits=INNER_FOLDS).split(train, groups=groups):
+            fitted = fit_model(model, numeric, kind, train.iloc[fit_rows], settings, time_growth)
+            predicted = fitted.predict(model_input(train.iloc[check_rows], numeric, time_growth))
+            errors.append(np.mean(np.abs(predicted - target[check_rows])))
+        scores.append(float(np.mean(errors)))
+    return options[int(np.argmin(scores))]
+
+
 # ---------------------------------------------------------------------------
-# Splitting a Ridge prediction into one part per feature (for the waterfall)
+# 3. Explaining a Ridge model
 # ---------------------------------------------------------------------------
 
 def ridge_contributions(pipeline, feature_table, numeric):
-    """Split the Ridge prediction of ONE company into parts that add up exactly.
+    """Split the Ridge prediction of ONE company into parts that add up exactly (for the waterfall).
 
     A Ridge prediction is: intercept + sum over all prepared columns of
     (weight x prepared value). We give every numeric feature the part of its
@@ -358,7 +320,11 @@ def ridge_contributions(pipeline, feature_table, numeric):
 
 def coefficients_in_words(pipeline, kind, metrics):
     """The Ridge weights in plain words, e.g.
-    '+5 pp forecast revenue growth vs peers -> multiple +6.1%'."""
+    '+5 pp forecast revenue growth vs peers -> multiple +6.1%'.
+
+    The weights belong to the standardized features, so each one is first
+    converted back: effect of one "natural" step = weight / standard deviation x step.
+    """
     prepare = pipeline.named_steps["prepare"]
     weights = pipeline.named_steps["model"].coef_
     names = list(prepare.get_feature_names_out())
@@ -374,8 +340,10 @@ def coefficients_in_words(pipeline, kind, metrics):
         weight = weights[names.index(f"numeric__{feature}")]
         scale = scaler.scale_[numeric_names.index(feature)]
         if metric in rf.METRIC_INFO:
+            # One natural step per unit: 5 percentage points for ratios, 10 times
+            # the revenue for size (1 in log10), 1 turn of EBITDA for debt.
             label, unit = rf.METRIC_INFO[metric]
-            step = WORDS_STEP[unit]
+            step = {"pp": 0.05, "size": 1.0, "x": 1.0}[unit]
             step_text = {"pp": f"+{step * 100:.0f} pp {label}", "size": f"10 times the revenue ({label})",
                          "x": f"+{step:.0f}x {label}"}[unit]
         else:
@@ -400,11 +368,11 @@ def coefficients_in_words(pipeline, kind, metrics):
 
 
 # ---------------------------------------------------------------------------
-# Error measures
+# 4. Error measures
 # ---------------------------------------------------------------------------
 
 def segments(regions):
-    """The groups we report errors for: all rows and each region."""
+    """The groups we report errors for: all rows and each region. {name: True/False per row}."""
     regions = np.asarray(regions)
     groups = {"overall": np.ones(len(regions), dtype=bool)}
     for region in REGIONS:
@@ -413,7 +381,15 @@ def segments(regions):
 
 
 def error_summary(actual, regions, predicted, reference, kind):
-    """MAE, median absolute error and '% closer than the reference' (industry peer median) per region."""
+    """The errors of one method, overall and per region:
+
+    mae          mean absolute error: average distance to the actual value
+                 (in turns "x" for multiples, in beta units for beta)
+    median_ae    median absolute error (less sensitive to a few huge errors)
+    closer_than_industry_median_pct   % of rows where the method is closer to the
+                 actual value than the reference (the classic industry peer median)
+    mae_log      (multiples) MAE in logs = roughly the average percentage error
+    """
     actual, predicted, reference = (np.asarray(a, dtype=float) for a in (actual, predicted, reference))
     errors = np.abs(predicted - actual)
     reference_errors = np.abs(reference - actual)
@@ -436,7 +412,11 @@ def error_summary(actual, regions, predicted, reference, kind):
 
 
 def summarize(predictions, rows, mask, kind):
-    """error_summary of every method on the rows in mask (only rows every method predicted)."""
+    """error_summary of every method on the rows in mask.
+
+    predictions: {method name: one predicted value per row}. Only rows that
+    EVERY method predicted are used, so all methods are compared on the same rows.
+    """
     complete = mask.copy()
     for values in predictions.values():
         complete &= np.isfinite(values)
@@ -446,11 +426,19 @@ def summarize(predictions, rows, mask, kind):
             for method, values in predictions.items()}
 
 
-def residual_quantiles(residuals, regions):
-    """25% and 75% quantile of the cross-validated errors in target units (overall and per region).
+def value_mae(kind, table, target_predictions):
+    """MAE in value units (turns of EBITDA / revenue, or beta) of target predictions on a peer table."""
+    predicted = value_from_target(kind, table["peer_median"], target_predictions)
+    return float(np.mean(np.abs(predicted - table["actual"].to_numpy(dtype=float))))
 
+
+def residual_quantiles(residuals, regions):
+    """25% and 75% quantile of the test errors in target units (overall and per region).
+
+    They give the range of the football field bar:
     multiple: log(actual) - log(adjusted multiple)  -> range = adjusted x exp(q)
     beta:     actual - adjusted beta                -> range = adjusted + q
+    So in about half of the test cases the actual value was inside the range.
     """
     residuals = np.asarray(residuals, dtype=float)
     ok = np.isfinite(residuals)
@@ -465,48 +453,8 @@ def residual_quantiles(residuals, regions):
 
 
 # ---------------------------------------------------------------------------
-# Evaluation of one model kind (stages B and D)
+# 5. The evaluation
 # ---------------------------------------------------------------------------
-
-class TableCache:
-    """Peer tables of one set of rows, built only once per peer setting.
-
-    stats_mask: rows (training companies) used for the standardization of the
-    similarity financials.
-    """
-
-    def __init__(self, rows, vectors, kind, stats_mask=None):
-        self.rows, self.vectors, self.kind, self.stats_mask, self.tables = rows, vectors, kind, stats_mask, {}
-
-    def get(self, method, settings=None):
-        key = (method,) if method == "industry" else (method, settings["text_weight"],
-                                                       settings["sector_penalty"], settings["k"])
-        if key not in self.tables:
-            self.tables[key] = panel.peer_table(self.rows, method, self.vectors, settings, self.kind,
-                                                self.stats_mask)
-        return self.tables[key]
-
-
-def fit_and_predict(model, numeric, kind, train, tests, settings, time_growth=False):
-    """Fit one model with the given settings on train; return (fitted model, train
-    predictions, [target predictions for each table in tests])."""
-    fitted = make_model(model, numeric, settings).fit(model_input(train, numeric, time_growth),
-                                                      clipped_target(kind, train["target"]))
-    train_predictions = fitted.predict(model_input(train, numeric, time_growth))
-    return fitted, train_predictions, [fitted.predict(model_input(test, numeric, time_growth))
-                                       if len(test) else np.array([]) for test in tests]
-
-
-def put(array, table, values):
-    """Write values into array at the positions table['row_id']."""
-    array[table["row_id"].to_numpy()] = values
-
-
-def value_mae(kind, table, target_predictions):
-    """MAE in value units (turns of EBITDA / revenue, or beta) of target predictions on a table."""
-    predicted = value_from_target(kind, table["peer_median"], target_predictions)
-    return float(np.mean(np.abs(predicted - table["actual"].to_numpy(dtype=float))))
-
 
 # The splits, from the strictest (the MAIN evaluation) to the less strict ones.
 MAIN_SPLIT = "company_time_split"
@@ -521,28 +469,32 @@ SPLIT_EXPLANATIONS = {
 
 
 def split_definitions(rows, folds, kind):
-    """The splits of the evaluation: {name: [(train mask, test mask, test fold or None), ...]}.
+    """The splits of the evaluation: {name: [(train mask, test mask, strict fold or None), ...]}.
 
-    company_time_split  the MAIN test: for each company fold, train on the OTHER
-                        companies' years <= 2018 and test on THIS fold's companies'
-                        years >= 2021. 2019-2020 are a gap (their 3-year growth
-                        targets and market regime would overlap with the test years).
-    cv                  5 folds by company: train on 4/5 of the companies (all years),
-                        test on the other 1/5 (all years). Leaks time.
-    time_split          train on fiscal years <= 2018 (all companies), test on years
-                        >= 2021. Leaks the company.
+    Every company has a fixed fold number 0-4 (panel.company_folds). A split has
+    one or more PARTS; each part says which rows are for training and which for
+    testing (True/False per row).
+
+    company_time_split  5 parts. Part i: train on the companies NOT in fold i,
+                        fiscal years <= 2018; test on the companies of fold i, years
+                        >= 2021. 2019-2020 are a gap (their 3-year growth targets and
+                        market regime would overlap with the test years).
+                        "strict fold" = i: everything is refitted without fold i.
+    cv                  5 parts. Part i: train on the companies not in fold i (all
+                        years), test on the companies of fold i (all years).
+    time_split          1 part: train on years <= 2018, test on years >= 2021.
     Beta only has one date (today), so for beta there is only the company split.
     """
     fold_of_row = rows["ticker"].map(folds).to_numpy()
+    all_folds = range(panel.FOLDS)
     splits = {}
     if kind == "multiple":
         early = (rows["fiscal_year"] <= panel.TIME_TRAIN_LAST_YEAR).to_numpy()
         late = (rows["fiscal_year"] >= panel.TIME_TEST_FIRST_YEAR).to_numpy()
-        if early.sum() > 200 and late.sum() > 50:
-            splits["company_time_split"] = [((fold_of_row != fold) & early, (fold_of_row == fold) & late, fold)
-                                            for fold in range(panel.FOLDS)]
-    splits["cv"] = [(fold_of_row != fold, fold_of_row == fold, None) for fold in range(panel.FOLDS)]
-    if kind == "multiple" and "company_time_split" in splits:
+        splits["company_time_split"] = [((fold_of_row != fold) & early, (fold_of_row == fold) & late, fold)
+                                        for fold in all_folds]
+    splits["cv"] = [(fold_of_row != fold, fold_of_row == fold, None) for fold in all_folds]
+    if kind == "multiple":
         splits["time_split"] = [(early, late, None)]
     return splits
 
@@ -552,45 +504,114 @@ def main_split(result):
     return MAIN_SPLIT if MAIN_SPLIT in result else "cv"
 
 
-def evaluate_kind(rows, sources, vector_factory, kind="multiple", with_text=True, snapshots=None,
+def empty(length):
+    """An array of `length` missing values (NaN), to be filled in step by step."""
+    return np.full(length, np.nan)
+
+
+def put(array, table, values):
+    """Write values into array at the positions table['row_id'] (the row numbers of the full table)."""
+    array[table["row_id"].to_numpy()] = values
+
+
+def new_peer_tables(rows, vectors, kind, stats_mask=None):
+    """A store for the peer tables of one set of rows (see peer_table).
+
+    Building a peer table (peers, peer medians and relative features of every
+    row) takes a while, and the same table is needed in several parts of the
+    evaluation, so every table is only built once and kept in "built".
+    stats_mask: the training rows (see panel.similarity_inputs).
+    """
+    return {"rows": rows.assign(row_id=np.arange(len(rows))), "vectors": vectors, "kind": kind,
+            "stats_mask": stats_mask, "built": {}}
+
+
+def peer_table(store, method, similarity_settings=None):
+    """The peer table of a store for one peer method (panel.peer_table), built only the first time."""
+    if method == "industry":
+        key, settings = "industry", None
+    else:
+        settings = similarity_settings
+        key = (settings["text_weight"], settings["sector_penalty"], settings["k"])
+    if key not in store["built"]:
+        store["built"][key] = panel.peer_table(store["rows"], method, store["vectors"], settings,
+                                               store["kind"], store["stats_mask"])
+    return store["built"][key]
+
+
+def baseline_predictions(store):
+    """The 'predictions' of the methods without ML for all rows of a store: the industry
+    peer median and the sector median. The similarity peer median is filled in later
+    (its peers depend on the tuned similarity settings)."""
+    industry = peer_table(store, "industry")
+    predictions = {name: empty(len(store["rows"])) for name in [SECTOR, INDUSTRY, SIMILARITY]}
+    put(predictions[INDUSTRY], industry, industry["peer_median"])
+    put(predictions[SECTOR], industry, industry["sector_median"])
+    return predictions
+
+
+def strict_store(rows, sources, make_vectors, kind, train_mask, test_fold):
+    """Everything that is FITTED, fitted again WITHOUT the test companies of one fold
+    (for the company + time split). Returns (store of peer tables, similarity errors).
+
+    - the text model (TF-IDF + SVD) only sees the descriptions of the training companies,
+    - the growth forecasts come from growth models that have not seen the test
+      companies and only base years <= 2015 (their 3-year targets end by 2018),
+    - the similarity financials are standardized with the training rows only.
+    """
+    train_tickers = set(rows["ticker"][rows["ticker"].map(sources["folds"]) != test_fold])
+    vectors = make_vectors(train_tickers)
+    growth = panel.oof_growth(sources, max_train_year=panel.TIME_TRAIN_LAST_YEAR - 3, test_fold=test_fold)
+    part_rows = panel.with_growth(panel.with_text(rows, vectors), growth)
+    errors = panel.similarity_errors(part_rows, vectors, kind=kind, stats_mask=train_mask, row_mask=train_mask)
+    return new_peer_tables(part_rows, vectors, kind, stats_mask=train_mask), errors
+
+
+def evaluate_kind(rows, sources, make_vectors, kind="multiple", with_text=True, snapshots=None,
                   models=("ridge", "boosting"), tune_boosting=True, splits_to_run=None,
                   extra_numeric=(), progress=None):
-    """Evaluate all methods for one target on all splits (stages B-E).
+    """Evaluate all methods for one target on all splits.
 
     rows:           panel rows (or beta rows) from panel.py
-    sources:        panel.load_sources (+ add_growth_forecasts)
-    vector_factory: function(train_tickers or None) -> description vectors (DataFrame,
-                    index = ticker) fitted only on those companies (None = all), or
-                    a function returning None (no text at all)
-    snapshots:      optional {name: snapshot rows}; the models of the company folds
-                    (cv split) also predict today's values of their test companies.
-    extra_numeric:  extra feature columns (e.g. "log_peer_median" for the MLP test)
+    sources:        from prepare_sources()
+    make_vectors:   function(train_tickers or None) -> description vectors (DataFrame,
+                    index = ticker) from a text model fitted only on those companies
+                    (None = all), or a function returning None (no text at all)
+    kind:           "multiple" or "beta"
+    snapshots:      optional {name: snapshot rows}: today's values. The models of the
+                    company split ("cv") also predict them for their test companies.
+    The other arguments are only used by ml/experiments.py: which models to
+    compare, whether gradient boosting is tuned, which splits to run, extra
+    feature columns.
 
-    In every part of a split, everything that is FITTED only uses the training
-    rows: the similarity weights and k, the model hyperparameters (inner
-    GroupKFold), the scalers inside the model pipelines. In the main split
-    (company + time) additionally the text model (TF-IDF + SVD), the
-    standardization of the similarity financials and the growth model (nested
-    out-of-fold, base years <= 2015) are fitted on the training companies only.
-    The TRAIN error (on the rows the model learned from) is reported next to the
-    TEST error: a much smaller train error than test error means OVERFITTING
-    (the model learned the training rows by heart instead of general rules).
+    What happens, for every split and every part of it:
+        1. choose the similarity settings (text weight, sector penalty, k) on the training rows
+        2. for both peer methods: take the peer table, cut it into training and test rows
+        3. for every model: tune it, fit it on the training rows, predict the test rows
+    At the end the predictions of all parts of a split are compared with the
+    actual values (summarize). The TRAIN error is reported next to the TEST
+    error: a much smaller train error means OVERFITTING (the model learned the
+    training rows by heart instead of general rules).
+
+    Returns a dict: "result" (all numbers, goes into the report) and what
+    final_bundle() needs ("residuals", "rows", "store", "settings_all").
     """
-    progress = progress or (lambda message: None)
+    if progress is None:
+        def progress(message):
+            pass                                    # no progress messages wanted
     folds = sources["folds"]
     numeric = rf.numeric_features(kind, with_text) + list(extra_numeric)
-    global_vectors = vector_factory(None)
-    rows = panel.with_text(rows, global_vectors).assign(row_id=np.arange(len(rows)))
-    global_cache = TableCache(rows, global_vectors, kind)
-    global_errors = {}
-    snapshots = {name: (panel.with_text(table, global_vectors).assign(row_id=np.arange(len(table))), None)
-                 for name, table in (snapshots or {}).items()}
-    snapshots = {name: (table, TableCache(table, global_vectors, kind)) for name, (table, _) in snapshots.items()}
 
-    def empty(n):
-        return np.full(n, np.nan)
+    # The "normal" setup, used wherever nothing has to be refitted: description
+    # vectors from the text model of all companies.
+    vectors = make_vectors(None)
+    store = new_peer_tables(panel.with_text(rows, vectors), vectors, kind)
+    rows = store["rows"]
+    snapshot_stores = {name: new_peer_tables(panel.with_text(table, vectors), vectors, kind)
+                       for name, table in (snapshots or {}).items()}
+    similarity_errors = None            # computed when it is first needed (it takes a while)
 
-    industry = global_cache.get("industry")
+    industry = peer_table(store, "industry")
     result = {
         "rows": int(len(rows)),
         "companies": int(rows["ticker"].nunique()),
@@ -605,136 +626,132 @@ def evaluate_kind(rows, sources, vector_factory, kind="multiple", with_text=True
         splits = {name: parts for name, parts in splits.items() if name in splits_to_run}
 
     for split, parts in splits.items():
+        # In the splits by time, the growth forecast must come from a growth
+        # model that has not seen the test years either (see model_input).
         time_growth = split != "cv"
-        predictions = {SECTOR: empty(len(rows)), INDUSTRY: empty(len(rows)), SIMILARITY: empty(len(rows))}
-        put(predictions[INDUSTRY], industry, industry["peer_median"])
-        put(predictions[SECTOR], industry, industry["sector_median"])
-        snap_predictions = {}
-        if split == "cv":
-            for name, (snap_rows, snap_cache) in snapshots.items():
-                snap_industry = snap_cache.get("industry")
-                snap_predictions[name] = {SECTOR: empty(len(snap_rows)), INDUSTRY: empty(len(snap_rows)),
-                                          SIMILARITY: empty(len(snap_rows))}
-                put(snap_predictions[name][INDUSTRY], snap_industry, snap_industry["peer_median"])
-                put(snap_predictions[name][SECTOR], snap_industry, snap_industry["sector_median"])
-        train_errors, split_residuals = {}, {method: empty(len(rows)) for method in PEER_METHODS}
-        chosen = {"similarity_settings": [], **{f"{model}_settings": {m: [] for m in PEER_METHODS}
-                                                for model in models}}
-        train_rows_per_part, test_rows = [], np.zeros(len(rows), dtype=bool)
 
-        for number, (train_mask, test_mask, test_fold) in enumerate(parts):
+        # The rows we predict in this split: its own test rows and, in the
+        # company split, also the snapshots. predictions[test set][method] =
+        # one value per row of that test set, filled in part by part.
+        test_stores = {split: store}
+        if split == "cv":
+            test_stores.update(snapshot_stores)
+        predictions = {}
+        for name, test_store in test_stores.items():
+            predictions[name] = baseline_predictions(test_store)
+
+        # What we collect while going through the parts:
+        ridge_residuals = {"similarity": empty(len(rows)), "industry": empty(len(rows))}   # errors of the app model
+        train_maes = {}                                  # {method name: [train MAE of each part]}
+        chosen = {"similarity_settings": []}             # the tuned settings of each part
+        for model in models:
+            chosen[f"{model}_settings"] = {"similarity": [], "industry": []}
+        train_rows_per_part = []
+        test_rows = np.zeros(len(rows), dtype=bool)      # True for every row that was a test row
+
+        for number, (train_mask, test_mask, strict_fold) in enumerate(parts):
             progress(f"{split}, part {number + 1} of {len(parts)}: preparing")
-            if test_fold is not None:
-                # Strict: refit text model, growth model and standardization on the training companies.
-                train_tickers = set(rows["ticker"][rows["ticker"].map(folds) != test_fold])
-                vectors = vector_factory(train_tickers)
-                part_rows = panel.with_text(rows, vectors)
-                part_rows = panel.with_growth(part_rows, panel.nested_oof_growth(
-                    sources, test_fold, panel.TIME_TRAIN_LAST_YEAR - 3))
-                cache = TableCache(part_rows, vectors, kind, stats_mask=train_mask)
-                errors = panel.similarity_errors(part_rows, vectors, kind=kind, stats_mask=train_mask,
-                                                 row_mask=train_mask)
+            if strict_fold is not None:
+                part_store, errors = strict_store(rows, sources, make_vectors, kind, train_mask, strict_fold)
             else:
-                cache = global_cache
-                if not global_errors:
-                    global_errors.update(panel.similarity_errors(rows, global_vectors, kind=kind))
-                errors = global_errors
+                if similarity_errors is None:
+                    similarity_errors = panel.similarity_errors(rows, vectors, kind=kind)
+                part_store, errors = store, similarity_errors
+
+            # 1. The similarity settings with the smallest error on the TRAINING rows.
             settings = panel.best_similarity_settings(errors, train_mask)
             chosen["similarity_settings"].append(settings)
             train_rows_per_part.append(int(train_mask.sum()))
             test_rows |= test_mask
+
             for method in PEER_METHODS:
                 progress(f"{split}, part {number + 1} of {len(parts)}, {method} peers")
-                table = cache.get(method, settings if method == "similarity" else None)
-                ids = table["row_id"].to_numpy()
-                train, test = table[train_mask[ids]], table[test_mask[ids]]
-                tests, snap_tests = [test], []
+                # 2. Training and test rows of this part (with the peers of this method).
+                table = peer_table(part_store, method, settings)
+                row_ids = table["row_id"].to_numpy()
+                train = table[train_mask[row_ids]]
+                tests = {split: table[test_mask[row_ids]]}
                 if split == "cv":
-                    for name, (snap_rows, snap_cache) in snapshots.items():
-                        snap_table = snap_cache.get(method, settings if method == "similarity" else None)
-                        snap_test = snap_table[snap_table["ticker"].map(folds).to_numpy() == number]
-                        snap_tests.append((name, snap_test))
-                        tests.append(snap_test)
+                    # Snapshot rows of the test companies of this part (fold number = part number).
+                    for name, snapshot_store in snapshot_stores.items():
+                        snapshot_table = peer_table(snapshot_store, method, settings)
+                        tests[name] = snapshot_table[snapshot_table["ticker"].map(folds).to_numpy() == number]
                 if method == "similarity":
-                    put(predictions[SIMILARITY], test, test["peer_median"])
-                    for name, snap_test in snap_tests:
-                        put(snap_predictions[name][SIMILARITY], snap_test, snap_test["peer_median"])
+                    for name, test in tests.items():
+                        put(predictions[name][SIMILARITY], test, test["peer_median"])
+
+                # 3. Tune, fit and predict with every model.
                 for model in models:
                     name_m = method_name(method, model)
-                    predictions.setdefault(name_m, empty(len(rows)))
-                    best, _ = tune(model, train, numeric, kind, time_growth, tune_boosting)
+                    best = tune(model, train, numeric, kind, time_growth, tune_boosting)
                     chosen[f"{model}_settings"][method].append(best)
-                    _, train_predicted, predicted = fit_and_predict(model, numeric, kind, train, tests, best,
-                                                                    time_growth)
-                    train_errors.setdefault(name_m, []).append(value_mae(kind, train, train_predicted))
-                    put(predictions[name_m], test, value_from_target(kind, test["peer_median"], predicted[0]))
-                    if model == "ridge":
-                        put(split_residuals[method], test, test["target"].to_numpy() - predicted[0])
-                    for (name, snap_test), values in zip(snap_tests, predicted[1:]):
-                        snap_predictions[name].setdefault(name_m, empty(len(snapshots[name][0])))
-                        put(snap_predictions[name][name_m], snap_test,
-                            value_from_target(kind, snap_test["peer_median"], values))
+                    fitted = fit_model(model, numeric, kind, train, best, time_growth)
+                    train_predicted = fitted.predict(model_input(train, numeric, time_growth))
+                    if name_m not in train_maes:
+                        train_maes[name_m] = []
+                    train_maes[name_m].append(value_mae(kind, train, train_predicted))
+                    for name, test in tests.items():
+                        if name_m not in predictions[name]:
+                            predictions[name][name_m] = empty(len(test_stores[name]["rows"]))
+                        if len(test) == 0:
+                            continue
+                        predicted = fitted.predict(model_input(test, numeric, time_growth))
+                        put(predictions[name][name_m], test, value_from_target(kind, test["peer_median"], predicted))
+                        if name == split and model == "ridge":
+                            # Errors of the app model in target units, for the range of the bar.
+                            put(ridge_residuals[method], test, test["target"].to_numpy() - predicted)
 
-        result[split] = summarize(predictions, rows, test_rows, kind)
-        for name_m, values in train_errors.items():
+        # All parts are done: compare the predictions with the actual values.
+        result[split] = summarize(predictions[split], rows, test_rows, kind)
+        for name_m, values in train_maes.items():
             result[split][name_m]["overall"]["train_mae"] = round(float(np.mean(values)), 3)
-        result[f"{split}_rows"] = {"train_rows_per_part": train_rows_per_part,
-                                   "test_rows": int(test_rows.sum())}
+        result[f"{split}_rows"] = {"train_rows_per_part": train_rows_per_part, "test_rows": int(test_rows.sum())}
         result[f"{split}_settings"] = chosen
-        residuals[split] = split_residuals
-        for name, values in snap_predictions.items():
-            snap_rows = snapshots[name][0]
-            result[name] = summarize(values, snap_rows, np.ones(len(snap_rows), dtype=bool), kind)
+        residuals[split] = ridge_residuals
+        if split == "cv":
+            for name, snapshot_store in snapshot_stores.items():
+                snapshot_rows = snapshot_store["rows"]
+                result[name] = summarize(predictions[name], snapshot_rows,
+                                         np.ones(len(snapshot_rows), dtype=bool), kind)
 
-    if not global_errors and "ridge" in models:
-        global_errors.update(panel.similarity_errors(rows, global_vectors, kind=kind))
-    settings_all = panel.best_similarity_settings(global_errors) if global_errors else None
+    # The similarity settings of the final models: the best ones on ALL rows.
+    if similarity_errors is None:
+        similarity_errors = panel.similarity_errors(rows, vectors, kind=kind)
+    settings_all = panel.best_similarity_settings(similarity_errors)
     result["similarity_settings_all_rows"] = settings_all
-    return {"result": result, "residuals": residuals, "rows": rows, "cache": global_cache,
+    return {"result": result, "residuals": residuals, "rows": rows, "store": store,
             "settings_all": settings_all}
 
 
 # ---------------------------------------------------------------------------
-# Final models (trained on all rows)
+# 6. The final models (trained on all rows)
 # ---------------------------------------------------------------------------
 
-def final_bundle(evaluation, method, kind, target_name, with_text, trained_at):
+def final_bundle(evaluation, method, kind, with_text, trained_at):
     """Fit the final Ridge on ALL rows for one peer method and pack everything the app needs.
 
     The range of the football field bar uses the errors of the MAIN split
     (the most honest estimate of the error on new companies and new years).
     """
     numeric = rf.numeric_features(kind, with_text)
-    settings = evaluation["settings_all"] if method == "similarity" else None
-    table = evaluation["cache"].get(method, settings)
-    best, _ = tune("ridge", table, numeric, kind)
-    fitted = make_ridge(numeric, **best).fit(model_input(table, numeric), clipped_target(kind, table["target"]))
-    rows = evaluation["rows"]
+    table = peer_table(evaluation["store"], method, evaluation["settings_all"])
+    best = tune("ridge", table, numeric, kind)
+    fitted = fit_model("ridge", numeric, kind, table, best)
     split = main_split(evaluation["result"])
-    quantiles = residual_quantiles(evaluation["residuals"][split][method], rows["region"])
-    ridge_name = method_name(method, "ridge")
     return {
-        "target": target_name,
         "kind": kind,
         "peer_method": method,
         "model": fitted,
-        "model_name": "Ridge regression",
         "numeric_features": numeric,
-        "categorical_features": rf.CATEGORICAL_FEATURES,
         "metrics_used": rf.metrics_for(kind, with_text),
         "with_text": with_text,
-        "similarity_settings": settings,
-        "residual_quantiles": quantiles,
-        "residual_quantiles_split": split,
-        "target_limits": TARGET_LIMITS[kind],
-        "min_peers": pg.MIN_PEERS,
-        "alpha": float(fitted.named_steps["model"].alpha),
-        "train_mae_all_rows": round(value_mae(kind, table, fitted.predict(model_input(table, numeric))), 3),
-        "test_results_main_split": evaluation["result"][split][ridge_name],
+        "similarity_settings": evaluation["settings_all"] if method == "similarity" else None,
+        "residual_quantiles": residual_quantiles(evaluation["residuals"][split][method],
+                                                 evaluation["rows"]["region"]),
+        "alpha": float(best["alpha"]),
         "coefficients_in_words": coefficients_in_words(fitted, kind, rf.metrics_for(kind, with_text)),
         "trained_at": trained_at,
         "training_rows": int(len(table)),
-        "sklearn_version": sklearn.__version__,
     }
 
 
@@ -745,119 +762,113 @@ def better_method(result):
 
 
 # ---------------------------------------------------------------------------
-# Main function
+# 7. The whole run
 # ---------------------------------------------------------------------------
 
-def no_progress(message, fraction):
-    """Default progress function: print the message."""
-    print(f"[{fraction:4.0%}] {message}", flush=True)
-
-
-def prepare_sources(progress, multiples_history=None):
-    """Text model + all inputs of the panel (incl. out-of-fold growth forecasts)."""
-    sources = panel.load_sources(lambda message, fraction: progress(message, 0.02 + 0.1 * fraction),
-                                 multiples_history=multiples_history)
+def prepare_sources(progress):
+    """Load the database and prepare everything the evaluation needs (a dict, see panel.load_sources):
+    the metrics of every company and year, the text model and the growth forecasts."""
+    progress("Loading the database and computing the metrics of every company and fiscal year", 0.02)
+    sources = panel.load_sources()
     progress("Fitting the text model (TF-IDF + SVD of the business descriptions)", 0.12)
     sources["text_report"] = tf.train_and_save(sources["companies"])
     sources["vectors"] = tf.load_company_vectors()
     progress("Out-of-fold growth forecasts (5 growth models, each without one fold of companies)", 0.15)
-    panel.add_growth_forecasts(sources)
+    sources["growth_oof"] = panel.oof_growth(sources)
+    sources["growth_oof_time"] = panel.oof_growth(sources, max_train_year=panel.TIME_TRAIN_LAST_YEAR - 3)
     return sources
 
 
 def text_vector_factory(sources):
-    """function(train_tickers) -> TF-IDF + SVD description vectors fitted on those companies
-    (None = all companies: the saved vectors)."""
-    def vectors(train_tickers):
+    """The make_vectors function of evaluate_kind for our text model (TF-IDF + SVD):
+    function(train_tickers) -> description vectors from a text model fitted on those
+    companies only (None = all companies: the saved vectors)."""
+    def make_vectors(train_tickers):
         if train_tickers is None:
             return sources["vectors"]
         return tf.tfidf_vectors(sources["companies"], train_tickers)
-    return vectors
+    return make_vectors
 
 
-def train_and_save(progress=None, multiples_history=None, with_text=True):
+def print_progress(message, fraction):
+    """The default progress function: print the message with the % done."""
+    print(f"[{fraction:4.0%}] {message}", flush=True)
+
+
+def train_and_save(progress=None, with_text=True):
     """Train, evaluate and save all peer models. Returns the report (a dict).
 
     progress: optional function progress(message, fraction between 0 and 1),
-    e.g. for a progress bar in Streamlit.
+    e.g. for a progress bar in Streamlit. Default: print the message.
     """
-    progress = progress or no_progress
+    if progress is None:
+        progress = print_progress
     started = time.time()
     trained_at = datetime.now().isoformat(timespec="seconds")
-    sources = prepare_sources(progress, multiples_history)
+
+    # --- 1. Load and prepare the data ----------------------------------------
+    sources = prepare_sources(progress)
     vectors = sources["vectors"]
-    if sources["multiples_history"] is None:
-        raise FileNotFoundError(f"{panel.MULTIPLES_HISTORY_FILE} is missing: the multiple models need it.")
 
     report = {
         "trained_at": trained_at,
         "companies_in_database": int(len(sources["companies"])),
-        "min_peers": pg.MIN_PEERS,
-        "folds": f"{panel.FOLDS}-fold GroupKFold by company (fixed fold per company, seed {panel.RANDOM_SEED})",
+        "folds": f"{panel.FOLDS} company folds (fixed fold per company, seed {panel.RANDOM_SEED})",
         "time_split": f"train fiscal years <= {panel.TIME_TRAIN_LAST_YEAR}, test >= {panel.TIME_TEST_FIRST_YEAR}",
-        "company_time_split": "5 company folds; train on the other companies' years <= "
-                              f"{panel.TIME_TRAIN_LAST_YEAR}, test on the fold's years >= {panel.TIME_TEST_FIRST_YEAR}",
         "hyperparameters": f"tuned by {INNER_FOLDS}-fold GroupKFold (by company) on the training rows of each split",
         "snapshot": "today's EV / EBITDA (revenue) of the last fiscal year (what the app uses)",
-        "snapshot_ttm": "today's EV / Yahoo TTM EBITDA (revenue) from companies.csv (what iteration 1 used)",
+        "snapshot_ttm": "today's EV / Yahoo TTM EBITDA (revenue) from companies.csv (what the first version used)",
         "text_model": sources["text_report"],
         "with_text_features": with_text,
         "sklearn_version": sklearn.__version__,
     }
-    if ITERATION_1_REPORT.exists():
-        with open(ITERATION_1_REPORT, encoding="utf-8") as file:
-            old = json.load(file)
-        report["iteration_1_snapshot"] = {
-            "description": "first version: one snapshot (today's multiples), EV/EBITDA and beta, "
-                           "industry peers, Ridge adjustment, 5-fold KFold",
-            "trained_at": old.get("trained_at"),
-            "ev_ebitda": old.get("multiple", {}).get("results"),
-            "beta": old.get("beta", {}).get("results"),
-        }
-    multiple_bundles = {"trained_at": trained_at}
-    for number, target in enumerate(MULTIPLE_TARGETS):
-        start = 0.2 + 0.3 * number
-        say = lambda message, s=start: progress(f"{KIND_NAMES[target]}: {message}", s)
-        say("building the panel")
-        rows = panel.panel_rows(sources, target, vectors)
-        snapshots = {"snapshot": panel.snapshot_rows(sources, target, vectors, basis="fiscal_year"),
-                     "snapshot_ttm": panel.snapshot_rows(sources, target, vectors, basis="ttm")}
-        evaluation = evaluate_kind(rows, sources, text_vector_factory(sources), "multiple", with_text,
+
+    # --- 2. One target after the other: evaluate, then train the final models ---
+    all_bundles = {}
+    for number, (target, kind) in enumerate(TARGETS.items()):
+        def say(message, name=TARGET_NAMES[target], fraction=0.2 + 0.25 * number):
+            progress(f"{name}: {message}", fraction)
+
+        say("building the rows")
+        if kind == "multiple":
+            # The panel: one row per company and fiscal year. Snapshots: today's multiples.
+            rows = panel.panel_rows(sources, target, vectors)
+            snapshots = {"snapshot": panel.snapshot_rows(sources, target, vectors, basis="fiscal_year"),
+                         "snapshot_ttm": panel.snapshot_rows(sources, target, vectors, basis="ttm")}
+        else:
+            rows, snapshots = panel.beta_rows(sources, vectors), None
+
+        evaluation = evaluate_kind(rows, sources, text_vector_factory(sources), kind, with_text,
                                    snapshots, progress=say)
+
         say("training the final models on all rows")
-        bundles = {method: final_bundle(evaluation, method, "multiple", target, with_text, trained_at)
+        bundles = {method: final_bundle(evaluation, method, kind, with_text, trained_at)
                    for method in PEER_METHODS}
+        # The app uses the peer method that was better in the main split (unless told otherwise).
         bundles["default_peer_method"] = better_method(evaluation["result"])
-        multiple_bundles[target] = bundles
-        report[target] = dict(evaluation["result"], default_peer_method=bundles["default_peer_method"],
-                              years=[int(rows["fiscal_year"].min()), int(rows["fiscal_year"].max())],
-                              coefficients_in_words={m: bundles[m]["coefficients_in_words"] for m in PEER_METHODS},
-                              residual_quantiles={m: bundles[m]["residual_quantiles"] for m in PEER_METHODS},
-                              ridge_alpha={m: bundles[m]["alpha"] for m in PEER_METHODS})
+        all_bundles[target] = bundles
 
-    progress("Beta: evaluating and training", 0.85)
-    rows = panel.beta_rows(sources, vectors)
-    evaluation = evaluate_kind(rows, sources, text_vector_factory(sources), "beta", with_text,
-                               progress=lambda message: progress(f"beta: {message}", 0.85))
-    beta_bundles = {method: final_bundle(evaluation, method, "beta", "beta_unlevered", with_text, trained_at)
-                    for method in PEER_METHODS}
-    beta_bundles["default_peer_method"] = better_method(evaluation["result"])
-    beta_bundles["trained_at"] = trained_at
-    report["beta"] = dict(evaluation["result"], default_peer_method=beta_bundles["default_peer_method"],
-                          coefficients_in_words={m: beta_bundles[m]["coefficients_in_words"] for m in PEER_METHODS},
-                          residual_quantiles={m: beta_bundles[m]["residual_quantiles"] for m in PEER_METHODS},
-                          ridge_alpha={m: beta_bundles[m]["alpha"] for m in PEER_METHODS})
+        report[target] = dict(
+            evaluation["result"],
+            default_peer_method=bundles["default_peer_method"],
+            coefficients_in_words={m: bundles[m]["coefficients_in_words"] for m in PEER_METHODS},
+            residual_quantiles={m: bundles[m]["residual_quantiles"] for m in PEER_METHODS},
+            ridge_alpha={m: bundles[m]["alpha"] for m in PEER_METHODS},
+        )
+        if kind == "multiple":
+            report[target]["years"] = [int(rows["fiscal_year"].min()), int(rows["fiscal_year"].max())]
 
+    # --- 3. Save ---------------------------------------------------------------
+    # Two model files: the two multiples together, and beta.
     progress("Saving", 0.97)
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
-    joblib.dump(multiple_bundles, MULTIPLE_MODEL_FILE, compress=3)
-    joblib.dump(beta_bundles, BETA_MODEL_FILE, compress=3)
+    joblib.dump({"ev_ebitda": all_bundles["ev_ebitda"], "ev_revenue": all_bundles["ev_revenue"]},
+                MULTIPLE_MODEL_FILE, compress=3)
+    joblib.dump(all_bundles["beta"], BETA_MODEL_FILE, compress=3)
     report["duration_seconds"] = round(time.time() - started, 1)
     with open(REPORT_FILE, "w", encoding="utf-8") as file:
         json.dump(report, file, indent=2, default=float)
-    done = [f"{KIND_NAMES[t]} MAE {report[t][main_split(report[t])][method_name(report[t]['default_peer_method'], 'ridge')]['overall']['mae']:.2f}x"
-            for t in MULTIPLE_TARGETS]
-    progress("Done: " + ", ".join(done), 1.0)
+    progress("Done", 1.0)
     return report
 
 
@@ -865,49 +876,46 @@ def train_and_save(progress=None, multiples_history=None, with_text=True):
 # Printing the results
 # ---------------------------------------------------------------------------
 
-def results_table_markdown(results, kind, reference_name=INDUSTRY):
-    """Results dict -> Markdown table (MAE per region, median AE and % closer overall)."""
-    unit = "x" if kind == "multiple" else ""
-    digits = 2 if kind == "multiple" else 3
+def results_table_markdown(results, kind):
+    """Results of one split -> Markdown table, best method first (MAE overall and per
+    region, median error, % closer than the industry median, train MAE, rows)."""
+    unit, digits = ("x", 2) if kind == "multiple" else ("", 3)
+
+    def number(value):
+        return f"{value:.{digits}f}{unit}"
+
     first = next(iter(results.values()))
-    present = [s for s in ["overall"] + REGIONS if s in first]
-    lines = ["| Method | " + " | ".join(f"MAE {s}" for s in present)
+    present = [name for name in ["overall"] + REGIONS if name in first]
+    lines = ["| Method | " + " | ".join(f"MAE {name}" for name in present)
              + " | Median AE | Closer than industry median | Train MAE | Rows |",
              "|---|" + "---:|" * (len(present) + 4)]
-    order = sorted(results, key=lambda m: results[m]["overall"]["mae"])
-    for method in order:
-        summary = results[method]
-        cells = [f"{summary[s]['mae']:.{digits}f}{unit}" for s in present]
-        closer = "-" if method == reference_name else f"{summary['overall']['closer_than_industry_median_pct']:.1f}%"
-        train = summary["overall"].get("train_mae")
-        train_text = "-" if train is None else f"{train:.{digits}f}{unit}"
-        lines.append(f"| {method} | " + " | ".join(cells)
-                     + f" | {summary['overall']['median_ae']:.{digits}f}{unit} | {closer} | {train_text} | "
-                       f"{summary['overall']['rows']:,} |")
+    for method in sorted(results, key=lambda m: results[m]["overall"]["mae"]):
+        overall = results[method]["overall"]
+        cells = [number(results[method][name]["mae"]) for name in present]
+        cells.append(number(overall["median_ae"]))
+        cells.append("-" if method == INDUSTRY else f"{overall['closer_than_industry_median_pct']:.1f}%")
+        cells.append(number(overall["train_mae"]) if "train_mae" in overall else "-")
+        cells.append(f"{overall['rows']:,}")
+        lines.append(f"| {method} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
 def print_report(report):
     """Print the most important numbers of the report."""
-    for target in MULTIPLE_TARGETS + ["beta"]:
-        section = report.get(target)
-        if not section:
-            continue
-        kind = "beta" if target == "beta" else "multiple"
-        print(f"\n=== {KIND_NAMES[target]} ({section['rows']:,} rows, {section['companies']:,} companies, "
+    titles = {"company_time_split": "MAIN: company + time split",
+              "cv": "secondary: company split (leaks time)",
+              "time_split": "secondary: time split (leaks the company)",
+              "snapshot": "snapshot test: today's EV / last fiscal year",
+              "snapshot_ttm": "snapshot test: today's EV / last twelve months"}
+    for target, kind in TARGETS.items():
+        section = report[target]
+        print(f"\n=== {TARGET_NAMES[target]} ({section['rows']:,} rows, {section['companies']:,} companies, "
               f"{section['rows_per_region']}) ===")
         print(f"Similarity settings (all rows): {section['similarity_settings_all_rows']}")
         print(f"Default peer method: {section['default_peer_method']}")
-        for split, title in [("company_time_split", "MAIN: company + time split"),
-                             ("cv", "secondary: company split (leaks time)"),
-                             ("time_split", "secondary: time split (leaks the company)")]:
+        for split, title in titles.items():
             if split in section:
-                print(f"\n{title} (training rows per part {section[split + '_rows']['train_rows_per_part']}, "
-                      f"test rows {section[split + '_rows']['test_rows']:,}):")
-                print(results_table_markdown(section[split], kind))
-        for split, title in [("snapshot", "today's EV / last fiscal year"), ("snapshot_ttm", "today's EV / TTM")]:
-            if split in section:
-                print(f"\nSnapshot test ({title}, fold models):")
+                print(f"\n{title}:")
                 print(results_table_markdown(section[split], kind))
         for method in PEER_METHODS:
             print(f"\nRidge coefficients ({method} peers, alpha {section['ridge_alpha'][method]}):")
@@ -918,6 +926,4 @@ def print_report(report):
 
 
 if __name__ == "__main__":
-    final_report = train_and_save()
-    print_report(final_report)
-    sys.exit(0)
+    print_report(train_and_save())

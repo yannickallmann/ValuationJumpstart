@@ -55,6 +55,18 @@ CURRENCY
     (e.g. a UK company that reports in USD), the market cap is converted with
     TODAY's FX rate (we have no historic FX rates), which is only an
     approximation for old years: currency_mismatch = True.
+
+HOW TO READ THIS FILE
+    process.py calls build_splits() and then build_multiples_history().
+    1. build_splits()              clean list of stock splits -> splits.csv
+    2. adjust_shares_of_company()  put the share counts of all years of one
+                                   company on today's split basis. It uses
+                                   split_factor_candidates(), closest_candidate(),
+                                   unit_error_factor() and guessed_split().
+    3. price_at_fiscal_year_end()  the share price at the end of a fiscal year
+    4. build_multiples_history()   the main function: for every company and
+                                   fiscal year: shares (2) x price (3) = market
+                                   cap -> EV -> multiples -> flags
 """
 
 import logging
@@ -113,10 +125,17 @@ def split_factor_candidates(fiscal_year_end, ticker_splits):
         k = n: all are included (factor 1)
     """
     fiscal_month = pd.Period(fiscal_year_end, freq="M")
-    later_ratios = [ratio for month, ratio in ticker_splits if month >= fiscal_month]
+    later_ratios = []
+    for month, ratio in ticker_splits:
+        if month >= fiscal_month:
+            later_ratios.append(ratio)
     candidates = []
     for k in range(len(later_ratios) + 1):
-        candidates.append(float(np.prod(later_ratios[k:])) if later_ratios[k:] else 1.0)
+        missing_ratios = later_ratios[k:]  # the splits that are not yet in the reported number
+        if missing_ratios:
+            candidates.append(float(np.prod(missing_ratios)))  # np.prod = multiply them all
+        else:
+            candidates.append(1.0)
     return candidates
 
 
@@ -129,8 +148,14 @@ def closest_candidate(shares, candidates, reference):
     """
     if reference is None or not reference > 0:
         return candidates[0]
-    distances = [abs(math.log(shares * factor / reference)) for factor in candidates]
-    return candidates[int(np.argmin(distances))]
+    best_factor = candidates[0]
+    best_distance = None
+    for factor in candidates:
+        distance = abs(math.log(shares * factor / reference))
+        if best_distance is None or distance < best_distance:
+            best_factor = factor
+            best_distance = distance
+    return best_factor
 
 
 def unit_error_factor(newer_shares, older_shares):
@@ -242,28 +267,6 @@ def price_at_fiscal_year_end(ticker_prices, fiscal_year_end):
 # multiples_history.csv
 # ---------------------------------------------------------------------------
 
-def todays_share_counts(company):
-    """Today's share counts of a company row (companies.csv) for the check.
-
-    Two numbers, because for companies with several share classes Yahoo's
-    shares_outstanding is sometimes only ONE class (Alphabet: class A only),
-    while market cap / price counts all shares. Missing numbers are left out.
-    """
-    counts = []
-    implied = company["market_cap"] / company["price"] if company["price"] > 0 else np.nan
-    for value in [implied, company["shares_outstanding"]]:
-        if not pd.isna(value) and value > 0:
-            counts.append(float(value))
-    return counts
-
-
-def is_close(value, references, max_difference):
-    """True if value is within max_difference (0.25 = 25%) of any reference."""
-    if pd.isna(value):
-        return False
-    return any(abs(value / reference - 1) <= max_difference for reference in references)
-
-
 def build_multiples_history(history, companies, prices_monthly, splits, fx_rates):
     """One row per company and fiscal year with the multiples at the fiscal year end.
 
@@ -278,19 +281,20 @@ def build_multiples_history(history, companies, prices_monthly, splits, fx_rates
         return pd.DataFrame(columns=MULTIPLES_HISTORY_COLUMNS)
     company_by_ticker = companies.set_index("ticker")
 
-    # Monthly closes per ticker, indexed by month.
+    # Step 1: monthly closes per ticker, indexed by month.
     closes_by_ticker = {}
     for ticker, table in prices_monthly.groupby("ticker"):
         closes = pd.Series(table["close"].to_numpy(dtype=float), index=pd.PeriodIndex(table["date"], freq="M"))
         closes = closes[closes > 0]
         closes_by_ticker[ticker] = closes[~closes.index.duplicated(keep="last")].sort_index()
 
-    # Splits per ticker: list of (month, ratio).
+    # Step 2: splits per ticker: list of (month, ratio), sorted by month.
     splits_by_ticker = {}
     for ticker, table in splits.groupby("ticker"):
         months = pd.PeriodIndex(table["date"], freq="M")
         splits_by_ticker[ticker] = sorted(zip(months, table["split_ratio"].astype(float)))
 
+    # Step 3: one company after the other.
     rows = []
     guessed_total = 0
     for ticker, years in history.groupby("ticker"):
@@ -298,40 +302,99 @@ def build_multiples_history(history, companies, prices_monthly, splits, fx_rates
             continue
         company = company_by_ticker.loc[ticker]
         years = years.sort_values("fiscal_year", ascending=False)  # new -> old
-
-        # --- Share counts on today's split basis --------------------------
-        todays_counts = todays_share_counts(company)
-        reference = todays_counts[0] if todays_counts else None
-        factors, adjusted, guessed = adjust_shares_of_company(years, splits_by_ticker.get(ticker, []), reference)
-        guessed_total += guessed
-        # Check the newest year with a share count against today's count.
-        newest = next((value for value in adjusted if not pd.isna(value)), np.nan)
-        shares_check_ok = is_close(newest, todays_counts, config.HISTORY_SHARES_MAX_DIFFERENCE)
-
         trading_currency = company["trading_currency"]
         is_bank = process.is_bank_or_insurance(company["industry"])
+        is_primary_listing = bool(company["is_primary_listing"])
+        has_sector = not pd.isna(company["sector"])
+
+        # --- 3a. Today's share counts (the reference for the newest year) ---
+        # Two numbers, because for companies with several share classes
+        # Yahoo's shares_outstanding is sometimes only ONE class (Alphabet:
+        # class A only), while market cap / price counts all shares.
+        if company["price"] > 0:
+            implied_shares = company["market_cap"] / company["price"]
+        else:
+            implied_shares = np.nan
+        todays_counts = []
+        for count in [implied_shares, company["shares_outstanding"]]:
+            if not pd.isna(count) and count > 0:
+                todays_counts.append(float(count))
+        if todays_counts:
+            reference = todays_counts[0]
+        else:
+            reference = None
+
+        # --- 3b. Share counts of all years on today's split basis -----------
+        factors, adjusted, guessed = adjust_shares_of_company(years, splits_by_ticker.get(ticker, []), reference)
+        guessed_total += guessed
+
+        # --- 3c. Check: the newest year with a share count must be within
+        #         25% of one of today's counts (else e.g. two share classes) --
+        newest = np.nan
+        for shares_adjusted in adjusted:
+            if not pd.isna(shares_adjusted):
+                newest = shares_adjusted
+                break
+        shares_check_ok = False
+        if not pd.isna(newest):
+            for count in todays_counts:
+                if abs(newest / count - 1) <= config.HISTORY_SHARES_MAX_DIFFERENCE:
+                    shares_check_ok = True
+
+        # --- 3d. One row per fiscal year -------------------------------------
         for (_, year), factor, shares_adjusted in zip(years.iterrows(), factors, adjusted):
+            # Market cap = price at the fiscal year end x shares.
             price_month, price_local = price_at_fiscal_year_end(closes_by_ticker.get(ticker), year["fiscal_year_end"])
+            if price_month is None:
+                price_date = None
+            else:
+                price_date = str(price_month)
             currency = year["currency"]
             # Trading currency -> currency of the statements (today's FX rate).
             to_statement_currency = process.currency_factor(trading_currency, currency, fx_rates)
             price = price_local * to_statement_currency
             market_cap = price * shares_adjusted
-            if not market_cap > 0:
+            if not market_cap > 0:  # also true if the market cap is missing (NaN)
                 market_cap = np.nan
 
-            def value_or_zero(column):
-                return 0.0 if pd.isna(year[column]) else float(year[column])
-
-            total_debt = value_or_zero("total_debt")
-            cash = value_or_zero("cash")
-            minority_interest = value_or_zero("minority_interest")
+            # EV = market cap + debt - cash + minority interest (missing = 0).
+            total_debt = 0.0
+            if not pd.isna(year["total_debt"]):
+                total_debt = float(year["total_debt"])
+            cash = 0.0
+            if not pd.isna(year["cash"]):
+                cash = float(year["cash"])
+            minority_interest = 0.0
+            if not pd.isna(year["minority_interest"]):
+                minority_interest = float(year["minority_interest"])
             enterprise_value = market_cap + total_debt - cash + minority_interest
+
+            # Multiples: only meaningful with a positive EBITDA / revenue.
             revenue = year["revenue"]
             ebitda = year["ebitda"]
-            ev_ebitda = enterprise_value / ebitda if ebitda > 0 else np.nan
-            ev_revenue = enterprise_value / revenue if revenue > 0 else np.nan
+            ev_ebitda = np.nan
+            if ebitda > 0:
+                ev_ebitda = enterprise_value / ebitda
+            ev_revenue = np.nan
+            if revenue > 0:
+                ev_revenue = enterprise_value / revenue
             fx_to_usd = fx_rates.get(currency, np.nan)
+
+            # Flags. usable_for_multiples (EV/EBITDA) and usable_for_ev_revenue
+            # need ALL of: not a bank/insurer, main share class, share count
+            # check ok, a market cap and EV, a sector, and a plausible
+            # multiple. currency_mismatch is NOT excluded (it is only an
+            # approximation); filter on it if you want.
+            ev_ebitda_plausible = bool(not pd.isna(ev_ebitda) and 0 < ev_ebitda <= config.EV_EBITDA_MAX)
+            ev_revenue_plausible = bool(not pd.isna(ev_revenue) and 0 < ev_revenue <= config.EV_REVENUE_MAX)
+            basic_checks = bool(
+                not is_bank
+                and is_primary_listing
+                and shares_check_ok
+                and not pd.isna(market_cap)
+                and not pd.isna(enterprise_value)
+                and has_sector
+            )
 
             row = {
                 "ticker": ticker,
@@ -344,7 +407,7 @@ def build_multiples_history(history, companies, prices_monthly, splits, fx_rates
                 "currency": currency,
                 "trading_currency": trading_currency,
                 "currency_mismatch": bool(trading_currency != currency),
-                "price_date": str(price_month) if price_month is not None else None,
+                "price_date": price_date,
                 "price_local": price_local,
                 "price": price,
                 "shares_reported": year["shares_outstanding"],
@@ -363,9 +426,12 @@ def build_multiples_history(history, companies, prices_monthly, splits, fx_rates
                 "market_cap_usd": market_cap * fx_to_usd,
                 "enterprise_value_usd": enterprise_value * fx_to_usd,
                 "is_bank_or_insurance": is_bank,
-                "is_primary_listing": bool(company.get("is_primary_listing", True)),
+                "is_primary_listing": is_primary_listing,
+                "ev_ebitda_plausible": ev_ebitda_plausible,
+                "ev_revenue_plausible": ev_revenue_plausible,
+                "usable_for_multiples": basic_checks and ev_ebitda_plausible,
+                "usable_for_ev_revenue": basic_checks and ev_revenue_plausible,
             }
-            add_history_flags(row, company)
             rows.append(row)
 
     if guessed_total:
@@ -376,27 +442,3 @@ def build_multiples_history(history, companies, prices_monthly, splits, fx_rates
     table = pd.DataFrame(rows, columns=MULTIPLES_HISTORY_COLUMNS)
     table = table.replace([np.inf, -np.inf], np.nan)
     return table.sort_values(["ticker", "fiscal_year"]).reset_index(drop=True)
-
-
-def add_history_flags(row, company):
-    """Plausibility and "usable" flags of one multiples_history row.
-
-    usable_for_multiples (EV/EBITDA) and usable_for_ev_revenue need ALL of:
-    not a bank/insurer, main share class, share count check ok, a market cap
-    and EV, a sector, and a plausible multiple. currency_mismatch is NOT
-    excluded (it is only an approximation); filter on it if you want.
-    """
-    ev_ebitda = row["ev_ebitda"]
-    ev_revenue = row["ev_revenue"]
-    row["ev_ebitda_plausible"] = bool(not pd.isna(ev_ebitda) and 0 < ev_ebitda <= config.EV_EBITDA_MAX)
-    row["ev_revenue_plausible"] = bool(not pd.isna(ev_revenue) and 0 < ev_revenue <= config.EV_REVENUE_MAX)
-    basic_checks = bool(
-        not row["is_bank_or_insurance"]
-        and row["is_primary_listing"]
-        and row["shares_check_ok"]
-        and not pd.isna(row["market_cap"])
-        and not pd.isna(row["enterprise_value"])
-        and not pd.isna(company["sector"])
-    )
-    row["usable_for_multiples"] = basic_checks and row["ev_ebitda_plausible"]
-    row["usable_for_ev_revenue"] = basic_checks and row["ev_revenue_plausible"]

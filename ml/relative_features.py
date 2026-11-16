@@ -42,6 +42,16 @@ AND by the app (predict_peer.py), so the features are always computed the same
 way. Company metrics come from the history (metrics_from_history: every fiscal
 year of every company) or, for a private company, from a dict typed in by hand
 (metrics_from_inputs).
+
+HOW TO READ THIS FILE
+    1. Settings: the metrics, their limits and plain-English names
+    2. Small helpers
+    3. metrics_from_history()   the metrics of every fiscal year of one listed company
+       history_metric_table()   ... of all companies
+    4. metrics_from_inputs()    the metrics of a private company (typed in by hand)
+    5. make_feature_row()       metrics of the company - medians of its peers = the features
+    6. get_context()            for the app: the database and today's metrics of all
+                                companies, loaded once and kept in memory
 """
 
 import math
@@ -153,18 +163,12 @@ def numeric_features(kind, with_text=True):
     return [feature_name(metric) for metric in metrics_for(kind, with_text)]
 
 
-def feature_columns(kind, with_text=True):
-    """All feature columns of a model in the fixed order: numeric, then categories."""
-    return numeric_features(kind, with_text) + CATEGORICAL_FEATURES
-
-
 # ---------------------------------------------------------------------------
 # Small helpers
 # ---------------------------------------------------------------------------
 
-def to_number(value):
-    """Float, or NaN if the value is missing / not a number."""
-    return gf.to_number(value)
+# Float, or NaN if the value is missing / not a number (the same helper as in growth_features).
+to_number = gf.to_number
 
 
 def clip_metric(name, value):
@@ -246,9 +250,13 @@ def metrics_from_history(rows, fx_to_usd):
     dates = pd.to_datetime(rows["fiscal_year_end"]).to_list()
     revenue = rows["revenue"].to_numpy(dtype=float)
     ebitda = rows["ebitda"].to_numpy(dtype=float)
-    columns = {name: rows[name].to_numpy(dtype=float) if name in rows.columns else np.full(len(rows), np.nan)
-               for name in ["net_income", "total_assets", "capex", "depreciation_amortization",
-                            "total_debt", "cash"]}
+    # The other columns we need, as arrays (all missing if the table does not have the column).
+    columns = {}
+    for name in ["net_income", "total_assets", "capex", "depreciation_amortization", "total_debt", "cash"]:
+        if name in rows.columns:
+            columns[name] = rows[name].to_numpy(dtype=float)
+        else:
+            columns[name] = np.full(len(rows), np.nan)
     consecutive = [False] + [gf.is_consecutive(dates[i - 1], dates[i]) for i in range(1, len(rows))]
 
     result = []
@@ -259,7 +267,10 @@ def metrics_from_history(rows, fx_to_usd):
             chain.insert(0, chain[0] - 1)
         if not (revenue[t] > 0):
             chain = [t]
-        back = lambda years: revenue[chain[-1 - years]] if len(chain) > years else np.nan
+        # Revenue 1, 2 and 3 years before t (NaN if the chain is too short).
+        revenue_1y_ago = revenue[chain[-2]] if len(chain) > 1 else np.nan
+        revenue_2y_ago = revenue[chain[-3]] if len(chain) > 2 else np.nan
+        revenue_3y_ago = revenue[chain[-4]] if len(chain) > 3 else np.nan
 
         debt, cash = columns["total_debt"][t], columns["cash"][t]
         net_debt = np.nan if np.isnan(debt) and np.isnan(cash) else np.nan_to_num(debt) - np.nan_to_num(cash)
@@ -269,9 +280,9 @@ def metrics_from_history(rows, fx_to_usd):
         margin_vol, growth_vol = volatility_from_history(revenue[start:t + 1], ebitda[start:t + 1],
                                                          consecutive[start:t + 1])
         result.append({
-            "revenue_growth_1y": cagr(back(1), revenue[t], 1),
-            "revenue_cagr_2y": cagr(back(2), revenue[t], 2),
-            "revenue_cagr_3y": cagr(back(3), revenue[t], 3),
+            "revenue_growth_1y": cagr(revenue_1y_ago, revenue[t], 1),
+            "revenue_cagr_2y": cagr(revenue_2y_ago, revenue[t], 2),
+            "revenue_cagr_3y": cagr(revenue_3y_ago, revenue[t], 3),
             "ebitda_margin": margin,
             "margin_change": margin - margin_prev,
             "log_revenue_usd": log_revenue(revenue[t] * fx_to_usd),
@@ -350,35 +361,6 @@ def latest_metrics(metric_table):
 
 
 # ---------------------------------------------------------------------------
-# Growth forecasts of many companies at once
-# ---------------------------------------------------------------------------
-
-def predict_growth_batch(inputs_list):
-    """Growth forecast (growth_3y of ml.predict_growth) for many companies at once.
-
-    Uses the same functions as predict_growth.predict_growth() (the growth
-    model's own feature function and predict_from_features), so the numbers are
-    exactly the same, but it is much faster because the model predicts all rows
-    in one go. Returns a numpy array (NaN where the inputs are None or invalid).
-    """
-    result = np.full(len(inputs_list), np.nan)
-    positions, rows = [], []
-    for position, inputs in enumerate(inputs_list):
-        if inputs is None:
-            continue
-        try:
-            rows.append(gf.make_feature_row(inputs))
-        except ValueError:
-            continue                    # inputs the growth model does not accept: no forecast
-        positions.append(position)
-    if not positions:
-        return result
-    _, middle, _ = predict_growth.predict_from_features(gf.features_to_table(rows))
-    result[positions] = middle
-    return result
-
-
-# ---------------------------------------------------------------------------
 # Metrics of a PRIVATE company (typed in by hand)
 # ---------------------------------------------------------------------------
 
@@ -409,14 +391,17 @@ def metrics_from_inputs(inputs):
     if np.isnan(ebitda_prev) and len(ebitda_history) >= 2:
         ebitda_prev = ebitda_history[-2]
     fx_to_usd = to_number(inputs.get("fx_to_usd", 1.0))
-    back = lambda years: revenues[-1 - years] if len(revenues) > years else np.nan
+    # Revenue 1, 2 and 3 years before the latest year (NaN if not given).
+    revenue_1y_ago = revenues[-2] if len(revenues) > 1 else np.nan
+    revenue_2y_ago = revenues[-3] if len(revenues) > 2 else np.nan
+    revenue_3y_ago = revenues[-4] if len(revenues) > 3 else np.nan
 
     computed = {
-        "revenue_growth_1y": cagr(back(1), revenue, 1),
-        "revenue_cagr_2y": cagr(back(2), revenue, 2),
-        "revenue_cagr_3y": cagr(back(3), revenue, 3),
+        "revenue_growth_1y": cagr(revenue_1y_ago, revenue, 1),
+        "revenue_cagr_2y": cagr(revenue_2y_ago, revenue, 2),
+        "revenue_cagr_3y": cagr(revenue_3y_ago, revenue, 3),
         "ebitda_margin": ratio(ebitda, revenue),
-        "margin_change": ratio(ebitda, revenue) - ratio(ebitda_prev, back(1)),
+        "margin_change": ratio(ebitda, revenue) - ratio(ebitda_prev, revenue_1y_ago),
         "log_revenue_usd": log_revenue(to_number(inputs.get("revenue_usd", revenue * fx_to_usd))),
         "net_debt_to_ebitda": to_number(inputs.get("net_debt")) / ebitda if ebitda > 0 else np.nan,
         "roa": ratio(to_number(inputs.get("net_income")), to_number(inputs.get("total_assets"))),
@@ -469,8 +454,9 @@ def make_feature_row(company_metrics, peer_medians, sector, region, kind, with_t
 
 def features_to_table(feature_rows, kind, with_text=True):
     """List of feature dicts -> DataFrame with the columns in the fixed order the model expects."""
-    table = pd.DataFrame(list(feature_rows), columns=feature_columns(kind, with_text))
-    table[numeric_features(kind, with_text)] = table[numeric_features(kind, with_text)].astype(float)
+    numeric = numeric_features(kind, with_text)
+    table = pd.DataFrame(list(feature_rows), columns=numeric + CATEGORICAL_FEATURES)
+    table[numeric] = table[numeric].astype(float)
     return table
 
 
@@ -501,22 +487,18 @@ _context = None
 _context_version = None
 
 
-def file_time(path):
-    """Last change time of a file (0 if it does not exist)."""
-    return path.stat().st_mtime if path.exists() else 0.0
-
-
 def context_version():
-    """Change times of the files the context depends on. If one changes
+    """Last change times of the files the context depends on. If one changes
     (data update, growth or text model retrained), the context is built again."""
-    return tuple(file_time(path) for path in [
+    files = [
         config.CURRENT_DIR / "companies.csv",
         config.CURRENT_DIR / "financials_history.csv",
         config.CURRENT_DIR / "financials.csv",
         config.CURRENT_DIR / "multiples_history.csv",
         predict_growth.MODEL_FILE,
         tf.VECTORS_FILE,
-    ])
+    ]
+    return tuple(path.stat().st_mtime if path.exists() else 0.0 for path in files)
 
 
 def current_metrics_table(companies, history, fx_rates, macro, with_growth=True):

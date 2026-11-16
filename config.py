@@ -4,6 +4,18 @@ config.py - all settings of the project in one place.
 Every other file imports its settings from here, so if you want to change a
 folder, a waiting time or a quality threshold, you only have to change it here.
 The data pipeline (folder data_pipeline/) uses most of these settings.
+
+HOW TO READ THIS FILE
+    There is no code here, only names with a value (NAME = value). The
+    settings are grouped in the order of the pipeline steps:
+        Folders                              where the data is stored
+        Step 1: company universe             tickers.py
+        Step 2: download from Yahoo Finance  download.py
+        Step 3: SEC EDGAR                    sec_edgar.py
+        Step 4: macro data and FX rates      macro.py
+        Step 5: processing                   process.py, beta.py, history_multiples.py
+        Step 6: validation                   validate.py
+    The comment above each setting says what it does and why it has this value.
 """
 
 from pathlib import Path
@@ -177,11 +189,6 @@ MARKET_INDEX_BY_REGION = {
     "US": "^GSPC",
     "Switzerland": "^SSHI",
     "Europe": "^STOXX",
-}
-MARKET_INDEX_NAMES = {
-    "^GSPC": "S&P 500",
-    "^SSHI": "SPI (Swiss Performance Index)",
-    "^STOXX": "STOXX Europe 600",
 }
 
 # ---------------------------------------------------------------------------

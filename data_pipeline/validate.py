@@ -10,6 +10,21 @@ validate_staging(). It checks the files in data/staging and returns a report:
 
 This protects the app: a failed or half-finished download from Yahoo can
 never destroy a good database.
+
+HOW TO READ THIS FILE
+    Start at the bottom: validate_staging() is the main function. It calls
+    the checks above it in this order (each check adds its findings to the
+    report):
+    1. check_files()               every file is there and has its columns
+    2. check_success_rate()        enough companies were downloaded
+    3. check_completeness()        market cap, revenue, sector are filled
+    4. check_plausibility()        no infinite numbers, sane median EV/EBITDA
+    5. check_macro_and_fx()        interest rate is recent, all FX rates exist
+    6. check_financials_history()  the long history (SEC + Yahoo)
+    7. check_multiples_history()   the historic multiples
+    8. check_betas()               our own beta
+    9. check_against_current()     not much smaller than the current database
+    All limits (e.g. "at least 85% downloaded") are settings in config.py.
 """
 
 import json
@@ -64,7 +79,10 @@ def check_files(staging_dir, report):
             # An empty table without columns cannot be read.
             report["errors"].append(f"Cannot read {file_name}: {error}")
             continue
-        missing_columns = [column for column in columns if column not in table.columns]
+        missing_columns = []
+        for column in columns:
+            if column not in table.columns:
+                missing_columns.append(column)
         if missing_columns:
             report["errors"].append(f"{file_name} is missing columns {missing_columns}")
         tables[file_name] = table
@@ -99,7 +117,7 @@ def check_completeness(companies, report):
         ("sector", config.MIN_SHARE_WITH_SECTOR),
     ]
     for column, minimum_share in checks:
-        share = companies[column].notna().mean() if len(companies) else 0
+        share = companies[column].notna().mean()  # share of rows with a value
         report["stats"][f"share_with_{column}"] = round(float(share), 3)
         if share < minimum_share:
             report["errors"].append(f"Only {share:.0%} of companies have {column} (minimum {minimum_share:.0%})")
@@ -287,9 +305,6 @@ def check_betas(tables, report):
     """
     companies = tables["companies.csv"]
     index_prices = tables["index_prices_monthly.csv"]
-    if "beta_regression" not in companies.columns:
-        report["warnings"].append("companies.csv has no beta_regression column")
-        return
     share = float(companies["beta_regression"].notna().mean())
     report["stats"]["share_with_beta_regression"] = round(share, 3)
     report["stats"]["index_regions"] = sorted(index_prices["region"].dropna().unique().tolist())
@@ -358,5 +373,7 @@ def validate_staging(staging_dir, current_dir, universe_size):
 if __name__ == "__main__":
     # Check the current staging folder by hand: python -m data_pipeline.validate
     universe_file = config.STAGING_DIR / "universe.csv"
-    size = len(pd.read_csv(universe_file)) if universe_file.exists() else 0
+    size = 0
+    if universe_file.exists():
+        size = len(pd.read_csv(universe_file))
     print(json.dumps(validate_staging(config.STAGING_DIR, config.CURRENT_DIR, size), indent=2, default=str))

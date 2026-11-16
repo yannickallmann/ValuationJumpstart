@@ -15,7 +15,6 @@ region-filtered group is too small, we fall back to all regions.
 
 "Usable" depends on what we look at (kind):
     ev_ebitda   EV/EBITDA > 0 and plausible (EBITDA > 0), no banks/insurers
-                ("multiple" is an old name for the same)
     ev_revenue  EV/Revenue > 0 and plausible (revenue > 0), no banks/insurers.
                 Loss-making companies are included: that is why EV/Revenue is
                 useful for companies with negative EBITDA.
@@ -43,6 +42,12 @@ Example:
     peers, level = pg.select_peers(universe, "Consumer Defensive", "Packaged Foods",
                                    exclude_ticker="NESN.SW")
     peers["ev_ebitda"].median()
+
+HOW TO READ THIS FILE
+    1. Settings
+    2. usable_mask(), peer_universe()   which companies can be peers at all
+    3. fiscal_year_multiples()          today's multiples on the basis the models were trained on
+    4. select_peers()                   the industry / sector rule for ONE company (used by the app)
 """
 
 import numpy as np
@@ -60,32 +65,22 @@ MIN_PEERS = 8
 
 # The value we compare for each kind of peer analysis.
 VALUE_COLUMN = {
-    "multiple": "ev_ebitda",
     "ev_ebitda": "ev_ebitda",
     "ev_revenue": "ev_revenue",
     "beta": "beta_unlevered",
 }
 
-# The two multiples. "positive" = the column that must be > 0 (EV/EBITDA needs
-# a positive EBITDA; EV/Revenue only a positive revenue), "max" = largest
-# plausible value (larger values are almost always data errors or companies
-# with almost no EBITDA / revenue).
+# The two multiples:
+#   positive   the column that must be > 0 (EV/EBITDA needs a positive EBITDA,
+#              EV/Revenue only a positive revenue)
+#   max        largest plausible value (larger values are almost always data
+#              errors or companies with almost no EBITDA / revenue)
+#   usable, plausible   the True/False columns of the data pipeline for this multiple
 MULTIPLES = {
-    "ev_ebitda": {"value": "ev_ebitda", "positive": "ebitda", "max": config.EV_EBITDA_MAX,
-                  "name": "EV/EBITDA"},
-    "ev_revenue": {"value": "ev_revenue", "positive": "revenue", "max": getattr(config, "EV_REVENUE_MAX", 50.0),
-                   "name": "EV/Revenue"},
-}
-
-# Possible column names of the flags of the data pipeline (the first one that
-# exists is used; if none exists the flag is not checked).
-USABLE_COLUMNS = {
-    "ev_ebitda": ["usable_for_ev_ebitda", "usable_for_multiples"],
-    "ev_revenue": ["usable_for_ev_revenue"],
-}
-PLAUSIBLE_COLUMNS = {
-    "ev_ebitda": ["ev_ebitda_plausible"],
-    "ev_revenue": ["ev_revenue_plausible"],
+    "ev_ebitda": {"positive": "ebitda", "max": config.EV_EBITDA_MAX,
+                  "usable": "usable_for_multiples", "plausible": "ev_ebitda_plausible"},
+    "ev_revenue": {"positive": "revenue", "max": config.EV_REVENUE_MAX,
+                   "usable": "usable_for_ev_revenue", "plausible": "ev_revenue_plausible"},
 }
 
 # Columns shown in the peer list (Comps tab of the app), if they exist.
@@ -119,25 +114,12 @@ def as_region_list(region_filter):
     return list(region_filter)
 
 
-def first_column(table, names):
-    """The first of the column names that exists in the table (None if none)."""
-    for name in names:
-        if name in table.columns:
-            return name
-    return None
-
-
-def flag(table, names, default):
-    """A True/False flag column (the first existing name), or `default` for all rows."""
-    column = first_column(table, names)
-    if column is None:
+def flag(table, column, default):
+    """A True/False column of the table as booleans. If the table does not have
+    this column, every row gets `default` (so the check is skipped)."""
+    if column not in table.columns:
         return pd.Series(default, index=table.index)
     return true_flag(table[column])
-
-
-def multiple_kind(kind):
-    """'multiple' is the old name of 'ev_ebitda'."""
-    return "ev_ebitda" if kind == "multiple" else kind
 
 
 # ---------------------------------------------------------------------------
@@ -154,19 +136,19 @@ def usable_mask(table, kind, drop_flagged=True):
       share count check (columns currency_mismatch / shares_check_ok of the
       yearly multiples; companies.csv does not have them).
     """
-    info = MULTIPLES[multiple_kind(kind)]
-    value = pd.to_numeric(table[info["value"]], errors="coerce")
+    info = MULTIPLES[kind]
+    value = pd.to_numeric(table[kind], errors="coerce")
     keep = (value > 0) & (value <= info["max"])
     if info["positive"] in table.columns:
         keep &= pd.to_numeric(table[info["positive"]], errors="coerce") > 0
-    keep &= flag(table, USABLE_COLUMNS[multiple_kind(kind)], True)
-    keep &= flag(table, PLAUSIBLE_COLUMNS[multiple_kind(kind)], True)
-    keep &= flag(table, ["is_primary_listing"], True)
-    keep &= ~flag(table, ["is_bank_or_insurance"], False)
+    keep &= flag(table, info["usable"], True)
+    keep &= flag(table, info["plausible"], True)
+    keep &= flag(table, "is_primary_listing", True)
+    keep &= ~flag(table, "is_bank_or_insurance", False)
     keep &= table["sector"].notna()
     if drop_flagged:
-        keep &= ~flag(table, ["currency_mismatch"], False)
-        keep &= flag(table, ["shares_check_ok"], True)
+        keep &= ~flag(table, "currency_mismatch", False)
+        keep &= flag(table, "shares_check_ok", True)
     return keep.to_numpy()
 
 
@@ -226,14 +208,14 @@ def fiscal_year_multiples(companies, multiples_history, fx_rates):
 
 def peer_universe(companies, kind):
     """All companies of companies.csv that can be used as peers for kind =
-    "ev_ebitda" (or "multiple"), "ev_revenue" or "beta".
+    "ev_ebitda", "ev_revenue" or "beta".
 
     ev_ebitda / ev_revenue: usable_mask (no banks/insurers, positive EBITDA /
               revenue, plausible multiple).
     beta:     beta_unlevered is there, beta_months >= config.BETA_MIN_MONTHS,
               no banks/insurers (beta_unlevered is empty for them anyway).
     """
-    if kind in ("multiple", "ev_ebitda", "ev_revenue"):
+    if kind in ("ev_ebitda", "ev_revenue"):
         keep = pd.Series(snapshot_usable(companies, kind), index=companies.index)
     elif kind == "beta":
         if "beta_unlevered" not in companies.columns:

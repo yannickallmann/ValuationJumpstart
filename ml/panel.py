@@ -1,35 +1,39 @@
 """
-panel.py - the training data of the multiple models: a PANEL of companies x fiscal years.
+panel.py - the training data of the peer models: one row per company and fiscal year.
 
-The first version of the model learned from ONE snapshot: today's multiple of
-~1,850 companies. Now the data pipeline also gives the multiple of every
-company at the end of every fiscal year (data/current/multiples_history.csv):
-enterprise value at the fiscal year end / EBITDA (or revenue) of that year.
-Such a table "many companies x many years" is called a PANEL. It has many more
-rows (one per company and year) and lets us test the model on later years
-than it was trained on (a "time split").
+The data pipeline gives the multiple of every company at the end of every
+fiscal year (data/current/multiples_history.csv): enterprise value at the
+fiscal year end / EBITDA (or revenue) of that year. Such a table "many
+companies x many years" is called a PANEL. It has many more rows than one
+snapshot of today, and it lets us test the model on later years than it was
+trained on.
 
-What this file builds (one row per company and fiscal year, for one multiple):
-    actual          the multiple of that year (EV/EBITDA or EV/Revenue)
+HOW TO READ THIS FILE (top to bottom = the order in which things are built)
+
+    1. Settings
+    2. load_sources()        load the database once, compute the metrics of
+                             every company and year
+    3. oof_growth()          the growth forecast of every company and year, made
+                             by growth models that have NOT seen the company
+    4. panel_rows(), snapshot_rows(), beta_rows()
+                             the ROWS: one per company and fiscal year (panel)
+                             or one per company today (snapshot, beta), with
+                             the actual value and the company's metrics
+    5. industry_peer_lists(), similarity_peer_lists()
+                             the PEERS of every row (never the company itself)
+    6. similarity_errors(), best_similarity_settings()
+                             tuning the similarity peers
+    7. peer_table()          rows + peers -> the table the models learn from:
+                             peer median, relative features and target
+
+What one row of the final table (step 7) contains:
+    actual          the multiple of that year (EV/EBITDA or EV/Revenue) or the beta
     metrics         the company's metrics in that year (relative_features), using
                     ONLY the years up to that year (no information from the future)
-    predicted_growth  the growth model's forecast, made OUT-OF-FOLD: the forecast
-                    of a company always comes from a growth model that was trained
-                    WITHOUT this company (see oof_growth)
-    peer median     LEAVE-ONE-OUT median multiple of its peers IN THE SAME
+    peer_median     LEAVE-ONE-OUT median of "actual" over its peers IN THE SAME
                     FISCAL YEAR (the company itself excluded)
-    features        metric - peer median of the metric (relative_features.make_feature_row)
-    target          log(actual) - log(peer median)
-
-The peers of a row are either the classic industry peers (same rule as
-peer_groups.select_peers: industry if >= 8 peers, else sector) or the most
-similar companies (similarity_peers.py).
-
-Two kinds of tables are built with the same functions:
-    panel       rows of multiples_history.csv (period = fiscal year)
-    snapshot    today's multiples of companies.csv (period = "now"), with the
-                metrics of the newest fiscal year (comparable with the first
-                version of the model)
+    features        metric of the company - median of that metric over its peers
+    target          log(actual) - log(peer median)   (beta: actual - peer median)
 """
 
 import warnings
@@ -48,13 +52,10 @@ from ml import similarity_peers as sp
 from ml import text_features as tf
 
 # ---------------------------------------------------------------------------
-# Settings
+# 1. Settings
 # ---------------------------------------------------------------------------
 
 MULTIPLES_HISTORY_FILE = config.CURRENT_DIR / "multiples_history.csv"
-
-# The two multiples we model (details in peer_groups.MULTIPLES).
-TARGETS = pg.MULTIPLES
 
 # Cross-validation: every company gets a fixed fold number 0..FOLDS-1.
 FOLDS = 5
@@ -67,144 +68,116 @@ RANDOM_SEED = 42
 TIME_TRAIN_LAST_YEAR = 2018
 TIME_TEST_FIRST_YEAR = 2021
 
+# The "period" of rows that are not a fiscal year of the panel but today's values.
 SNAPSHOT = "now"
 
 
 # ---------------------------------------------------------------------------
-# Small helpers
+# 2. Loading the data
 # ---------------------------------------------------------------------------
 
-def company_folds(tickers, folds=FOLDS, seed=RANDOM_SEED):
-    """A fixed fold number (0..folds-1) for every company: {ticker: fold}.
+def company_folds(tickers):
+    """A fixed fold number (0-4) for every company: {ticker: fold}.
 
-    All rows of a company are always in the same fold ("GroupKFold by
-    company"), so a company is never in the training and the test part at once.
+    The companies are shuffled (always the same way, RANDOM_SEED) and dealt out
+    like cards into 5 groups. All rows of a company are always in the same
+    fold, so a company is never in the training and the test part at once.
     """
-    unique = np.array(sorted(set(str(t) for t in tickers)))
-    order = np.random.RandomState(seed).permutation(len(unique))
-    return {ticker: int(position % folds) for position, ticker in zip(order, unique)}
+    unique = np.array(sorted(set(str(ticker) for ticker in tickers)))
+    order = np.random.RandomState(RANDOM_SEED).permutation(len(unique))
+    return {ticker: int(position % FOLDS) for position, ticker in zip(order, unique)}
 
 
-# ---------------------------------------------------------------------------
-# Loading the data
-# ---------------------------------------------------------------------------
-
-def load_multiples_history(path=None):
-    """multiples_history.csv (one row per company and fiscal year) or None if it does not exist."""
-    path = path or MULTIPLES_HISTORY_FILE
-    if not path.exists():
-        return None
-    table = pd.read_csv(path)
+def load_multiples_history():
+    """multiples_history.csv: one row per company and fiscal year."""
+    table = pd.read_csv(MULTIPLES_HISTORY_FILE)
     table["fiscal_year"] = pd.to_numeric(table["fiscal_year"], errors="coerce")
     return table[table["fiscal_year"].notna()].astype({"fiscal_year": int})
 
 
-def load_sources(progress=None, multiples_history=None):
-    """Everything the panel needs, loaded and prepared once. Returns a dict.
+def load_sources():
+    """Everything the panel needs, loaded and prepared once. Returns a dict:
 
-    multiples_history: optional table to use instead of data/current/multiples_history.csv.
+    companies         companies.csv
+    fx_rates          fx_rates.csv
+    multiples_history multiples_history.csv
+    metric_table      the financial metrics of every company and fiscal year
+    growth_features   the inputs of the growth model for every company and fiscal year
+    growth_training   the training table of the growth model (features + real growth)
+    folds             {ticker: fold number}
+    (train_peer_models.prepare_sources adds the description vectors and the growth forecasts.)
     """
-    progress = progress or (lambda message, fraction: None)
-    progress("Loading the database", 0.0)
     companies = load_data.load_companies()
     history = gf.load_history()
     fx_rates, macro = load_data.load_fx(), load_data.load_macro()
-    if multiples_history is None:
-        multiples_history = load_multiples_history()
-
-    progress("Computing the metrics of every company and fiscal year", 0.1)
-    metric_table = rf.history_metric_table(companies, history, fx_rates)
-    progress("Building the growth model inputs of every company and fiscal year", 0.4)
-    growth_features = rf.growth_feature_table(companies, history, fx_rates, macro)
-    growth_training = gf.build_training_table(history, companies, macro, fx_rates)
     return {
         "companies": companies,
         "fx_rates": fx_rates,
-        "multiples_history": multiples_history,
-        "metric_table": metric_table,
-        "growth_features": growth_features,
-        "growth_training": growth_training,
+        "multiples_history": load_multiples_history(),
+        "metric_table": rf.history_metric_table(companies, history, fx_rates),
+        "growth_features": rf.growth_feature_table(companies, history, fx_rates, macro),
+        "growth_training": gf.build_training_table(history, companies, macro, fx_rates),
         "folds": company_folds(companies["ticker"]),
     }
 
 
 # ---------------------------------------------------------------------------
-# Out-of-fold growth forecasts
+# 3. Growth forecasts the company has not "seen"
 # ---------------------------------------------------------------------------
 
-def oof_growth(sources, max_train_year=None):
-    """Growth forecast of every company and fiscal year, OUT-OF-FOLD.
+def oof_growth(sources, max_train_year=None, test_fold=None):
+    """Growth forecast of every company and fiscal year, OUT-OF-FOLD ("oof").
 
-    For each of the 5 company folds, a copy of the saved growth model (same
-    settings) is trained on the growth training rows of the OTHER 4 folds and
-    predicts all years of the companies in this fold. So a company's forecast
-    never comes from a model that has seen this company.
-    max_train_year: only use training rows with base year <= this (for the
-    time split, so the growth model has not seen the "future" either).
+    The forecast growth is a feature of the peer models. If it came from the
+    saved growth model, that model would already have seen the real future
+    growth of the company (it was trained on it): the feature would be too
+    good. So for each of the 5 company folds, a copy of the growth model (same
+    settings) is trained on the companies of the OTHER folds and predicts all
+    years of the companies in this fold. A company's forecast never comes from
+    a model that has seen this company.
+
+    max_train_year: only train on base years <= this, so the growth model has
+                    not seen the "future" of a time split either.
+    test_fold:      for the company + time split: the companies of this fold are
+                    the test companies of the peer model and are left out of ALL
+                    growth models. (Their own forecasts then come from a model
+                    trained on all training companies.)
     Returns a Series indexed by (ticker, fiscal_year).
     """
-    template = predict_growth.load_model()
+    saved = predict_growth.load_model()
     features, training = sources["growth_features"], sources["growth_training"]
-    folds = sources["folds"]
-    feature_fold = features["ticker"].map(folds).fillna(-1).to_numpy()
-    training_fold = training["ticker"].map(folds).fillna(-1).to_numpy()
+    fold_of_feature_row = features["ticker"].map(sources["folds"]).fillna(-1).to_numpy()
+    fold_of_training_row = training["ticker"].map(sources["folds"]).fillna(-1).to_numpy()
+
+    # Which training rows of the growth model may be used at all.
+    allowed = np.ones(len(training), dtype=bool)
     if max_train_year is not None:
-        in_time = (training["fiscal_year"] <= max_train_year).to_numpy()
-    else:
-        in_time = np.ones(len(training), dtype=bool)
+        allowed &= (training["fiscal_year"] <= max_train_year).to_numpy()
+    if test_fold is not None:
+        allowed &= fold_of_training_row != test_fold
 
-    result = np.full(len(features), np.nan)
+    forecasts = np.full(len(features), np.nan)
     for fold in range(FOLDS):
-        fit_rows = (training_fold != fold) & in_time
-        model = clone(template["model"]).fit(training[fit_rows], training["target"][fit_rows])
-        rows = feature_fold == fold
-        if rows.any():
-            result[rows] = model.predict(features[rows])
-    result = np.clip(result, template["target_min"], template["target_max"])
-    result = [rf.clip_metric("predicted_growth", value) for value in result]
-    return pd.Series(result, index=pd.MultiIndex.from_frame(features[["ticker", "fiscal_year"]]))
+        fit_rows = allowed & (fold_of_training_row != fold)
+        model = clone(saved["model"]).fit(training[fit_rows], training["target"][fit_rows])
+        rows_of_fold = fold_of_feature_row == fold
+        if rows_of_fold.any():
+            forecasts[rows_of_fold] = model.predict(features[rows_of_fold])
+
+    forecasts = np.clip(forecasts, saved["target_min"], saved["target_max"])
+    forecasts = [rf.clip_metric("predicted_growth", value) for value in forecasts]
+    return pd.Series(forecasts, index=pd.MultiIndex.from_frame(features[["ticker", "fiscal_year"]]))
 
 
-def nested_oof_growth(sources, test_fold, max_train_year):
-    """Growth forecasts for ONE part of the company + time split (the strictest test).
-
-    In this part the companies of test_fold are the test companies, all other
-    companies are training companies, and only base years <= max_train_year
-    may be used (their 3-year targets end before the training cut-off).
-    - test companies: forecast from a growth model trained on ALL training
-      companies (never on the test companies),
-    - training companies: forecast OUT-OF-FOLD among the training companies
-      (from a model trained on the other training folds), so the training rows
-      get forecasts of the same quality as the test rows.
-    Returns a Series indexed by (ticker, fiscal_year).
-    """
-    template = predict_growth.load_model()
-    features, training = sources["growth_features"], sources["growth_training"]
-    folds = sources["folds"]
-    feature_fold = features["ticker"].map(folds).fillna(-1).to_numpy()
-    training_fold = training["ticker"].map(folds).fillna(-1).to_numpy()
-    in_time = (training["fiscal_year"] <= max_train_year).to_numpy()
-    result = np.full(len(features), np.nan)
-    for fold in range(FOLDS):
-        # fold == test_fold: model on all training folds; otherwise also leave out this fold.
-        fit_rows = in_time & (training_fold != test_fold) & (training_fold != fold)
-        model = clone(template["model"]).fit(training[fit_rows], training["target"][fit_rows])
-        rows = feature_fold == fold
-        if rows.any():
-            result[rows] = model.predict(features[rows])
-    result = np.clip(result, template["target_min"], template["target_max"])
-    result = [rf.clip_metric("predicted_growth", value) for value in result]
-    return pd.Series(result, index=pd.MultiIndex.from_frame(features[["ticker", "fiscal_year"]]))
-
-
-def with_growth(rows, forecasts, column="predicted_growth_time"):
-    """A copy of rows with the growth forecast column replaced by other forecasts."""
+def with_growth(rows, forecasts):
+    """A copy of rows with the column predicted_growth_time replaced by other forecasts."""
     keys = pd.MultiIndex.from_arrays([rows["ticker"], rows["fiscal_year"]])
-    return rows.assign(**{column: forecasts.reindex(keys).to_numpy()})
+    return rows.assign(predicted_growth_time=forecasts.reindex(keys).to_numpy())
 
 
 def with_text(rows, vectors):
-    """A copy of rows with the text metrics taken from other description vectors."""
+    """A copy of rows with the text metrics (text_1 ... text_12) taken from the given
+    description vectors (DataFrame, index = ticker; None = no text: all missing)."""
     rows = rows.copy()
     if vectors is not None:
         text = tf.feature_part(vectors.reindex(rows["ticker"]).to_numpy())
@@ -215,68 +188,61 @@ def with_text(rows, vectors):
     return rows
 
 
-def add_growth_forecasts(sources):
-    """Add the out-of-fold forecasts (normal + time-split version) to sources (in place)."""
-    sources["growth_oof"] = oof_growth(sources)
-    sources["growth_oof_time"] = oof_growth(sources, max_train_year=TIME_TRAIN_LAST_YEAR - 3)
-    return sources
-
-
 # ---------------------------------------------------------------------------
-# The rows of one table (panel or snapshot)
+# 4. The rows (panel, snapshot, beta)
 # ---------------------------------------------------------------------------
 
-def attach_metrics(rows, sources, vectors):
-    """Add the metrics of the fiscal year of every row (financial, growth, text).
+def rows_with_metrics(usable, fiscal_year, period, actual_column, sources, vectors):
+    """Build the rows for the companies (and years) in `usable` and add their metrics.
 
-    vectors: description vectors (DataFrame, index = ticker) or None.
+    usable:        the usable rows of multiples_history.csv or of companies.csv
+    fiscal_year:   the fiscal year of every row (whose metrics are used)
+    period:        the group inside which peers are searched: the fiscal year
+                   (panel) or SNAPSHOT = "now"
+    actual_column: the column with the value we model (ev_ebitda, ev_revenue, beta_unlevered)
     """
-    metrics = sources["metric_table"].set_index(["ticker", "fiscal_year"])
+    rows = pd.DataFrame({
+        "ticker": usable["ticker"].astype(str).to_numpy(),
+        "name": usable["name"].to_numpy(),
+        "period": period,
+        "fiscal_year": fiscal_year,
+        "region": usable["region"].to_numpy(),
+        "sector": usable["sector"].to_numpy(),
+        "industry": usable["industry"].to_numpy(),
+        "actual": pd.to_numeric(usable[actual_column]).to_numpy(dtype=float),
+    })
+    rows = rows[rows["fiscal_year"].notna()].astype({"fiscal_year": int})
+    rows = rows.drop_duplicates(["ticker", "fiscal_year"]).copy()
+
+    # The metrics of the fiscal year of every row: financial metrics, the two
+    # growth forecasts (normal and time-split version) and the text metrics.
     keys = pd.MultiIndex.from_arrays([rows["ticker"], rows["fiscal_year"]])
-    found = metrics.reindex(keys)
+    metrics = sources["metric_table"].set_index(["ticker", "fiscal_year"]).reindex(keys)
     for name in rf.FINANCIAL_METRICS:
         if name != "predicted_growth":
-            rows[name] = found[name].to_numpy()
+            rows[name] = metrics[name].to_numpy()
     rows["predicted_growth"] = sources["growth_oof"].reindex(keys).to_numpy()
     rows["predicted_growth_time"] = sources["growth_oof_time"].reindex(keys).to_numpy()
-    if vectors is not None:
-        text = tf.feature_part(vectors.reindex(rows["ticker"]).to_numpy())
-    else:
-        text = np.full((len(rows), len(rf.TEXT_METRICS)), np.nan)
-    for i, name in enumerate(rf.TEXT_METRICS):
-        rows[name] = text[:, i]
+    rows = with_text(rows, vectors)
     # Companies without metrics for that year (no history row) cannot be used.
     return rows[rows["log_revenue_usd"].notna()].reset_index(drop=True)
 
 
-def company_columns(sources):
-    """name, region, sector, industry of every company (today's classification)."""
-    return sources["companies"].set_index("ticker")[["name", "region", "sector", "industry"]]
-
-
 def panel_rows(sources, target, vectors, drop_flagged=True):
-    """The panel rows of one multiple: usable rows of multiples_history.csv with their metrics."""
+    """The panel rows of one multiple (target = "ev_ebitda" or "ev_revenue"):
+    every usable company x fiscal year of multiples_history.csv, with its metrics."""
     history = sources["multiples_history"]
-    if history is None:
-        raise FileNotFoundError(f"{MULTIPLES_HISTORY_FILE} does not exist yet.")
-    history = history.copy()
-    info = company_columns(sources)
-    for column in ["sector", "industry", "region"]:
-        if column not in history.columns:
-            history[column] = info[column].reindex(history["ticker"]).to_numpy()
     usable = history[pg.usable_mask(history, target, drop_flagged)]
-    rows = pd.DataFrame({
-        "ticker": usable["ticker"].astype(str).to_numpy(),
-        "name": info["name"].reindex(usable["ticker"]).to_numpy(),
-        "period": usable["fiscal_year"].astype(str).to_numpy(),
-        "fiscal_year": usable["fiscal_year"].astype(int).to_numpy(),
-        "region": usable["region"].to_numpy(),
-        "sector": usable["sector"].to_numpy(),
-        "industry": usable["industry"].to_numpy(),
-        "actual": pd.to_numeric(usable[TARGETS[target]["value"]]).to_numpy(dtype=float),
-    })
-    rows = rows.drop_duplicates(["ticker", "fiscal_year"])
-    return attach_metrics(rows, sources, vectors)
+    names = sources["companies"].set_index("ticker")["name"]
+    usable = usable.assign(name=names.reindex(usable["ticker"]).to_numpy())
+    fiscal_year = usable["fiscal_year"].to_numpy()
+    return rows_with_metrics(usable, fiscal_year, fiscal_year.astype(str), target, sources, vectors)
+
+
+def newest_fiscal_year(sources, tickers):
+    """The newest fiscal year with metrics of each of the tickers (NaN if there is none)."""
+    newest = rf.latest_metrics(sources["metric_table"])["fiscal_year"]
+    return newest.reindex(tickers).to_numpy()
 
 
 def snapshot_rows(sources, target, vectors, basis="fiscal_year"):
@@ -291,19 +257,8 @@ def snapshot_rows(sources, target, vectors, basis="fiscal_year"):
     if basis == "fiscal_year":
         companies = pg.fiscal_year_multiples(companies, sources["multiples_history"], sources["fx_rates"])
     usable = companies[pg.snapshot_usable(companies, target)]
-    newest = rf.latest_metrics(sources["metric_table"])["fiscal_year"]
-    rows = pd.DataFrame({
-        "ticker": usable["ticker"].astype(str).to_numpy(),
-        "name": usable["name"].to_numpy(),
-        "period": SNAPSHOT,
-        "fiscal_year": newest.reindex(usable["ticker"]).to_numpy(),
-        "region": usable["region"].to_numpy(),
-        "sector": usable["sector"].to_numpy(),
-        "industry": usable["industry"].to_numpy(),
-        "actual": pd.to_numeric(usable[TARGETS[target]["value"]]).to_numpy(dtype=float),
-    })
-    rows = rows[rows["fiscal_year"].notna()].astype({"fiscal_year": int})
-    return attach_metrics(rows, sources, vectors)
+    fiscal_year = newest_fiscal_year(sources, usable["ticker"])
+    return rows_with_metrics(usable, fiscal_year, SNAPSHOT, target, sources, vectors)
 
 
 def beta_rows(sources, vectors):
@@ -313,24 +268,16 @@ def beta_rows(sources, vectors):
     is no panel for beta.
     """
     usable = pg.peer_universe(sources["companies"], "beta")
-    newest = rf.latest_metrics(sources["metric_table"])["fiscal_year"]
-    rows = pd.DataFrame({
-        "ticker": usable["ticker"].astype(str).to_numpy(),
-        "name": usable["name"].to_numpy(),
-        "period": SNAPSHOT,
-        "fiscal_year": newest.reindex(usable["ticker"]).to_numpy(),
-        "region": usable["region"].to_numpy(),
-        "sector": usable["sector"].to_numpy(),
-        "industry": usable["industry"].to_numpy(),
-        "actual": pd.to_numeric(usable["beta_unlevered"]).to_numpy(dtype=float),
-    })
-    rows = rows[rows["fiscal_year"].notna()].astype({"fiscal_year": int})
-    return attach_metrics(rows, sources, vectors)
+    fiscal_year = newest_fiscal_year(sources, usable["ticker"])
+    return rows_with_metrics(usable, fiscal_year, SNAPSHOT, "beta_unlevered", sources, vectors)
 
 
 # ---------------------------------------------------------------------------
-# Peers of every row (leave-one-out, same period)
+# 5. The peers of every row (leave-one-out, same period)
 # ---------------------------------------------------------------------------
+# A "peer list" is, for every row, the POSITIONS (row numbers) of its peers.
+# rows.groupby("period").indices gives {period: positions of the rows of that
+# period}: peers are always searched inside the same period.
 
 def industry_peer_lists(rows, min_peers=pg.MIN_PEERS):
     """Industry peers of every row: same rule as peer_groups.select_peers, inside the same period.
@@ -339,17 +286,18 @@ def industry_peer_lists(rows, min_peers=pg.MIN_PEERS):
     same sector, else all companies of the period. The row itself is never a
     peer (leave-one-out). Returns (list of position arrays, list of level texts).
     """
+    nobody = np.array([], dtype=int)
     peer_lists, levels = [None] * len(rows), [None] * len(rows)
-    for _, positions in rows.groupby("period").indices.items():
+    for positions in rows.groupby("period").indices.values():
         part = rows.iloc[positions]
         by_industry = {key: positions[idx] for key, idx in part.groupby("industry").indices.items()}
         by_sector = {key: positions[idx] for key, idx in part.groupby("sector").indices.items()}
         for position, industry, sector in zip(positions, part["industry"], part["sector"]):
-            candidates = by_industry.get(industry, np.array([], dtype=int))
+            candidates = by_industry.get(industry, nobody)
             candidates = candidates[candidates != position]
             level = "industry"
             if len(candidates) < min_peers:
-                candidates = by_sector.get(sector, np.array([], dtype=int))
+                candidates = by_sector.get(sector, nobody)
                 candidates = candidates[candidates != position]
                 level = "sector"
             if len(candidates) < min_peers:
@@ -360,93 +308,111 @@ def industry_peer_lists(rows, min_peers=pg.MIN_PEERS):
 
 
 def similarity_inputs(rows, vectors, stats_mask=None):
-    """Description vectors (length 1, zeros if missing) and standardized financials of every row.
+    """What the similarity distance needs for every row: the description vector
+    (length 1, zeros if missing) and the standardized financials.
 
-    The financials are standardized inside each period (mean / std of that
-    period). stats_mask: only these rows (the training companies) are used to
-    compute the mean / std, so nothing is "fitted" on test companies.
+    The financials are standardized inside each period (average and standard
+    deviation of that period). stats_mask: only these rows (the training
+    companies) are used to compute the average and standard deviation, so
+    nothing is "fitted" on test companies.
     """
     if vectors is not None:
-        full = vectors.reindex(rows["ticker"]).to_numpy(dtype=float)
-        full = tf.normalize_rows(np.nan_to_num(full))
+        text = vectors.reindex(rows["ticker"]).to_numpy(dtype=float)
+        text = tf.normalize_rows(np.nan_to_num(text))
     else:
-        full = np.zeros((len(rows), 1))
+        text = np.zeros((len(rows), 1))
     financials = sp.similarity_financials(rows)
     z = np.zeros(financials.shape)
-    for _, positions in rows.groupby("period").indices.items():
+    for positions in rows.groupby("period").indices.values():
         basis = positions
         if stats_mask is not None and stats_mask[positions].sum() >= 10:
             basis = positions[stats_mask[positions]]
         stats = sp.standardization(financials.iloc[basis])
         z[positions] = sp.standardize(financials.iloc[positions], stats)
-    return full, z
+    return text, z
 
 
-def similarity_peer_lists(rows, vectors, settings, k=None, stats_mask=None):
-    """The k most similar companies of every row, inside the same period (leave-one-out)."""
-    k = k or settings["k"]
-    full, z = similarity_inputs(rows, vectors, stats_mask)
+def similarity_peer_lists(rows, vectors, settings, stats_mask=None):
+    """The k most similar companies of every row, inside the same period (leave-one-out).
+
+    settings: {"text_weight": ..., "sector_penalty": ..., "k": ...} (similarity_peers.py).
+    """
+    text, z = similarity_inputs(rows, vectors, stats_mask)
     sectors = rows["sector"].to_numpy(dtype=object)
     peer_lists = [None] * len(rows)
-    for _, positions in rows.groupby("period").indices.items():
-        parts = sp.distance_parts(full[positions], z[positions], sectors[positions],
-                                  full[positions], z[positions], sectors[positions])
-        neighbours = sp.loo_neighbours(parts, settings, k)
+    for positions in rows.groupby("period").indices.values():
+        # Distance of every company of the period to every other one.
+        parts = sp.distance_parts(text[positions], z[positions], sectors[positions],
+                                  text[positions], z[positions], sectors[positions])
+        neighbours = sp.loo_neighbours(parts, settings, settings["k"])
         for row_number, position in enumerate(positions):
             peer_lists[position] = positions[neighbours[row_number]]
     return peer_lists, ["similarity"] * len(rows)
 
 
-def similarity_errors(rows, vectors, k_values=sp.K_VALUES, kind="multiple", stats_mask=None, row_mask=None):
-    """For every grid setting and k: the absolute error of the LOO k-nearest-peer median per row.
+# ---------------------------------------------------------------------------
+# 6. Tuning the similarity peers
+# ---------------------------------------------------------------------------
 
-    The error is measured in logs for a multiple (|log peer median - log actual|,
-    i.e. a percentage error) and directly for beta.
-    Returns {(text_weight, sector_penalty, k): numpy array of errors (one per row)}.
-    Used to TUNE the weights: the best setting is chosen on training rows only.
+def similarity_errors(rows, vectors, kind="multiple", stats_mask=None, row_mask=None):
+    """How good is the similarity peer median for every setting of the grid?
+
+    For every combination of text weight, sector penalty and k: the absolute
+    error of the leave-one-out peer median of every row. The error is measured
+    in logs for a multiple (|log peer median - log actual|, a percentage error)
+    and directly for beta.
+    Returns {(text_weight, sector_penalty, k): array with one error per row}.
+    The best setting is then chosen on TRAINING rows only (best_similarity_settings).
     row_mask: only the periods that contain such rows are computed (faster);
     the other rows get NaN.
     """
-    full, z = similarity_inputs(rows, vectors, stats_mask)
+    text, z = similarity_inputs(rows, vectors, stats_mask)
     sectors = rows["sector"].to_numpy(dtype=object)
-    log_actual = rows["actual"].to_numpy(dtype=float)
+    actual = rows["actual"].to_numpy(dtype=float)
     if kind == "multiple":
-        log_actual = np.log(log_actual)
-    max_k = max(k_values)
-    errors = {(s["text_weight"], s["sector_penalty"], k): np.full(len(rows), np.nan)
-              for s in sp.all_settings() for k in k_values}
-    for _, positions in rows.groupby("period").indices.items():
+        actual = np.log(actual)
+    largest_k = max(sp.K_VALUES)
+
+    errors = {}
+    for settings in sp.all_settings():
+        for k in sp.K_VALUES:
+            errors[(settings["text_weight"], settings["sector_penalty"], k)] = np.full(len(rows), np.nan)
+
+    for positions in rows.groupby("period").indices.values():
         if row_mask is not None and not row_mask[positions].any():
             continue
-        parts = sp.distance_parts(full[positions], z[positions], sectors[positions],
-                                  full[positions], z[positions], sectors[positions])
+        parts = sp.distance_parts(text[positions], z[positions], sectors[positions],
+                                  text[positions], z[positions], sectors[positions])
         for settings in sp.all_settings():
-            neighbours = positions[sp.loo_neighbours(parts, settings, max_k)]
-            for k in k_values:
-                medians = np.median(log_actual[neighbours[:, :k]], axis=1)
-                errors[(settings["text_weight"], settings["sector_penalty"], k)][positions] = \
-                    np.abs(medians - log_actual[positions])
+            # The largest_k nearest peers, nearest first: the first k of them are
+            # the peers for a smaller k.
+            neighbours = positions[sp.loo_neighbours(parts, settings, largest_k)]
+            for k in sp.K_VALUES:
+                peer_medians = np.median(actual[neighbours[:, :k]], axis=1)
+                key = (settings["text_weight"], settings["sector_penalty"], k)
+                errors[key][positions] = np.abs(peer_medians - actual[positions])
     return errors
 
 
 def best_similarity_settings(errors, mask=None):
-    """The grid setting with the smallest mean error on the rows in mask (all rows if None)."""
-    def score(key):
-        values = errors[key] if mask is None else errors[key][mask]
-        return float(np.nanmean(values))
-    best = min(errors, key=score)
-    return {"text_weight": best[0], "sector_penalty": best[1], "k": best[2], "mae": score(best)}
+    """The setting of the grid with the smallest average error on the rows in mask (all rows if None)."""
+    best_key, best_error = None, np.inf
+    for key, values in errors.items():
+        error = float(np.nanmean(values if mask is None else values[mask]))
+        if error < best_error:
+            best_key, best_error = key, error
+    return {"text_weight": best_key[0], "sector_penalty": best_key[1], "k": best_key[2], "mae": best_error}
 
 
 # ---------------------------------------------------------------------------
-# Peer medians, relative features and the target
+# 7. Peer medians, relative features and the target
 # ---------------------------------------------------------------------------
 
 def sector_loo_medians(rows):
-    """Baseline: median multiple of all OTHER companies of the same sector in the same period."""
+    """Baseline: median "actual" of all OTHER companies of the same sector in the same period."""
     result = np.full(len(rows), np.nan)
     actual = rows["actual"].to_numpy(dtype=float)
-    for _, positions in rows.groupby(["period", "sector"]).indices.items():
+    for positions in rows.groupby(["period", "sector"]).indices.values():
         for position in positions:
             others = positions[positions != position]
             if len(others):
@@ -454,50 +420,52 @@ def sector_loo_medians(rows):
     return result
 
 
-def add_peer_features(rows, peer_lists, levels, kind="multiple"):
-    """Peer median, peer count, sector median, relative features and target of every row.
+def peer_table(rows, method, vectors=None, settings=None, kind="multiple", stats_mask=None):
+    """rows + their peers -> the table the peer models learn from.
 
-    Returns a NEW table: the rows + peer_median, peer_level, peer_count,
-    sector_median, every feature of relative_features.numeric_features(kind)
-    and target = log(actual) - log(peer median) (multiple) or actual - peer
-    median (beta).
+    method: "industry" or "similarity" (then vectors and settings are needed).
+    Returns a NEW table: the rows plus
+        peer_median, peer_level, peer_count, sector_median
+        one feature per metric: metric of the company - median of the metric over its peers
+        target = log(actual) - log(peer median) (multiple) or actual - peer median (beta)
+    Rows without a target (no peers) are dropped.
     """
+    if method == "industry":
+        peer_lists, levels = industry_peer_lists(rows)
+    else:
+        peer_lists, levels = similarity_peer_lists(rows, vectors, settings or sp.DEFAULT_SETTINGS, stats_mask)
+
     table = rows.copy()
     actual = table["actual"].to_numpy(dtype=float)
-    # predicted_growth_time = the growth forecast of the time split (see oof_growth).
+    # predicted_growth_time = the growth forecast for the splits by time (see oof_growth).
     metric_names = rf.metrics_for(kind) + ["predicted_growth_time"]
     metrics = table[metric_names].to_numpy(dtype=float)
+
+    # For every row: the median of "actual" and of every metric over its peers.
     peer_median = np.full(len(table), np.nan)
     metric_medians = np.full(metrics.shape, np.nan)
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", category=RuntimeWarning)      # all-NaN columns are fine
+        warnings.simplefilter("ignore", category=RuntimeWarning)      # a metric missing for all peers is fine
         for position, peers in enumerate(peer_lists):
             if peers is None or len(peers) == 0:
                 continue
             peer_median[position] = np.median(actual[peers])
             metric_medians[position] = np.nanmedian(metrics[peers], axis=0)
+
     table["peer_median"] = peer_median
     with np.errstate(divide="ignore", invalid="ignore"):
         table["log_peer_median"] = np.log(peer_median) if kind == "multiple" else peer_median
     table["peer_level"] = levels
     table["peer_count"] = [0 if peers is None else len(peers) for peers in peer_lists]
     table["sector_median"] = sector_loo_medians(table)
+
+    # The relative features: how the company differs from its peers.
     differences = metrics - metric_medians
     for i, metric in enumerate(metric_names):
         table[rf.feature_name(metric)] = differences[:, i]
+
     if kind == "multiple":
         table["target"] = np.log(actual) - np.log(peer_median)
     else:
         table["target"] = actual - peer_median
-    table = table[np.isfinite(table["target"])].reset_index(drop=True)
-    return table
-
-
-def peer_table(rows, method, vectors=None, settings=None, kind="multiple", stats_mask=None):
-    """rows + peers (method "industry" or "similarity") + relative features + target."""
-    if method == "industry":
-        peer_lists, levels = industry_peer_lists(rows)
-    else:
-        peer_lists, levels = similarity_peer_lists(rows, vectors, settings or sp.DEFAULT_SETTINGS,
-                                                   stats_mask=stats_mask)
-    return add_peer_features(rows, peer_lists, levels, kind)
+    return table[np.isfinite(table["target"])].reset_index(drop=True)

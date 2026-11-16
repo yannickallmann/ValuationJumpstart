@@ -11,6 +11,14 @@ macro.py - STEP 4 of the data pipeline: interest rates and currency rates.
    know how many US dollars one unit of each currency is worth.
 
 Both functions return tables; update.py saves them into the staging folder.
+
+HOW TO READ THIS FILE
+    update.py calls two functions:
+    1. download_macro()  every interest rate series: download_fred_series();
+                         if FRED fails, the old values from the current
+                         database are reused (load_previous_series())
+    2. download_fx()     one Yahoo request for all currencies we need
+    main_currency() is a small helper (GBp -> GBP) that process.py also uses.
 """
 
 import io
@@ -114,13 +122,26 @@ def download_fx(currencies):
     Small units are derived from the main currency (1 GBp = GBP / 100).
     Returns a table with columns currency, usd_per_unit, date.
     """
-    clean_currencies = sorted({str(c) for c in currencies if isinstance(c, str) and c})
-    main_currencies = sorted({main_currency(c) for c in clean_currencies} - {"USD"})
+    # Step 1: tidy the list (each currency once, no empty values) and find the
+    # main currencies we have to ask Yahoo for (USD needs no rate).
+    clean_set = set()
+    for currency in currencies:
+        if isinstance(currency, str) and currency:
+            clean_set.add(currency)
+    clean_currencies = sorted(clean_set)
+    main_set = set()
+    for currency in clean_currencies:
+        if main_currency(currency) != "USD":
+            main_set.add(main_currency(currency))
+    main_currencies = sorted(main_set)
     rates = {"USD": 1.0}
     rate_dates = {"USD": date.today().isoformat()}
 
+    # Step 2: download the last days of all FX rates in one request (3 tries).
     if main_currencies:
-        fx_tickers = [f"{currency}USD=X" for currency in main_currencies]
+        fx_tickers = []
+        for currency in main_currencies:
+            fx_tickers.append(f"{currency}USD=X")
         closes = pd.DataFrame()
         for attempt in range(3):
             try:
@@ -142,7 +163,7 @@ def download_fx(currencies):
             rates[currency] = float(series.iloc[-1])  # the most recent day
             rate_dates[currency] = pd.Timestamp(series.index[-1]).strftime("%Y-%m-%d")
 
-    # Add the small units (e.g. GBp) if their main currency is known.
+    # Step 3: add the small units (e.g. GBp) if their main currency is known.
     for currency in clean_currencies:
         if currency in config.MINOR_CURRENCY_UNITS:
             main, units = config.MINOR_CURRENCY_UNITS[currency]

@@ -10,6 +10,16 @@ import to get data. Example:
 
 All money values in companies.csv are in the company's reporting currency
 (column financial_currency); columns ending in _usd are in US dollars.
+
+HOW TO READ THIS FILE
+    There is no story here, only one small function per file of the database:
+    1. read_current_file()   reads one CSV file (all other functions use it)
+    2. load_companies(), load_financials(), load_financials_history(),
+       load_multiples_history(), load_splits(), load_prices(), load_macro(),
+       load_fx(), load_sector_multiples(), load_universe()
+                             one table each, as a pandas DataFrame
+    3. load_metadata()       information about the last update (a dictionary)
+    4. latest_risk_free_rate()  the newest 10-year yield as a decimal number
 """
 
 import json

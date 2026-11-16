@@ -1,13 +1,11 @@
 {
-  "trained_at": "2026-11-07T20:23:26",
+  "trained_at": "2026-11-16T19:31:25",
   "companies_in_database": 2245,
-  "min_peers": 8,
-  "folds": "5-fold GroupKFold by company (fixed fold per company, seed 42)",
+  "folds": "5 company folds (fixed fold per company, seed 42)",
   "time_split": "train fiscal years <= 2018, test >= 2021",
-  "company_time_split": "5 company folds; train on the other companies' years <= 2018, test on the fold's years >= 2021",
   "hyperparameters": "tuned by 3-fold GroupKFold (by company) on the training rows of each split",
   "snapshot": "today's EV / EBITDA (revenue) of the last fiscal year (what the app uses)",
-  "snapshot_ttm": "today's EV / Yahoo TTM EBITDA (revenue) from companies.csv (what iteration 1 used)",
+  "snapshot_ttm": "today's EV / Yahoo TTM EBITDA (revenue) from companies.csv (what the first version used)",
   "text_model": {
     "companies": 2245,
     "with_description": 2242,
@@ -18,294 +16,6 @@
   },
   "with_text_features": true,
   "sklearn_version": "1.9.1",
-  "iteration_1_snapshot": {
-    "description": "first version: one snapshot (today's multiples), EV/EBITDA and beta, industry peers, Ridge adjustment, 5-fold KFold",
-    "trained_at": "2026-11-04T23:20:09",
-    "ev_ebitda": {
-      "ML: peer median + Ridge adjustment (app)": {
-        "overall": {
-          "mae": 5.75,
-          "median_ae": 3.45,
-          "closer_than_peer_median_pct": 54.9,
-          "rows": 1849,
-          "median_ape_pct": 25.9
-        },
-        "US": {
-          "mae": 5.78,
-          "median_ae": 3.43,
-          "closer_than_peer_median_pct": 54.7,
-          "rows": 1258,
-          "median_ape_pct": 25.4
-        },
-        "Europe": {
-          "mae": 4.52,
-          "median_ae": 3.01,
-          "closer_than_peer_median_pct": 57.3,
-          "rows": 447,
-          "median_ape_pct": 24.9
-        },
-        "Switzerland": {
-          "mae": 9.27,
-          "median_ae": 5.63,
-          "closer_than_peer_median_pct": 50.0,
-          "rows": 144,
-          "median_ape_pct": 36.9
-        }
-      },
-      "ML: peer median + gradient boosting (comparison)": {
-        "overall": {
-          "mae": 5.56,
-          "median_ae": 3.31,
-          "closer_than_peer_median_pct": 54.2,
-          "rows": 1849,
-          "median_ape_pct": 25.1
-        },
-        "US": {
-          "mae": 5.53,
-          "median_ae": 3.27,
-          "closer_than_peer_median_pct": 54.1,
-          "rows": 1258,
-          "median_ape_pct": 24.0
-        },
-        "Europe": {
-          "mae": 4.41,
-          "median_ae": 3.02,
-          "closer_than_peer_median_pct": 55.7,
-          "rows": 447,
-          "median_ape_pct": 25.7
-        },
-        "Switzerland": {
-          "mae": 9.38,
-          "median_ae": 5.45,
-          "closer_than_peer_median_pct": 50.7,
-          "rows": 144,
-          "median_ape_pct": 33.7
-        }
-      },
-      "Baseline: median of all companies": {
-        "overall": {
-          "mae": 6.8,
-          "median_ae": 4.4,
-          "closer_than_peer_median_pct": 43.2,
-          "rows": 1849,
-          "median_ape_pct": 32.6
-        },
-        "US": {
-          "mae": 6.8,
-          "median_ae": 4.3,
-          "closer_than_peer_median_pct": 42.8,
-          "rows": 1258,
-          "median_ape_pct": 31.6
-        },
-        "Europe": {
-          "mae": 5.71,
-          "median_ae": 4.49,
-          "closer_than_peer_median_pct": 42.3,
-          "rows": 447,
-          "median_ape_pct": 34.4
-        },
-        "Switzerland": {
-          "mae": 10.21,
-          "median_ae": 5.57,
-          "closer_than_peer_median_pct": 49.3,
-          "rows": 144,
-          "median_ape_pct": 39.0
-        }
-      },
-      "Baseline: peer median (leave-one-out)": {
-        "overall": {
-          "mae": 5.95,
-          "median_ae": 3.68,
-          "closer_than_peer_median_pct": 0.0,
-          "rows": 1849,
-          "median_ape_pct": 27.3
-        },
-        "US": {
-          "mae": 5.98,
-          "median_ae": 3.6,
-          "closer_than_peer_median_pct": 0.0,
-          "rows": 1258,
-          "median_ape_pct": 26.2
-        },
-        "Europe": {
-          "mae": 4.81,
-          "median_ae": 3.4,
-          "closer_than_peer_median_pct": 0.0,
-          "rows": 447,
-          "median_ape_pct": 27.2
-        },
-        "Switzerland": {
-          "mae": 9.17,
-          "median_ae": 5.23,
-          "closer_than_peer_median_pct": 0.0,
-          "rows": 144,
-          "median_ape_pct": 33.5
-        }
-      },
-      "Baseline: sector median (leave-one-out)": {
-        "overall": {
-          "mae": 6.22,
-          "median_ae": 3.79,
-          "closer_than_peer_median_pct": 40.8,
-          "rows": 1849,
-          "median_ape_pct": 29.2
-        },
-        "US": {
-          "mae": 6.28,
-          "median_ae": 3.72,
-          "closer_than_peer_median_pct": 40.6,
-          "rows": 1258,
-          "median_ape_pct": 28.4
-        },
-        "Europe": {
-          "mae": 5.04,
-          "median_ae": 3.67,
-          "closer_than_peer_median_pct": 40.0,
-          "rows": 447,
-          "median_ape_pct": 29.0
-        },
-        "Switzerland": {
-          "mae": 9.43,
-          "median_ae": 5.61,
-          "closer_than_peer_median_pct": 44.4,
-          "rows": 144,
-          "median_ape_pct": 36.1
-        }
-      }
-    },
-    "beta": {
-      "ML: peer median + Ridge adjustment (app)": {
-        "overall": {
-          "mae": 0.204,
-          "median_ae": 0.161,
-          "closer_than_peer_median_pct": 56.0,
-          "rows": 1910
-        },
-        "US": {
-          "mae": 0.193,
-          "median_ae": 0.148,
-          "closer_than_peer_median_pct": 56.8,
-          "rows": 1298
-        },
-        "Europe": {
-          "mae": 0.204,
-          "median_ae": 0.175,
-          "closer_than_peer_median_pct": 54.9,
-          "rows": 448
-        },
-        "Switzerland": {
-          "mae": 0.284,
-          "median_ae": 0.23,
-          "closer_than_peer_median_pct": 53.0,
-          "rows": 164
-        }
-      },
-      "ML: peer median + gradient boosting (comparison)": {
-        "overall": {
-          "mae": 0.203,
-          "median_ae": 0.159,
-          "closer_than_peer_median_pct": 52.2,
-          "rows": 1910
-        },
-        "US": {
-          "mae": 0.194,
-          "median_ae": 0.15,
-          "closer_than_peer_median_pct": 53.3,
-          "rows": 1298
-        },
-        "Europe": {
-          "mae": 0.204,
-          "median_ae": 0.176,
-          "closer_than_peer_median_pct": 48.4,
-          "rows": 448
-        },
-        "Switzerland": {
-          "mae": 0.267,
-          "median_ae": 0.209,
-          "closer_than_peer_median_pct": 53.7,
-          "rows": 164
-        }
-      },
-      "Baseline: median of all companies": {
-        "overall": {
-          "mae": 0.275,
-          "median_ae": 0.23,
-          "closer_than_peer_median_pct": 38.0,
-          "rows": 1910
-        },
-        "US": {
-          "mae": 0.273,
-          "median_ae": 0.226,
-          "closer_than_peer_median_pct": 37.6,
-          "rows": 1298
-        },
-        "Europe": {
-          "mae": 0.268,
-          "median_ae": 0.226,
-          "closer_than_peer_median_pct": 36.6,
-          "rows": 448
-        },
-        "Switzerland": {
-          "mae": 0.311,
-          "median_ae": 0.308,
-          "closer_than_peer_median_pct": 45.1,
-          "rows": 164
-        }
-      },
-      "Baseline: peer median (leave-one-out)": {
-        "overall": {
-          "mae": 0.21,
-          "median_ae": 0.165,
-          "closer_than_peer_median_pct": 0.0,
-          "rows": 1910
-        },
-        "US": {
-          "mae": 0.203,
-          "median_ae": 0.155,
-          "closer_than_peer_median_pct": 0.0,
-          "rows": 1298
-        },
-        "Europe": {
-          "mae": 0.206,
-          "median_ae": 0.179,
-          "closer_than_peer_median_pct": 0.0,
-          "rows": 448
-        },
-        "Switzerland": {
-          "mae": 0.284,
-          "median_ae": 0.222,
-          "closer_than_peer_median_pct": 0.0,
-          "rows": 164
-        }
-      },
-      "Baseline: sector median (leave-one-out)": {
-        "overall": {
-          "mae": 0.24,
-          "median_ae": 0.189,
-          "closer_than_peer_median_pct": 36.9,
-          "rows": 1910
-        },
-        "US": {
-          "mae": 0.234,
-          "median_ae": 0.177,
-          "closer_than_peer_median_pct": 38.4,
-          "rows": 1298
-        },
-        "Europe": {
-          "mae": 0.239,
-          "median_ae": 0.209,
-          "closer_than_peer_median_pct": 29.7,
-          "rows": 448
-        },
-        "Switzerland": {
-          "mae": 0.285,
-          "median_ae": 0.252,
-          "closer_than_peer_median_pct": 44.5,
-          "rows": 164
-        }
-      }
-    }
-  },
   "ev_ebitda": {
     "rows": 16061,
     "companies": 1652,
@@ -1720,10 +1430,6 @@
       "mae": 0.3764857342399865
     },
     "default_peer_method": "similarity",
-    "years": [
-      2007,
-      2026
-    ],
     "coefficients_in_words": {
       "similarity": [
         {
@@ -2135,7 +1841,11 @@
     "ridge_alpha": {
       "similarity": 1000.0,
       "industry": 1000.0
-    }
+    },
+    "years": [
+      2007,
+      2026
+    ]
   },
   "ev_revenue": {
     "rows": 18030,
@@ -3551,10 +3261,6 @@
       "mae": 0.4814774733029711
     },
     "default_peer_method": "similarity",
-    "years": [
-      2007,
-      2026
-    ],
     "coefficients_in_words": {
       "similarity": [
         {
@@ -3966,7 +3672,11 @@
     "ridge_alpha": {
       "similarity": 300.0,
       "industry": 1.0
-    }
+    },
+    "years": [
+      2007,
+      2026
+    ]
   },
   "beta": {
     "rows": 1908,
@@ -4710,5 +4420,5 @@
       "industry": 100.0
     }
   },
-  "duration_seconds": 957.5
+  "duration_seconds": 884.1
 }

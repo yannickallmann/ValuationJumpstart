@@ -10,7 +10,7 @@ Files:
 | File | Role |
 |---|---|
 | `ml/growth_features.py` | Turns a company's history into the feature row (`make_feature_row`, used by training AND prediction) and builds the training table |
-| `ml/train_growth_model.py` | Trains, evaluates and saves the model (`train_and_save()`, or `python -m ml.train_growth_model [--compare-variants]`) |
+| `ml/train_growth_model.py` | Trains, evaluates and saves the model (`train_and_save()`, or `python -m ml.train_growth_model`) |
 | `ml/predict_growth.py` | `predict_growth(inputs)`, `inputs_from_database(ticker)`, `growth_path(...)`, `predict_from_features(table)` (many companies at once); CLI `python -m ml.predict_growth AAPL NESN.SW` |
 | `models/growth_model.joblib` | The trained models (final model + two quantile models for the range + sector medians for the fallback) |
 | `models/growth_model_report.json` | All numbers of the last training run |
@@ -124,8 +124,9 @@ ML is only worth it if it beats simple rules of thumb:
 * **Gradient boosting** (`HistGradientBoostingRegressor`): many small decision
   trees, each one corrects the errors of the previous ones. Can learn
   non-linear effects ("small AND fast-growing") and handles missing values
-  itself. Two versions: loss = squared error and loss = absolute error (less
-  sensitive to outliers).
+  itself. We tested two versions: loss = squared error and loss = absolute
+  error (less sensitive to outliers). Absolute error was better in every
+  split, so the code only keeps that one.
 * The final model is the one with the smallest test MAE: **Gradient boosting
   (absolute error)**.
 * **Range**: two more boosting models with loss = quantile predict the 10% and
@@ -141,7 +142,10 @@ All European and Swiss training rows come from the base years 2021-2022. A
 `region` feature therefore risks learning "post-COVID years" instead of
 geography, and the same could happen with the interest rate of each region
 (Swiss rates of 0-1% look like the US low-rate years). We tested four variants
-with both splits (`python -m ml.train_growth_model --compare-variants`).
+with both splits. (The code of this comparison, of the squared-error model
+and of the company + time split was removed when the code was simplified on
+16 Nov 2026; it is in the git history, commit `3d69140`. The tables below are
+the results of those runs.)
 "Bias" = mean forecast minus mean real growth per region in the company-split
 test set (pp); a large bias = systematic offset for a region.
 
@@ -314,8 +318,7 @@ next 3 years, range 10%-90%):
 | Private Swiss industrial firm (52m CHF revenue, +13%/year past) | 8.1% | -5.6% to 21.4% | manual input |
 
 Retraining: `python -m ml.train_growth_model` (about 2 minutes) or the
-"Retrain model" button (`train_and_save()`); add `--compare-variants` to
-repeat the variant table (about 5 minutes). The numbers above change a bit
+"Retrain model" button (`train_and_save()`). The numbers above change a bit
 when the database is updated.
 
 ## Limitations

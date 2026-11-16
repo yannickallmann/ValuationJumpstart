@@ -36,6 +36,23 @@ CURRENCIES - important!
 Missing values are written as empty cells (NaN). We never delete a company
 because of missing data; instead we set flags (e.g. usable_for_multiples) so
 the app can still show every company.
+
+HOW TO READ THIS FILE
+    Start at the bottom: build_tables() is the main function. It calls the
+    functions above it in this order:
+    1. build_financial_rows()     raw statements of one company -> rows of financials.csv
+    2. build_company_row()        info + statements of one company -> its row of
+                                  companies.csv (market cap, EV, multiples, flags)
+    3. mark_primary_listings()    mark second share classes (e.g. GOOG / GOOGL)
+    4. build_prices(), build_index_prices()   clean the monthly prices
+    5. beta.add_beta_columns()    our own beta (see beta.py)
+    6. build_financials_history() SEC history (US) + Yahoo rows (all others)
+    7. history_multiples.build_splits() and build_multiples_history()
+                                  historic multiples (see history_multiples.py)
+    8. build_sector_multiples()   typical multiples per sector / industry
+       beta.build_sector_betas()  typical beta per sector / industry
+    At the top of the file are the list of Yahoo labels (FINANCIAL_ITEMS) and
+    small helpers for numbers (to_number, is_missing, safe_divide, first_number).
 """
 
 import logging
@@ -220,12 +237,14 @@ def build_financials_history(financials, sec_financials, companies):
     Yahoo rows. We never mix both sources for one company, because the two
     sources define some items a bit differently (e.g. total debt).
     """
+    # Step 1: the Yahoo rows get the two extra columns of the history table.
     yahoo = financials.copy()
     yahoo["fiscal_year"] = [fiscal_year_from_end_date(date) for date in yahoo["fiscal_year_end"]]
     yahoo["source"] = "Yahoo"
 
+    # Step 2: which US companies have enough SEC years? Keep their SEC rows.
     sec_tickers = set()
-    if sec_financials is not None and not sec_financials.empty and not companies.empty:
+    if not sec_financials.empty and not companies.empty:
         us_tickers = set(companies.loc[companies["region"] == "US", "ticker"])
         sec = sec_financials[sec_financials["ticker"].isin(us_tickers)]
         years_with_revenue = sec.dropna(subset=["revenue"]).groupby("ticker").size()
@@ -234,13 +253,19 @@ def build_financials_history(financials, sec_financials, companies):
     else:
         sec = pd.DataFrame(columns=FINANCIALS_HISTORY_COLUMNS)
 
+    # Step 3: all other companies keep their Yahoo rows. Put both parts together.
     yahoo = yahoo[~yahoo["ticker"].isin(sec_tickers)]
-    tables = [table for table in [sec, yahoo] if not table.empty]
+    tables = []
+    if not sec.empty:
+        tables.append(sec)
+    if not yahoo.empty:
+        tables.append(yahoo)
     if not tables:
         return pd.DataFrame(columns=FINANCIALS_HISTORY_COLUMNS)
     history = pd.concat(tables, ignore_index=True)[FINANCIALS_HISTORY_COLUMNS]
     history["fiscal_year"] = history["fiscal_year"].astype(int)
-    # One row per company and fiscal year. Two rows with the same fiscal year
+
+    # Step 4: one row per company and fiscal year. Two rows with the same fiscal year
     # only happen if a company changed its fiscal year end: keep the later one.
     history = history.sort_values(["ticker", "fiscal_year", "fiscal_year_end"])
     history = history.drop_duplicates(subset=["ticker", "fiscal_year"], keep="last")
@@ -406,12 +431,50 @@ def build_company_row(universe_row, raw, years, fx_rates):
     # --- Multiples --------------------------------------------------------
     # EV/EBITDA: how many years of EBITDA (operating profit before
     # depreciation) the whole business costs. Only meaningful if EBITDA > 0.
-    ev_ebitda = safe_divide(enterprise_value, ebitda_ttm) if ebitda_ttm > 0 else np.nan
-    ev_revenue = safe_divide(enterprise_value, revenue_ttm) if revenue_ttm > 0 else np.nan
+    ev_ebitda = np.nan
+    if ebitda_ttm > 0:
+        ev_ebitda = safe_divide(enterprise_value, ebitda_ttm)
+    ev_revenue = np.nan
+    if revenue_ttm > 0:
+        ev_revenue = safe_divide(enterprise_value, revenue_ttm)
+
+    # --- Ratios -----------------------------------------------------------
+    # A ratio with a negative or zero denominator has no meaning (e.g. debt
+    # divided by a NEGATIVE EBITDA), so it stays empty.
+    net_debt_to_ebitda = np.nan
+    if ebitda_ttm > 0:
+        net_debt_to_ebitda = safe_divide(total_debt - cash, ebitda_ttm)
+    debt_to_equity = np.nan
+    roe = np.nan
+    if total_equity > 0:
+        debt_to_equity = safe_divide(total_debt, total_equity)
+        roe = safe_divide(net_income, total_equity)
 
     fx_to_usd = fx_rates.get(financial_currency, np.nan)
     sector = info.get("sector")
     industry = info.get("industry")
+
+    # --- Quality flags (true / false) -------------------------------------
+    # usable_for_multiples   EV/EBITDA can be used (positive EBITDA)
+    # usable_for_ev_revenue  EV/Revenue can be used. Needs only revenue > 0, so
+    #                        it also covers loss-making companies (negative
+    #                        EBITDA), e.g. young growth companies.
+    bank_or_insurance = is_bank_or_insurance(industry)
+    has_positive_ebitda = bool(ebitda_ttm > 0)
+    ev_ebitda_plausible = bool(not is_missing(ev_ebitda) and 0 < ev_ebitda <= config.EV_EBITDA_MAX)
+    ev_revenue_plausible = bool(not is_missing(ev_revenue) and 0 < ev_revenue <= config.EV_REVENUE_MAX)
+    key_fields_present = (
+        not is_missing(market_cap)
+        and market_cap > 0
+        and not is_missing(enterprise_value)
+        and bool(sector)
+    )
+    usable_for_multiples = bool(
+        not bank_or_insurance and has_positive_ebitda and ev_ebitda_plausible and key_fields_present
+    )
+    usable_for_ev_revenue = bool(
+        not bank_or_insurance and revenue_ttm > 0 and ev_revenue_plausible and key_fields_present
+    )
 
     row = {
         "ticker": raw["ticker"],
@@ -443,9 +506,9 @@ def build_company_row(universe_row, raw, years, fx_rates):
         "revenue_growth_1y": growth_1y,
         "revenue_cagr_3y": cagr_3y,
         "ebitda_margin": safe_divide(ebitda_ttm, revenue_ttm),
-        "net_debt_to_ebitda": safe_divide(total_debt - cash, ebitda_ttm) if ebitda_ttm > 0 else np.nan,
-        "debt_to_equity": safe_divide(total_debt, total_equity) if total_equity > 0 else np.nan,
-        "roe": safe_divide(net_income, total_equity) if total_equity > 0 else np.nan,
+        "net_debt_to_ebitda": net_debt_to_ebitda,
+        "debt_to_equity": debt_to_equity,
+        "roe": roe,
         "roa": safe_divide(net_income, total_assets),
         "capex_pct_revenue": average_ratio(years, "capex", "revenue"),
         "da_pct_revenue": average_ratio(years, "depreciation_amortization", "revenue"),
@@ -466,43 +529,14 @@ def build_company_row(universe_row, raw, years, fx_rates):
         "business_summary": info.get("longBusinessSummary"),
         "website": info.get("website"),
         "data_date": str(raw.get("fetched_at", ""))[:10],
+        "is_bank_or_insurance": bank_or_insurance,
+        "has_positive_ebitda": has_positive_ebitda,
+        "ev_ebitda_plausible": ev_ebitda_plausible,
+        "ev_revenue_plausible": ev_revenue_plausible,
+        "usable_for_multiples": usable_for_multiples,
+        "usable_for_ev_revenue": usable_for_ev_revenue,
     }
-    add_flags(row)
     return row
-
-
-def add_flags(row):
-    """Add the true/false quality flags to a company row.
-
-    usable_for_multiples   EV/EBITDA can be used (positive EBITDA)
-    usable_for_ev_revenue  EV/Revenue can be used. Needs only revenue > 0, so
-                           it also covers loss-making companies (negative
-                           EBITDA), e.g. young growth companies.
-    """
-    row["is_bank_or_insurance"] = is_bank_or_insurance(row["industry"])
-    row["has_positive_ebitda"] = bool(row["ebitda_ttm"] > 0)
-    ev_ebitda = row["ev_ebitda"]
-    row["ev_ebitda_plausible"] = bool(not is_missing(ev_ebitda) and 0 < ev_ebitda <= config.EV_EBITDA_MAX)
-    ev_revenue = row["ev_revenue"]
-    row["ev_revenue_plausible"] = bool(not is_missing(ev_revenue) and 0 < ev_revenue <= config.EV_REVENUE_MAX)
-    key_fields_present = (
-        not is_missing(row["market_cap"])
-        and row["market_cap"] > 0
-        and not is_missing(row["enterprise_value"])
-        and bool(row["sector"])
-    )
-    row["usable_for_multiples"] = bool(
-        not row["is_bank_or_insurance"]
-        and row["has_positive_ebitda"]
-        and row["ev_ebitda_plausible"]
-        and key_fields_present
-    )
-    row["usable_for_ev_revenue"] = bool(
-        not row["is_bank_or_insurance"]
-        and row["revenue_ttm"] > 0
-        and row["ev_revenue_plausible"]
-        and key_fields_present
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -530,15 +564,28 @@ def summarize_group(group, group_type, sector, industry, region, min_count):
     if len(ebitda_values) < min_count and len(revenue_values) < min_count:
         return None
     row = {"group_type": group_type, "sector": sector, "industry": industry, "region": region}
-    for prefix, values, count_column in [
-        ("ev_ebitda", ebitda_values, "count"),
-        ("ev_revenue", revenue_values, "ev_revenue_count"),
-    ]:
-        enough = len(values) >= min_count
-        row[count_column] = len(values)
-        row[f"{prefix}_median"] = values.median() if enough else np.nan
-        row[f"{prefix}_p25"] = values.quantile(0.25) if enough else np.nan
-        row[f"{prefix}_p75"] = values.quantile(0.75) if enough else np.nan
+
+    # EV/EBITDA: median and the quartiles (p25 = 25% of the companies are below).
+    row["count"] = len(ebitda_values)
+    if len(ebitda_values) >= min_count:
+        row["ev_ebitda_median"] = ebitda_values.median()
+        row["ev_ebitda_p25"] = ebitda_values.quantile(0.25)
+        row["ev_ebitda_p75"] = ebitda_values.quantile(0.75)
+    else:
+        row["ev_ebitda_median"] = np.nan
+        row["ev_ebitda_p25"] = np.nan
+        row["ev_ebitda_p75"] = np.nan
+
+    # EV/Revenue: the same.
+    row["ev_revenue_count"] = len(revenue_values)
+    if len(revenue_values) >= min_count:
+        row["ev_revenue_median"] = revenue_values.median()
+        row["ev_revenue_p25"] = revenue_values.quantile(0.25)
+        row["ev_revenue_p75"] = revenue_values.quantile(0.75)
+    else:
+        row["ev_revenue_median"] = np.nan
+        row["ev_revenue_p25"] = np.nan
+        row["ev_revenue_p75"] = np.nan
     return row
 
 
@@ -552,29 +599,34 @@ def build_sector_multiples(companies):
     config.MIN_COMPANIES_PER_GROUP companies (sectors: at least 1).
     """
     usable = companies[(companies["usable_for_multiples"] == True) | (companies["usable_for_ev_revenue"] == True)]
-    if "is_primary_listing" in usable.columns:
-        usable = usable[usable["is_primary_listing"] == True]
+    usable = usable[usable["is_primary_listing"] == True]
     if usable.empty:
         return pd.DataFrame(columns=SECTOR_MULTIPLES_COLUMNS)
     minimum = config.MIN_COMPANIES_PER_GROUP
-    rows = [summarize_group(usable, "all", "All", "All", "All", 1)]
+
+    # summarize_group() gives None for a group that is too small.
+    summaries = [summarize_group(usable, "all", "All", "All", "All", 1)]
     for sector, group in usable.groupby("sector"):
-        rows.append(summarize_group(group, "sector", sector, "All", "All", 1))
+        summaries.append(summarize_group(group, "sector", sector, "All", "All", 1))
     for (sector, region), group in usable.groupby(["sector", "region"]):
-        rows.append(summarize_group(group, "sector_region", sector, "All", region, minimum))
+        summaries.append(summarize_group(group, "sector_region", sector, "All", region, minimum))
     for (sector, industry), group in usable.groupby(["sector", "industry"]):
-        rows.append(summarize_group(group, "industry", sector, industry, "All", minimum))
-    return pd.DataFrame([row for row in rows if row is not None], columns=SECTOR_MULTIPLES_COLUMNS)
+        summaries.append(summarize_group(group, "industry", sector, industry, "All", minimum))
+    rows = []
+    for summary in summaries:
+        if summary is not None:
+            rows.append(summary)
+    return pd.DataFrame(rows, columns=SECTOR_MULTIPLES_COLUMNS)
 
 
 # ---------------------------------------------------------------------------
-# prices_monthly.csv
+# prices_monthly.csv and index_prices_monthly.csv
 # ---------------------------------------------------------------------------
 
 def build_prices(raw_prices, companies, raw_currency_by_ticker):
     """Clean the monthly prices: keep known companies and convert pence to pounds."""
     columns = ["ticker", "date", "close", "adj_close", "currency"]
-    if raw_prices is None or raw_prices.empty:
+    if raw_prices.empty:
         return pd.DataFrame(columns=columns)
     prices = raw_prices[raw_prices["ticker"].isin(companies["ticker"])].copy()
     divisors = []
@@ -594,20 +646,20 @@ def build_prices(raw_prices, companies, raw_currency_by_ticker):
     return prices[columns].sort_values(["ticker", "date"]).reset_index(drop=True)
 
 
-# ---------------------------------------------------------------------------
-# Main function of this step
-# ---------------------------------------------------------------------------
-
 def build_index_prices(raw_index_prices):
     """Clean the monthly index prices (index_prices_monthly.csv).
 
     Index values are points, not money, so there is no currency conversion.
     """
     columns = ["region", "index_ticker", "date", "close", "adj_close"]
-    if raw_index_prices is None or raw_index_prices.empty:
+    if raw_index_prices.empty:
         return pd.DataFrame(columns=columns)
     return raw_index_prices[columns].sort_values(["region", "date"]).reset_index(drop=True)
 
+
+# ---------------------------------------------------------------------------
+# Second share classes
+# ---------------------------------------------------------------------------
 
 def mark_primary_listings(companies):
     """Mark ONE main share class per company (column is_primary_listing).
@@ -641,26 +693,35 @@ def mark_primary_listings(companies):
     return companies
 
 
-def build_tables(universe, raw_prices, fx_table, sec_financials=None, raw_index_prices=None, raw_splits=None):
+# ---------------------------------------------------------------------------
+# Main function of this step
+# ---------------------------------------------------------------------------
+
+def build_tables(universe, raw_prices, fx_table, sec_financials, raw_index_prices, raw_splits):
     """Build companies, financials, financials_history, prices_monthly, splits,
     multiples_history, sector_multiples, index_prices_monthly and sector_betas.
 
     universe:       the universe rows of the tickers we want (from tickers.py)
     raw_prices:     the raw monthly prices (from download.py)
     fx_table:       FX rates (from macro.py)
-    sec_financials: long SEC history of US companies (from sec_edgar.py), or None
-    raw_index_prices: monthly market index prices (from download.py), or None
-                    (then all beta columns are empty)
-    raw_splits:     stock splits (from download.py), or None (then the share
-                    counts of multiples_history are only adjusted by the
-                    "whole number jump" fallback, see history_multiples.py)
+    sec_financials: long SEC history of US companies (from sec_edgar.py);
+                    may be an empty table
+    raw_index_prices: monthly market index prices (from download.py); if the
+                    table is empty, all beta columns are empty
+    raw_splits:     stock splits (from download.py); if the table is empty,
+                    the share counts of multiples_history are only adjusted by
+                    the "whole number jump" fallback, see history_multiples.py
     Returns a dictionary {table name: DataFrame}.
     """
-    fx_rates = dict(zip(fx_table["currency"], fx_table["usd_per_unit"]))
+    # FX rates as a dictionary {currency: US dollars per unit}.
+    fx_rates = {}
+    for currency, usd_per_unit in zip(fx_table["currency"], fx_table["usd_per_unit"]):
+        fx_rates[currency] = usd_per_unit
+
+    # Steps 1 + 2: one company after the other, from its raw cache file.
     company_rows = []
     financial_rows = []
     raw_currency_by_ticker = {}
-
     for _, universe_row in universe.iterrows():
         raw = download.load_cached_ticker(universe_row["ticker"])
         if raw is None or not download.has_useful_info(raw.get("info")):
@@ -675,21 +736,35 @@ def build_tables(universe, raw_prices, fx_table, sec_financials=None, raw_index_
     # Replace any infinity that slipped through by NaN.
     companies = companies.replace([np.inf, -np.inf], np.nan)
     financials = financials.replace([np.inf, -np.inf], np.nan)
+
+    # Step 3: second share classes.
     if not companies.empty:
         companies = mark_primary_listings(companies)
 
+    # Step 4: monthly prices of the shares and of the market indices.
     prices_monthly = build_prices(raw_prices, companies, raw_currency_by_ticker)
     index_prices = build_index_prices(raw_index_prices)
-    # Our own beta (see beta.py): needs the share prices and the index prices.
+
+    # Step 5: our own beta (see beta.py): needs the share and the index prices.
     if not companies.empty:
         companies = beta.add_beta_columns(companies, prices_monthly, index_prices)
 
+    # Step 6: long history of annual statements (SEC + Yahoo).
     financials_history = build_financials_history(financials, sec_financials, companies)
-    # Historic multiples (one row per company and fiscal year), see history_multiples.py.
+
+    # Step 7: historic multiples (one row per company and fiscal year).
     splits = history_multiples.build_splits(raw_splits, companies)
     multiples_history = history_multiples.build_multiples_history(
         financials_history, companies, prices_monthly, splits, fx_rates
     )
+
+    # Step 8: typical multiples and betas per sector / industry.
+    if not companies.empty:
+        sector_multiples = build_sector_multiples(companies)
+        sector_betas = beta.build_sector_betas(companies)
+    else:
+        sector_multiples = pd.DataFrame()
+        sector_betas = pd.DataFrame()
 
     return {
         "companies": companies,
@@ -698,9 +773,9 @@ def build_tables(universe, raw_prices, fx_table, sec_financials=None, raw_index_
         "prices_monthly": prices_monthly,
         "splits": splits,
         "multiples_history": multiples_history,
-        "sector_multiples": build_sector_multiples(companies) if not companies.empty else pd.DataFrame(),
+        "sector_multiples": sector_multiples,
         "index_prices_monthly": index_prices,
-        "sector_betas": beta.build_sector_betas(companies) if not companies.empty else pd.DataFrame(),
+        "sector_betas": sector_betas,
     }
 
 
