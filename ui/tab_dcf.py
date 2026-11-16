@@ -18,6 +18,7 @@ DCF bar), so the tab always shows the same numbers as the chart.
 import pandas as pd
 import streamlit as st
 
+from ui.assumptions import assumption_sliders
 from ui.style import ACCENT, GREY
 from ui.formatting import fmt_money, fmt_multiple, fmt_pct, is_number, money_scale
 
@@ -26,15 +27,16 @@ def render(company, bars, error):
     """Fill the DCF tab. company: the chosen company; bars, error: from ui/data.valuation_bars."""
     st.subheader("Discounted cash flow (DCF)")
     st.caption("Value of the future free cash flows, discounted to today with the WACC. "
-               "Change the assumptions with the Assumptions button above.")
+               "Move a slider to see how the value reacts.")
     if error:
         st.error(f"This company cannot be valued: {error}")
         return
+    assumption_sliders(company, ["ebitda_margin", "terminal_growth", "equity_risk_premium", "unlevered_beta"])
     dcf_bar, growth_bar = bars[3], bars[4]
     if dcf_bar["low"] is None:
         st.warning(dcf_bar["warning"])
         if not company.get("is_bank_or_insurance"):
-            st.caption("You can set a positive EBITDA margin with the Assumptions button to see a DCF anyway.")
+            st.caption("You can set a positive EBITDA margin with the slider above to see a DCF anyway.")
         return
     if dcf_bar["warning"]:
         st.info(dcf_bar["warning"])
@@ -248,8 +250,8 @@ def cell_colour(value, base_value, largest_difference):
     difference = (value - base_value) / abs(base_value)
     strength = abs(difference) / largest_difference * 0.6        # 0 .. 0.6 = how opaque the colour is
     if difference >= 0:
-        return f"background-color: rgba(76, 195, 138, {strength:.2f})"
-    return f"background-color: rgba(240, 97, 109, {strength:.2f})"
+        return f"background-color: rgba(76, 183, 130, {strength:.2f})"
+    return f"background-color: rgba(235, 87, 87, {strength:.2f})"
 
 
 def table_height(row_count):

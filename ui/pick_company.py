@@ -2,6 +2,7 @@
 pick_company.py - step 1 of the "listed company" screen: which company should be valued?
 
     company = pick_company()     # one row of companies.csv as a dict, or None
+    company = company_of(ticker) # the same dict for a ticker we already know
 
 The box starts EMPTY: nothing is valued before the user has chosen a company.
 Typing in the box searches the list by name or ticker. The dict is handed to
@@ -14,6 +15,12 @@ from ui.data import company_label, load_companies
 
 # Choices of the region filter ("All" = no filter).
 REGIONS = ["All", "US", "Europe", "Switzerland"]
+
+
+def company_of(ticker):
+    """The row of companies.csv of a ticker, as a dict."""
+    companies = load_companies()
+    return companies[companies["ticker"] == ticker].iloc[0].to_dict()
 
 
 def pick_company():
@@ -38,6 +45,9 @@ def pick_company():
     # A remembered company that is not in the (filtered) list any more: forget it.
     if "listed_ticker" in st.session_state and st.session_state["listed_ticker"] not in tickers:
         del st.session_state["listed_ticker"]
+    # Coming back to this step: show the company that was chosen before.
+    if "listed_ticker" not in st.session_state and st.session_state.get("company_ticker") in tickers:
+        st.session_state["listed_ticker"] = st.session_state["company_ticker"]
     # index=None: the box starts empty and shows the placeholder text.
     ticker = col_company.selectbox(
         f"Company ({len(tickers):,} in the list)", tickers, index=None, key="listed_ticker",

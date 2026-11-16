@@ -137,9 +137,9 @@ def show_waterfall(result):
         textposition="outside",
         customdata=hover,
         hovertemplate="%{customdata}<extra></extra>",
-        increasing={"marker": {"color": "#4CC38A"}},
-        decreasing={"marker": {"color": "#F0616D"}},
-        totals={"marker": {"color": "#5B8DEF"}},
+        increasing={"marker": {"color": "#4CB782"}},
+        decreasing={"marker": {"color": "#EB5757"}},
+        totals={"marker": {"color": "#4EA7FC"}},
     ))
     figure.update_layout(yaxis_title=f"{result['metric_name']} (x)", margin={"t": 30},
                          height=420, showlegend=False)

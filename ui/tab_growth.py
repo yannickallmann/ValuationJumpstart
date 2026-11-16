@@ -23,6 +23,7 @@ import streamlit as st
 from ml.predict_growth import DEFAULT_TERMINAL_GROWTH
 from ui.data import growth_forecast, load_growth_report
 from ui.formatting import is_number, money_scale
+from ui.assumptions import assumption_sliders
 from ui.style import style_chart
 from valuation import dcf
 
@@ -59,6 +60,9 @@ def render(company, bars):
             result["path"] = forecast["growth_path"]
 
     show_key_figures(result)
+    # The growth path of the valuation: the user can move away from the ML forecast.
+    st.markdown("**The growth path used in the valuation**")
+    assumption_sliders(company, ["start_growth", "growth_years", "forecast_years"])
     show_revenue_chart(inputs, result)
     show_growth_path(inputs, result)
     show_explanation(result)
@@ -104,17 +108,17 @@ def show_revenue_chart(inputs, result):
     ))
     figure.add_trace(go.Scatter(
         x=future_years, y=[v / scale for v in low], mode="lines",
-        line={"width": 0}, fill="tonexty", fillcolor="rgba(61, 214, 198, 0.14)",
+        line={"width": 0}, fill="tonexty", fillcolor="rgba(94, 106, 210, 0.16)",
         name="Range (10%-90%)", hoverinfo="skip",
     ))
     figure.add_trace(go.Scatter(
         x=past_years, y=[v / scale for v in history], mode="lines+markers",
-        name="Reported revenue", line={"color": "#3DD6C6"},
+        name="Reported revenue", line={"color": "#5E6AD2"},
         hovertemplate="%{x}: %{y:,.1f}<extra>reported</extra>",
     ))
     figure.add_trace(go.Scatter(
         x=future_years, y=[v / scale for v in middle], mode="lines+markers",
-        name="Forecast", line={"color": "#3DD6C6", "dash": "dash"},
+        name="Forecast", line={"color": "#5E6AD2", "dash": "dash"},
         customdata=growth_texts,
         hovertemplate="%{x}: %{y:,.1f} (%{customdata})<extra>forecast</extra>",
     ))
@@ -144,7 +148,7 @@ def show_growth_path(inputs, result):
     st.caption(f"Years 1-{result['growth_years']}: the growth of the first years (default: the forecast "
                f"of the model). After that the growth fades in equal steps towards "
                f"{result['terminal_growth']:.1%} per year (the terminal growth of the DCF), because very "
-               f"high (or negative) growth rarely lasts. Change this with the Assumptions button above.")
+               f"high (or negative) growth rarely lasts. Change it with the sliders above.")
 
 
 def show_explanation(result):

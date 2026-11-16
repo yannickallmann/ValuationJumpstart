@@ -169,6 +169,10 @@ def assumption_defaults(inputs):
     defaults["target_irr_low_value"] = lbo.TARGET_IRR_LOW_VALUE
     defaults["target_irr_high_value"] = lbo.TARGET_IRR_HIGH_VALUE
     defaults["holding_years"] = lbo.HOLDING_YEARS
+    # The beta of the DCF: the ML-adjusted peer beta (a total beta for a private company).
+    result = dcf.run_dcf(inputs)
+    if "wacc_parts" in result:
+        defaults["unlevered_beta"] = result["wacc_parts"]["unlevered_beta"]
     return defaults
 
 

@@ -9,7 +9,8 @@ screener) and calls the functions of the files here:
     pick_company.py         listed company, step 1: choose the company
     private_company.py      private company, step 1: the form; and the Inputs tab
     tab_screener.py         the screener: search settings, chart and table
-    assumptions.py          the window with the editable valuation assumptions
+    assumptions.py          the assumptions: baselines with their source, the page
+                            to change them, and the sliders on the result tabs
     style.py                colours, CSS and small text helpers (the look)
 
 The result of a valuation is shown in tabs, one file per tab:

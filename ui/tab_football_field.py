@@ -18,18 +18,19 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from ui.formatting import fmt_money, is_number, money_scale
+from ui.assumptions import changed_assumptions
 from ui.style import style_chart
 
 # Colour of each kind of bar: the first entry whose text the bar name starts
 # with wins (so "DCF with" must come before "DCF"). Market data grey, the two
 # multiples light and dark blue (meant to be compared), DCF green, LBO orange.
 COLORS = [
-    ("52-week", "#7C8A9E"),         # grey: the market, for reference
-    ("Industry", "#8FB1F5"),        # blues: the two multiples
-    ("Adjusted", "#5B8DEF"),
-    ("DCF with", "#8FE7DC"),        # teals: the two DCF bars
-    ("DCF", "#3DD6C6"),
-    ("LBO", "#B79CF0"),             # violet: the financial buyer
+    ("52-week", "#6B6F76"),         # grey: the market, for reference
+    ("Industry", "#8FC4FB"),        # blues: the two multiples
+    ("Adjusted", "#4EA7FC"),
+    ("DCF with", "#8D95E5"),        # indigo: the two DCF bars
+    ("DCF", "#5E6AD2"),
+    ("LBO", "#C084C6"),             # pink: the financial buyer
 ]
 
 
@@ -39,8 +40,8 @@ def render(company, bars, error):
     company: the chosen company (dict, see ui/pick_company.py).
     bars, error: from ui/data.valuation_bars.
     """
-    st.subheader("Football Field")
-    st.caption("The value of the company according to each method, as enterprise value.")
+    st.subheader("Football field")
+    st.caption("All methods side by side: the value of the company according to each one, as enterprise value.")
     if error:
         st.error(f"This company cannot be valued: {error}")
         return
@@ -109,13 +110,13 @@ def show_chart(bars, current_ev, currency):
 
 
 def add_current_ev_line(figure, bars, current_ev):
-    """Today's enterprise value as a dashed amber line over the full height, labelled in the legend.
+    """Today's enterprise value as a dashed yellow line over the full height, labelled in the legend.
 
     Two parts: a vertical line over the full chart height (no text on it, so
     nothing can be hidden by the toolbar), and a line through the rows that
     gives the legend entry and shows the value on mouse-over.
     """
-    color = "#F2B84B"                   # amber: today's market value
+    color = "#F2C94C"                   # yellow: today's market value
     names = []
     for bar in bars:
         names.append(bar["name"])
@@ -159,7 +160,7 @@ def bar_color(name):
     for start, color in COLORS:
         if name.startswith(start):
             return color
-    return "#5B8DEF"
+    return "#4EA7FC"
 
 
 # ---------------------------------------------------------------------------
@@ -174,8 +175,8 @@ def show_notes(company, bars, currency, current_ev):
     st.caption(
         f"All values are enterprise values in {currency} (the reporting currency of the "
         f"company). {market_text}The black tick on each bar is the base case. "
-        f"Move the mouse over a bar to see how it was computed. The assumptions of the DCF "
-        f"and the LBO can be changed with the Assumptions button above."
+        f"Move the mouse over a bar to see how it was computed. The assumptions can be changed "
+        f"with the sliders on the tabs of the methods, or all together under 'All assumptions'."
     )
     if company.get("is_bank_or_insurance"):
         st.warning("Banks and insurers are valued with other methods (e.g. price / book "
@@ -184,6 +185,15 @@ def show_notes(company, bars, currency, current_ev):
     for bar in bars:
         if bar["warning"]:
             st.info(f"**{bar['name']}**: {bar['warning']}")
+
+    # Which assumptions did the user change? Everything else is at its baseline.
+    changed = changed_assumptions(company)
+    if changed:
+        st.markdown("**Your own assumptions in this valuation**")
+        for line in changed:
+            st.markdown(f"- {line}")
+    else:
+        st.caption("All assumptions are at their baseline (ML models, company figures, market standards).")
 
 
 def wrap(text, width=70):

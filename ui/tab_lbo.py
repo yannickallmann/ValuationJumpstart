@@ -16,6 +16,8 @@ everything comes from valuation/lbo.py (the "details" of the LBO bar).
 import pandas as pd
 import streamlit as st
 
+from ui.assumptions import assumption_sliders
+
 from ui.formatting import fmt_money, fmt_multiple, fmt_pct, money_scale
 
 
@@ -23,10 +25,12 @@ def render(company, bars, error):
     """Fill the LBO tab. company: the chosen company; bars, error: from ui/data.valuation_bars."""
     st.subheader("Leveraged buyout (LBO)")
     st.caption("Maximum price a private equity investor can pay for a 20-25% return. "
-               "Change the assumptions with the Assumptions button above.")
+               "Move a slider to see how the price reacts.")
     if error:
         st.error(f"This company cannot be valued: {error}")
         return
+    assumption_sliders(company, ["leverage_multiple", "target_irr_low_value", "target_irr_high_value",
+                                 "holding_years"])
     lbo_bar = bars[5]
     if lbo_bar["low"] is None:
         st.warning(lbo_bar["warning"])

@@ -5,10 +5,11 @@ A private company is not in our database and has no share price. The user
 types in a few numbers; everything else is filled in from the medians of the
 industry (valuation/inputs.complete_inputs), and the app says what was filled in.
 
-    company, inputs = private_company_form()
+    private_company_form()                         # step 1: shows the form
+    company, inputs = stored_private_company()     # steps 2 and 3: what was typed in
 
     inputs   the dict the valuation needs (valuation/inputs.py), money in full
-             currency units; None until the user pressed "Value this company"
+             currency units
     company  a small dict in the shape the tabs expect from a listed company
              (name, currency, ...), so the same tabs can show the result
 
@@ -20,10 +21,9 @@ What the user types in (the minimum for a valuation):
 
 HOW THE FORM REMEMBERS
 The numbers of the last valuation are kept in st.session_state["private_form"]
-(what the app remembers between two runs, see app.py). The valuation always
-uses these stored numbers: typing in the form changes nothing until the button
-is pressed. After the first valuation the form is folded, but it stays on the
-page and can be opened and changed at any time.
+(what the app remembers between two runs, see app.py) when the user presses
+"Continue". The later steps use these stored numbers, and the form shows them
+again when the user comes back to change something.
 """
 
 import pandas as pd
@@ -70,18 +70,12 @@ def position_of(value, options):
 
 
 def private_company_form():
-    """Show the form; return (company dict for the tabs, inputs dict for the valuation).
-
-    Both are None until the user has pressed "Value this company" once.
-    """
+    """Show the form. "Continue" stores the numbers and goes to the next step."""
     companies = load_companies()
     stored = st.session_state.get("private_form")       # the numbers of the last valuation
     start = stored if stored is not None else EXAMPLE    # what the boxes show at first
 
-    title = "Company and figures"
-    if stored is not None:
-        title = f"Company and figures: {stored['name']} (click to change)"
-    with st.expander(title, expanded=stored is None):
+    with st.container():
         # --- 1. Who is the company? ---------------------------------------------
         col_name, col_region = st.columns([2, 1])
         name = col_name.text_input("Name", start["name"])
@@ -119,20 +113,21 @@ def private_company_form():
                                          help="Negative if the company has more cash than debt.")
         col_button.write("")                # moves the button down to the height of the box
         col_button.write("")
-        if col_button.button("Value this company", type="primary"):
-            # Store what is in the form; the valuation below uses the stored numbers.
-            stored = {"name": name, "region": region, "sector": sector, "industry": industry,
-                      "description": description, "revenues": revenues, "ebitdas": ebitdas,
-                      "net_debt": net_debt}
-            st.session_state["private_form"] = stored
-            # New figures: the assumptions start again from their new defaults.
-            st.session_state["assumptions"]["PRIVATE"] = {}
-            # Run the app again right away, so the form is folded and the
-            # valuation of the stored numbers is shown below it.
-            st.rerun()
+        if col_button.button("Continue", type="primary"):
+            typed = {"name": name, "region": region, "sector": sector, "industry": industry,
+                     "description": description, "revenues": revenues, "ebitdas": ebitdas,
+                     "net_debt": net_debt}
+            if typed != stored:
+                # New figures give new baselines, so own assumption values start again.
+                st.session_state["assumptions"]["PRIVATE"] = {}
+            st.session_state["private_form"] = typed
+            st.session_state["private_step"] = 2
+            st.rerun()                  # run the app again right away: step 2 is shown
 
-    if stored is None:
-        return None, None
+
+def stored_private_company():
+    """(company dict for the tabs, inputs dict for the valuation) from the stored form."""
+    stored = st.session_state["private_form"]
 
     # The inputs dict of the valuation (money in full units, not millions).
     inputs = {
@@ -179,8 +174,8 @@ def show_inputs(inputs):
         ("Debt / equity", f"{complete['debt_to_equity']:.2f}"),
     ]
     st.dataframe(pd.DataFrame(lines, columns=["", "Value"]), hide_index=True, width="stretch")
-    st.markdown("**Filled in for you** (you did not type these in; change them with the "
-                "*Assumptions* button):")
+    st.markdown("**Filled in for you** (you did not type these in; change them under "
+                "*All assumptions*):")
     for text in complete["filled_in"]:
         # Replace the internal names by readable ones.
         for internal_name, readable in READABLE_NAMES.items():

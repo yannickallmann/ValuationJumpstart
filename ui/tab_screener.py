@@ -23,7 +23,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from ui.data import load_screener
-from ui.style import BLUE, BORDER, GREY, section_label, style_chart
+from ui.style import section_label, style_chart
 
 # Columns of the table: (column of screener.csv, title, kind). The kind
 # decides how the number is shown: "x" = multiple, "pct" = percent, "score".
@@ -83,11 +83,11 @@ def open_company(ticker):
     """Called when the button is pressed: switch to the valuation of this company.
 
     st.session_state remembers values between two runs of the app; the
-    screen (app.py) and the company box (ui/pick_company.py) then show the new values.
+    app (app.py) then shows the "listed company" flow with this company chosen.
     """
     st.session_state["screen"] = "listed"
-    st.session_state["region_filter"] = "All"
-    st.session_state["listed_ticker"] = ticker
+    st.session_state["company_ticker"] = ticker
+    st.session_state["listed_step"] = 2             # straight to the assumptions of this company
 
 
 def render():
@@ -127,7 +127,7 @@ def render():
     # The filters sit in a box that is open until the first search and folded
     # afterwards. "screener_shown" remembers that the user has searched.
     shown = st.session_state.get("screener_shown", False)
-    section_label("01 / What are you looking for?")
+    section_label("What are you looking for?")
     filters = st.expander("Search settings (click to change)" if shown else "Search settings",
                           expanded=not shown)
     with filters:
@@ -138,7 +138,7 @@ def render():
     if not shown:
         st.stop()                       # no list before the first search
 
-    section_label("02 / Companies that fit")
+    section_label("Companies that fit")
     found = table[keep].sort_values("value_score", ascending=False)
     show_results(table, found)
 
@@ -202,11 +202,11 @@ def show_results(table, found):
     figure = go.Figure()
     figure.add_trace(go.Scatter(
         x=table["quality_score"], y=table["value_score"], mode="markers", name="All companies",
-        marker={"color": BORDER, "size": 5}, hoverinfo="skip",
+        marker={"color": "rgba(255, 255, 255, 0.14)", "size": 5}, hoverinfo="skip",
     ))
     figure.add_trace(go.Scatter(
         x=found["quality_score"], y=found["value_score"], mode="markers", name="Pass the filters",
-        marker={"color": "#3DD6C6", "size": 8, "line": {"color": "#0A0E14", "width": 1}},
+        marker={"color": "#5E6AD2", "size": 8, "line": {"color": "#0F1011", "width": 1}},
         text=found["name"] + " (" + found["ticker"] + ")",
         hovertemplate="%{text}<br>quality %{x:.0f}, value %{y:.0f}<extra></extra>",
     ))
@@ -237,4 +237,4 @@ def show_results(table, found):
     col_choice, col_button = st.columns([3, 1])
     chosen = col_choice.selectbox("Look at one of them in detail", list(labels), format_func=labels.get)
     col_button.write("")            # moves the button down to the height of the box
-    col_button.button("Open the valuation", on_click=open_company, args=(chosen,))
+    col_button.button("Value this company", type="primary", on_click=open_company, args=(chosen,))
