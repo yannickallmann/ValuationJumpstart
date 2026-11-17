@@ -290,8 +290,7 @@ elif screen == "private":
     # --- Step 1: the figures -----------------------------------------------------------
     if step == 1:
         st.title("The company")
-        hint("We filled in an example company so you can try it right away. Replace the numbers with "
-             "your own company's figures, or just press Continue.")
+        hint("Type in the figures of the company you want to value.")
         st.write("")
         private_company_form()                  # its "Continue" button stores the figures and goes to step 2
         st.button("Back", on_click=go_to, args=("home",))

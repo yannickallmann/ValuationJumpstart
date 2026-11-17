@@ -70,7 +70,7 @@ can only be opened once the step before it is done (`show_sidebar()` in
 |---|---|---|
 | Start | "What is a company worth?": three choices, each a block with a button | `app.py` |
 | Listed company | 1. choose a company (the box starts empty) 2. check the assumptions 3. the valuation | `ui/pick_company.py`, `ui/assumptions.py`, the `ui/tab_*.py` files |
-| Private company | 1. type in name, region, industry, 3 years of revenue and EBITDA, net debt 2. check the assumptions 3. the valuation | `ui/private_company.py`, then the same as above |
+| Private company | 1. an empty form. Required (red star): name, region, sector, industry, revenue and EBITDA of the latest year, net debt. Without a star: revenue and EBITDA of the 2 years before (better growth forecast) and a description (better peers). "Continue" lists what is missing 2. check the assumptions 3. the valuation | `ui/private_company.py`, then the same as above |
 | Screener | 1. how to search: our value and quality scores, or your own criteria 2. the settings of that choice plus name, region, sector and size 3. a chart, a table, and a button "Value this company" that opens step 2 of a listed company | `ui/tab_screener.py`, table from `valuation/screener.py` |
 
 The valuation (step 3) has one tab per method, and the Football Field, which

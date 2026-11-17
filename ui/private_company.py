@@ -13,11 +13,16 @@ industry (valuation/inputs.complete_inputs), and the app says what was filled in
     company  a small dict in the shape the tabs expect from a listed company
              (name, currency, ...), so the same tabs can show the result
 
-What the user types in (the minimum for a valuation):
+What the user types in. The form starts empty.
+  Required (the minimum for a valuation):
     name, region, sector and industry      to find comparable listed companies
-    a short description (optional)         for the similarity peers of the ML multiple
-    revenue and EBITDA of the last 3 years for the growth forecast and the margin
+    revenue and EBITDA of the latest year  the basis of every method
     net debt (debt minus cash)             to get from enterprise value to equity value
+  Optional (the valuation gets better):
+    revenue and EBITDA of the 2 years      for the growth forecast (without them the
+    before                                 growth model uses the industry's growth)
+    a short description                    for the similarity peers of the ML multiple
+"Continue" checks the form (missing_fields) and lists what is still missing.
 
 HOW THE FORM REMEMBERS
 The numbers of the last valuation are kept in st.session_state["private_form"]
@@ -31,21 +36,10 @@ import streamlit as st
 
 from ui.data import completed_private_inputs, load_companies, private_default_assumptions
 from ui.formatting import fmt_money, fmt_pct
+from ui.style import hint
 from valuation.inputs import DEFAULT_CURRENCY_PER_REGION
 
 REGIONS = ["Switzerland", "Europe", "US"]
-
-# The example the form starts with, so the user can try the app right away.
-EXAMPLE = {
-    "name": "Example Machines AG",
-    "region": "Switzerland",
-    "sector": "Industrials",
-    "industry": "Specialty Industrial Machinery",
-    "description": "",
-    "revenues": [80.0, 90.0, 100.0],            # in millions, oldest first
-    "ebitdas": [12.0, 14.0, 15.0],
-    "net_debt": 20.0,
-}
 YEAR_LABELS = ["2 years ago", "last year", "latest year"]
 MILLION = 1e6
 
@@ -61,73 +55,135 @@ READABLE_NAMES = {
     "currency": "Currency",
 }
 
+# An empty form (used the first time; afterwards the form shows what was typed in last).
+EMPTY_FORM = {
+    "name": "", "region": None, "sector": None, "industry": None, "description": "",
+    "revenues": [None, None, None],             # in millions, oldest first
+    "ebitdas": [None, None, None],
+    "net_debt": None,
+}
+
 
 def position_of(value, options):
-    """Where value is in the list of options (0 if it is not there)."""
+    """Where value is in the list of options (None = nothing chosen yet)."""
     if value in options:
         return options.index(value)
-    return 0
+    return None
+
+
+def missing_fields(typed):
+    """The problems of the typed-in form, as a list of texts (empty list = all fine).
+
+    Required: name, region, sector, industry, revenue and EBITDA of the latest
+    year, net debt. The two older years are optional, but a year counts only
+    with both revenue and EBITDA, and "2 years ago" only together with "last year".
+    """
+    problems = []
+    for key, label in [("name", "Name"), ("region", "Region"), ("sector", "Sector"),
+                       ("industry", "Industry"), ("net_debt", "Net debt")]:
+        if typed[key] is None or typed[key] == "":
+            problems.append(f"{label} is missing.")
+    if typed["revenues"][2] is None or typed["ebitdas"][2] is None:
+        problems.append("Revenue and EBITDA of the latest year are missing.")
+    for position, label in enumerate(YEAR_LABELS):
+        revenue, ebitda = typed["revenues"][position], typed["ebitdas"][position]
+        if revenue is not None and revenue <= 0:
+            problems.append(f"Revenue, {label}, must be more than 0.")
+        if position < 2 and (revenue is None) != (ebitda is None):
+            problems.append(f"For {label}, please give both revenue and EBITDA (or neither).")
+    if typed["revenues"][0] is not None and typed["revenues"][1] is None:
+        problems.append("If you give the figures of 2 years ago, please also give last year's.")
+    return problems
 
 
 def private_company_form():
-    """Show the form. "Continue" stores the numbers and goes to the next step."""
+    """Show the form. "Continue" checks it, stores the numbers and goes to the next step."""
     companies = load_companies()
     stored = st.session_state.get("private_form")       # the numbers of the last valuation
-    start = stored if stored is not None else EXAMPLE    # what the boxes show at first
+    start = stored if stored is not None else EMPTY_FORM
 
-    with st.container():
-        # --- 1. Who is the company? ---------------------------------------------
-        col_name, col_region = st.columns([2, 1])
-        name = col_name.text_input("Name", start["name"])
-        region = col_region.selectbox("Region", REGIONS, index=position_of(start["region"], REGIONS),
-                                      help="We use it to set the currency and the risk-free interest rate.")
-        currency = DEFAULT_CURRENCY_PER_REGION[region]
+    # --- 1. Required ---------------------------------------------------------------
+    # Required fields have a red star in their label (":red[*]" is how Streamlit colours text).
+    col_name, col_region = st.columns([2, 1])
+    name = col_name.text_input("Name :red[*]", start["name"], placeholder="e.g. Muster AG")
+    region = col_region.selectbox("Region :red[*]", REGIONS, index=position_of(start["region"], REGIONS),
+                                  placeholder="Choose a region",
+                                  help="We use it to set the currency and the risk-free interest rate.")
 
-        # Sector and industry use the names of our database (Yahoo Finance), so
-        # that listed companies of the same industry can be found as peers.
-        col_sector, col_industry = st.columns(2)
-        sectors = sorted(companies["sector"].dropna().unique())
-        sector = col_sector.selectbox("Sector", sectors, index=position_of(start["sector"], sectors))
+    # Sector and industry use the names of our database (Yahoo Finance), so
+    # that listed companies of the same industry can be found as peers.
+    col_sector, col_industry = st.columns(2)
+    sectors = sorted(companies["sector"].dropna().unique())
+    sector = col_sector.selectbox("Sector :red[*]", sectors, index=position_of(start["sector"], sectors),
+                                  placeholder="Choose a sector")
+    industries = []
+    if sector is not None:
         industries = sorted(companies[companies["sector"] == sector]["industry"].dropna().unique())
-        industry = col_industry.selectbox("Industry", industries,
-                                          index=position_of(start["industry"], industries))
-        description = st.text_area(
-            "What does the company do? (optional, in English)", start["description"], height=80,
-            help="Two or three sentences are enough. We compare them with the descriptions of the "
-                 "listed companies to find the most similar ones as peers.")
+    if sector is None:
+        industry_placeholder = "Choose the sector first"
+    else:
+        industry_placeholder = "Choose an industry"
+    industry = col_industry.selectbox("Industry :red[*]", industries, index=position_of(start["industry"], industries),
+                                      placeholder=industry_placeholder, disabled=sector is None)
 
-        # --- 2. The numbers --------------------------------------------------------
-        st.markdown(f"**Figures in millions of {currency}**")
-        revenues, ebitdas = [], []
-        revenue_columns = st.columns(3)
-        ebitda_columns = st.columns(3)
-        for position, label in enumerate(YEAR_LABELS):
-            revenue = revenue_columns[position].number_input(
-                f"Revenue, {label}", min_value=0.1, value=float(start["revenues"][position]), step=1.0)
-            ebitda = ebitda_columns[position].number_input(
-                f"EBITDA, {label}", value=float(start["ebitdas"][position]), step=1.0)
-            revenues.append(revenue)
-            ebitdas.append(ebitda)
-        col_debt, col_button = st.columns([1, 2])
-        net_debt = col_debt.number_input("Net debt (debt minus cash)", value=float(start["net_debt"]), step=1.0,
-                                         help="Type a negative number if the company has more cash than debt.")
-        col_button.write("")                # moves the button down to the height of the box
-        col_button.write("")
-        if col_button.button("Continue", type="primary"):
-            typed = {"name": name, "region": region, "sector": sector, "industry": industry,
-                     "description": description, "revenues": revenues, "ebitdas": ebitdas,
-                     "net_debt": net_debt}
-            if typed != stored:
-                # New figures give new baselines, so own assumption values start again.
-                st.session_state["assumptions"]["PRIVATE"] = {}
-            st.session_state["private_form"] = typed
-            st.session_state["private_step"] = 2
-            st.rerun()                  # run the app again right away: step 2 is shown
+    currency = "the local currency"
+    if region is not None:
+        currency = DEFAULT_CURRENCY_PER_REGION[region]
+    hint(f"All figures in millions of {currency}.")
+    col_revenue, col_ebitda, col_debt = st.columns(3)
+    revenue_latest = col_revenue.number_input("Revenue, latest year :red[*]", value=start["revenues"][2],
+                                              min_value=0.0, step=1.0, placeholder="e.g. 100")
+    ebitda_latest = col_ebitda.number_input("EBITDA, latest year :red[*]", value=start["ebitdas"][2], step=1.0,
+                                            placeholder="e.g. 15")
+    net_debt = col_debt.number_input("Net debt (debt minus cash) :red[*]", value=start["net_debt"], step=1.0,
+                                     placeholder="e.g. 20",
+                                     help="Type a negative number if the company has more cash than debt.")
+
+    # --- 2. Optional (no star) ----------------------------------------------------------
+    older_years_help = ("With the two years before, our growth model can see how the company developed. "
+                        "Without them it uses the typical growth of the industry.")
+    revenue_columns = st.columns(2)
+    ebitda_columns = st.columns(2)
+    older_revenues, older_ebitdas = [], []
+    for position, label in enumerate(YEAR_LABELS[:2]):
+        older_revenues.append(revenue_columns[position].number_input(
+            f"Revenue, {label}", value=start["revenues"][position], min_value=0.0, step=1.0,
+            help=older_years_help))
+        older_ebitdas.append(ebitda_columns[position].number_input(
+            f"EBITDA, {label}", value=start["ebitdas"][position], step=1.0, help=older_years_help))
+    description = st.text_area(
+        "What does the company do? (in English)", start["description"], height=80,
+        placeholder="e.g. We build packaging machines for the food industry and sell them worldwide.",
+        help="Two or three sentences are enough. We compare them with the descriptions of the "
+             "listed companies to find the most similar ones as peers.")
+
+    # --- 3. Continue ---------------------------------------------------------------------
+    typed = {"name": name.strip(), "region": region, "sector": sector, "industry": industry,
+             "description": description, "revenues": older_revenues + [revenue_latest],
+             "ebitdas": older_ebitdas + [ebitda_latest], "net_debt": net_debt}
+    if st.button("Continue", type="primary"):
+        problems = missing_fields(typed)
+        if problems:
+            st.error("Please complete the form:\n\n- " + "\n- ".join(problems))
+            return
+        if typed != stored:
+            # New figures give new baselines, so own assumption values start again.
+            st.session_state["assumptions"]["PRIVATE"] = {}
+        st.session_state["private_form"] = typed
+        st.session_state["private_step"] = 2
+        st.rerun()                  # run the app again right away: step 2 is shown
 
 
 def stored_private_company():
     """(company dict for the tabs, inputs dict for the valuation) from the stored form."""
     stored = st.session_state["private_form"]
+
+    # Only the years with figures (the two older years are optional), oldest first.
+    revenue_history, ebitda_history = [], []
+    for revenue, ebitda in zip(stored["revenues"], stored["ebitdas"]):
+        if revenue is not None and ebitda is not None:
+            revenue_history.append(revenue * MILLION)
+            ebitda_history.append(ebitda * MILLION)
 
     # The inputs dict of the valuation (money in full units, not millions).
     inputs = {
@@ -135,8 +191,8 @@ def stored_private_company():
         "region": stored["region"],
         "sector": stored["sector"],
         "industry": stored["industry"],
-        "revenue_history": [value * MILLION for value in stored["revenues"]],
-        "ebitda_history": [value * MILLION for value in stored["ebitdas"]],
+        "revenue_history": revenue_history,
+        "ebitda_history": ebitda_history,
         "net_debt": stored["net_debt"] * MILLION,
     }
     if stored["description"].strip():
