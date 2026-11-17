@@ -41,9 +41,11 @@ def render(company, bars, error):
     bars, error: from ui/data.valuation_bars.
     """
     st.subheader("Football field")
-    st.caption("All methods side by side: the value of the company according to each one, as enterprise value.")
+    st.caption("This is where we put all our methods side by side. Each bar is the value of the company "
+               "according to one method, as enterprise value. Where many bars overlap, the fair value "
+               "probably lies.")
     if error:
-        st.error(f"This company cannot be valued: {error}")
+        st.error(f"Sorry, we can't value this company: {error}")
         return
 
     currency = company["financial_currency"]
@@ -67,7 +69,7 @@ def show_chart(bars, current_ev, currency):
             values.append(bar["high"])
     if not values:
         # No bar at all (e.g. a bank): a chart with only the current EV says nothing.
-        st.warning("No valuation method can be computed for this company (see the notes below).")
+        st.warning("None of our methods works for this company. The notes below say why.")
         return
     if is_number(current_ev):
         values.append(current_ev)
@@ -87,7 +89,7 @@ def show_chart(bars, current_ev, currency):
         else:
             # Methods that cannot be shown: a grey note at the left edge of the chart.
             figure.add_trace(go.Scatter(
-                x=[left_edge], y=[bar["name"]], mode="text", text=["not available - see the notes below"],
+                x=[left_edge], y=[bar["name"]], mode="text", text=["not available, see the notes below"],
                 textposition="middle right", textfont={"color": "#9e9e9e"},
                 hoverinfo="skip", showlegend=False,
             ))
@@ -137,7 +139,7 @@ def add_bar(figure, bar, scale):
     figure.add_trace(go.Bar(
         x=[high - low], y=[name], base=[low], orientation="h",
         marker_color=bar_color(name), width=0.5,
-        hovertemplate=f"<b>{name}</b><br>{low:,.1f} - {high:,.1f} (base case {mid:,.1f})<br>"
+        hovertemplate=f"<b>{name}</b><br>{low:,.1f} to {high:,.1f} (base case {mid:,.1f})<br>"
                       f"{wrap(bar['explanation'])}<extra></extra>",
         showlegend=False,
     ))
@@ -171,29 +173,36 @@ def show_notes(company, bars, currency, current_ev):
     """How to read the chart, and the warning of every bar that has one."""
     market_text = ""
     if is_number(current_ev):               # a private company has no market value
-        market_text = f"The dashed line is today's enterprise value ({fmt_money(current_ev, currency)}). "
+        market_text = (f"The dashed line is what the market pays for the company today "
+                       f"({fmt_money(current_ev, currency)}). ")
     st.caption(
-        f"All values are enterprise values in {currency} (the reporting currency of the "
-        f"company). {market_text}The black tick on each bar is the base case. "
-        f"Move the mouse over a bar to see how it was computed. The assumptions can be changed "
-        f"with the sliders on the tabs of the methods, or all together under 'All assumptions'."
+        f"All values are enterprise values in {currency}, the reporting currency of the "
+        f"company. {market_text}The black tick on each bar is our base case. "
+        f"Move the mouse over a bar to see how we computed it. You can change the assumptions "
+        f"with the sliders on the tabs of the methods, or all at once under 'All assumptions'."
     )
     if company.get("is_bank_or_insurance"):
-        st.warning("Banks and insurers are valued with other methods (e.g. price / book "
-                   "value): enterprise value methods are not meaningful for them.")
+        st.warning("Our enterprise value methods don't make sense for banks and insurers. They are "
+                   "usually valued with other methods, for example price / book value.")
         return
+    # The warnings. Several bars can have the same warning (e.g. the two DCF bars):
+    # it is shown once, with the names of all bars it belongs to.
+    warnings = {}                                   # warning text -> names of the bars
     for bar in bars:
         if bar["warning"]:
-            st.info(f"**{bar['name']}**: {bar['warning']}")
+            warnings.setdefault(bar["warning"], []).append(bar["name"])
+    for text, names in warnings.items():
+        st.info(f"**{', '.join(names)}**: {text}")
 
     # Which assumptions did the user change? Everything else is at its baseline.
     changed = changed_assumptions(company)
     if changed:
-        st.markdown("**Your own assumptions in this valuation**")
+        st.markdown("**The assumptions you changed**")
         for line in changed:
             st.markdown(f"- {line}")
     else:
-        st.caption("All assumptions are at their baseline (ML models, company figures, market standards).")
+        st.caption("You haven't changed any assumption, so everything is at our baseline "
+                   "(ML models, company figures, market standards).")
 
 
 def wrap(text, width=70):

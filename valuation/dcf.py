@@ -365,13 +365,14 @@ def run_dcf(inputs, assumptions=None):
     tax_rate = drivers["tax_rate"]
     result = {"forecast": forecast, "warnings": warnings}
     if np.isnan(drivers["ebitda_margin"]) or drivers["ebitda_margin"] <= 0:
-        result["error"] = ("The average EBITDA margin of the last 3 years is not positive: with a "
-                           "constant margin the company would never produce cash, so the DCF is not meaningful.")
+        result["error"] = ("The average EBITDA margin of the last 3 years is not positive. With a "
+                           "constant margin the company would never produce cash, so we don't think a "
+                           "DCF makes sense here.")
         return result
     if forecast["growth_forecast"]["warning"]:
         warnings.append(forecast["growth_forecast"]["warning"])
     if forecast["limited"]:
-        warnings.append("Unusual reinvestment of the last years is not assumed forever: "
+        warnings.append("We don't assume that the unusual reinvestment of the last years goes on forever: "
                         + "; ".join(forecast["limited"]) + ".")
 
     # --- 2. Cost of equity (CAPM) ---------------------------------------------
@@ -388,7 +389,7 @@ def run_dcf(inputs, assumptions=None):
     unlevered_beta = beta_result["adjusted"]
     if np.isnan(unlevered_beta):
         unlevered_beta = 1.0
-        warnings.append("No peer beta available: an unlevered beta of 1.0 is used.")
+        warnings.append("We found no peer beta for this company, so we use an unlevered beta of 1.0.")
 
     # Private company: total beta = beta / correlation with the market (see
     # TOTAL BETA at the top). The correlation is the square root of the
@@ -462,18 +463,19 @@ def run_dcf(inputs, assumptions=None):
 
     base = present_value(cash_flows, wacc, terminal_growth, highest_terminal_value)
     if base is None:
-        result["error"] = (f"WACC ({wacc:.1%}) minus terminal growth ({terminal_growth:.1%}) is below "
-                           f"{MIN_WACC_MINUS_GROWTH:.0%}: the terminal value formula does not work.")
+        result["error"] = (f"The WACC ({wacc:.1%}) minus the terminal growth ({terminal_growth:.1%}) is below "
+                           f"{MIN_WACC_MINUS_GROWTH:.0%}, and there the terminal value formula breaks down. "
+                           f"Try a lower terminal growth or a higher WACC.")
         return result
     enterprise_value = base["enterprise_value"]
     result.update(base)
     result["terminal_multiple_limit"] = multiple_limit
     if base["terminal_value_limited"]:
         warnings.append(f"The terminal value formula gives {base['gordon_terminal_value'] / last_ebitda:.1f}x the "
-                        f"EBITDA of the last forecast year, more than the most expensive quarter of the peers "
-                        f"trades at ({multiple_limit:.1f}x): it is limited to {multiple_limit:.1f}x.")
+                        f"EBITDA of the last forecast year. That is more than the most expensive quarter of the "
+                        f"peers trades at ({multiple_limit:.1f}x), so we limit it to {multiple_limit:.1f}x.")
     if enterprise_value <= 0:
-        warnings.append("The DCF value is negative: the forecast cash flows are negative.")
+        warnings.append("The DCF value is negative, because the forecast cash flows are negative.")
 
     # --- 6. Equity bridge: from EV to the value per share ----------------------
     # Shareholders get what is left after the lenders (net debt) and the
@@ -561,8 +563,9 @@ def dcf_bars(inputs, assumptions=None):
                 all_values.append(value)
     wacc = result["wacc_parts"]["wacc"]
     growth = result["forecast"]["terminal_growth"]
-    explanation = (f"Base case: WACC {wacc:.1%}, terminal growth {growth:.1%}, ML revenue growth. "
-                   f"Range: WACC +/- 1 pp and terminal growth +/- 0.5 pp (sensitivity table).")
+    explanation = (f"Base case: WACC {wacc:.1%}, terminal growth {growth:.1%}, revenue growth from our ML model. "
+                   f"For the range we move the WACC by +/- 1 pp and the terminal growth by +/- 0.5 pp "
+                   f"(the sensitivity table on the DCF tab).")
     sensitivity_bar = {"name": names[0], "low": min(all_values), "mid": result["enterprise_value"],
                        "high": max(all_values), "explanation": explanation, "details": result,
                        "warning": warning}
@@ -572,9 +575,9 @@ def dcf_bars(inputs, assumptions=None):
     low_value = result["ml_growth_range"]["growth_low"]["enterprise_value"]
     high_value = result["ml_growth_range"]["growth_high"]["enterprise_value"]
     growth_range = result["ml_growth_range"]
-    explanation = (f"The same DCF with the low ({growth_range['growth_low']['growth_3y']:.1%}) and high "
-                   f"({growth_range['growth_high']['growth_3y']:.1%}) 3-year growth forecast of the ML model "
-                   f"(10% and 90% quantile).")
+    explanation = (f"The same DCF, once with the low ({growth_range['growth_low']['growth_3y']:.1%}) and once "
+                   f"with the high ({growth_range['growth_high']['growth_3y']:.1%}) 3-year growth forecast of "
+                   f"our ML model (10% and 90% quantile).")
     growth_bar = {"name": names[1], "low": min(low_value, high_value), "mid": result["enterprise_value"],
                   "high": max(low_value, high_value), "explanation": explanation,
                   "details": growth_range, "warning": warning}

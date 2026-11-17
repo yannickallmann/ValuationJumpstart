@@ -6,24 +6,27 @@ for all companies (see that file for what every number means). This page only
 filters, shows and explains them:
 
     1. short explanation
-    2. "What are you looking for?": the filters, in three groups that are combined
-       (a company must pass all). Nothing is listed before the user presses
-       "Show companies"; afterwards the box is folded but can be opened and
-       changed at any time, and the list follows.
-         a) which companies: search by name, region, sector, size
-         b) the scores: companies that look good on AVERAGE over all measures
-         c) your own criteria: a minimum and / or maximum for single measures
+    2. "How do you want to search?": the user picks ONE of two ways
+         a) our two scores: companies that look good on AVERAGE over all
+            measures (minimum value score, minimum quality score, debt and
+            profit filters)
+         b) own criteria: a minimum and / or maximum for single measures
             (e.g. P/E at most 15 and DCF upside at least 20%)
-    3. a chart: quality score (x) against value score (y)
-    4. the table, the cheapest companies first
-    5. a button to open one company in the valuation
+       The choice is remembered in st.session_state["screener_method"].
+    3. the settings of that way, plus the filters that apply to both
+       (search by name, region, sector, size). Nothing is listed before the
+       user presses "Show companies"; afterwards the box is folded but can be
+       opened and changed at any time, and the list follows.
+    4. a chart: quality score (x) against value score (y)
+    5. the table, the cheapest companies first
+    6. a button to open one company in the valuation
 """
 
 import plotly.graph_objects as go
 import streamlit as st
 
 from ui.data import load_screener
-from ui.style import section_label, style_chart
+from ui.style import hint, section_label, style_chart
 
 # Columns of the table: (column of screener.csv, title, kind). The kind
 # decides how the number is shown: "x" = multiple, "pct" = percent, "score".
@@ -43,6 +46,82 @@ TABLE_COLUMNS = [
     ("net_debt_to_ebitda", "Net debt / EBITDA", "x"),
 ]
 
+# The two ways to search: (value stored in st.session_state, text on the button).
+METHODS = {
+    "scores": "Use our value and quality scores",
+    "own": "Use your own criteria",
+}
+
+
+# ---------------------------------------------------------------------------
+# The filters as plain calculations (no boxes on the page, so they are easy to test)
+# ---------------------------------------------------------------------------
+
+def common_filter(table, search, regions, sectors, min_size):
+    """True/False per company: does it fit the name search, region, sector and size?
+
+    Used by both ways of searching. An empty search or list means "no filter".
+    min_size is in USD billions.
+    """
+    keep = table["market_cap_usd"] >= min_size * 1e9
+    if search.strip():
+        text = search.strip().lower()
+        keep &= (table["name"].str.lower().str.contains(text, regex=False, na=False)
+                 | table["ticker"].str.lower().str.contains(text, regex=False, na=False))
+    if regions:
+        keep &= table["region"].isin(regions)
+    if sectors:
+        keep &= table["sector"].isin(sectors)
+    return keep
+
+
+def score_filter(table, min_value, min_quality, limit_debt, only_profitable):
+    """True/False per company: does it pass the two scores and the debt / profit filters?"""
+    keep = table["ticker"].notna()                  # start: every company passes
+    # A minimum of 0 means "no limit": then companies without a score pass too.
+    if min_value > 0:
+        keep &= table["value_score"] >= min_value
+    if min_quality > 0:
+        keep &= table["quality_score"] >= min_quality
+    if limit_debt:
+        keep &= table["net_debt_to_ebitda"] <= 4.0
+    if only_profitable:
+        keep &= table["pe"] > 0
+    return keep
+
+
+# ---------------------------------------------------------------------------
+# The boxes on the page
+# ---------------------------------------------------------------------------
+
+def common_boxes(table):
+    """Search, region, sector and size; returns True/False per company."""
+    col_search, col_region, col_sector, col_size = st.columns(4)
+    search = col_search.text_input("Search by name or ticker", "", placeholder="e.g. Apple or AAPL")
+    regions = col_region.multiselect("Region", sorted(table["region"].dropna().unique()),
+                                     placeholder="All regions")
+    sectors = col_sector.multiselect("Sector", sorted(table["sector"].dropna().unique()),
+                                     placeholder="All sectors")
+    min_size = col_size.number_input("Market cap at least (USD bn)", min_value=0.0, value=0.0, step=1.0)
+    return common_filter(table, search, regions, sectors, min_size)
+
+
+def score_boxes(table):
+    """The two score sliders and the debt and profit filters; returns True/False per company."""
+    col_value, col_quality, col_debt, col_profit = st.columns(4)
+    min_value = col_value.slider("Value score at least", 0, 100, 60,
+                                 help="100 means the cheapest company of its sector. "
+                                      "Put it to 0 if you don't care how cheap a company is.")
+    min_quality = col_quality.slider("Quality score at least", 0, 100, 50,
+                                     help="100 means the best company of its sector. "
+                                          "Put it to 0 if you don't care about quality.")
+    limit_debt = col_debt.checkbox("Net debt / EBITDA at most 4", value=True,
+                                   help="We added this because companies with a lot of debt are riskier. "
+                                        "It also leaves out companies with a negative EBITDA.")
+    only_profitable = col_profit.checkbox("Only companies with a profit", value=True,
+                                          help="Leaves out companies that made a loss (no positive P/E).")
+    return score_filter(table, min_value, min_quality, limit_debt, only_profitable)
+
 
 def own_criteria_filter(table):
     """The boxes for the user's own criteria; returns True/False per company (passes all of them?).
@@ -56,10 +135,13 @@ def own_criteria_filter(table):
     for column, title, kind in TABLE_COLUMNS:
         titles[title] = (column, kind)
     chosen = st.multiselect(
-        "Your own criteria (choose one or more measures, then set the limits)", list(titles),
-        help="Example: choose P/E and DCF upside, then type 15 as the highest P/E and 20 as the "
+        "Which measures do you want to set limits for?", list(titles),
+        placeholder="Choose one or more measures",
+        help="For example: choose P/E and DCF upside, then type 15 as the highest P/E and 20 as the "
              "lowest DCF upside.")
     keep = table["ticker"].notna()                  # start: every company passes
+    if not chosen:
+        hint("Pick at least one measure above. Until then every company passes.")
     for title in chosen:
         column, kind = titles[title]
         values = table[column]
@@ -90,122 +172,104 @@ def open_company(ticker):
     st.session_state["listed_step"] = 2             # straight to the assumptions of this company
 
 
+# ---------------------------------------------------------------------------
+# The page
+# ---------------------------------------------------------------------------
+
 def render():
     """Fill the Screener page."""
-    st.title("Which companies look cheap and good?")
+    st.title("Stock screener")
     table = load_screener()
     if table is None:
-        st.info("The screener table does not exist yet. Build it once from the project folder "
-                "(about 30 minutes): `python -m valuation.screener`")
+        st.info("We haven't built the screener table on this computer yet. You can build it once "
+                "from the project folder (it takes about 30 minutes): `python -m valuation.screener`")
         return
 
     # --- 1. Explanation -------------------------------------------------------------
     st.markdown(
-        "Value investing means buying a good company for less than it is worth. "
-        "The **value score** says how cheap a company is compared with the other companies "
-        "of its sector (100 = the cheapest), the **quality score** how good it is "
-        "(profitability, low debt, growth). Interesting companies are in the top right of the chart."
+        "Since we already had the data and the valuation models for all the companies in our "
+        f"database, we decided to also build a stock screener for them ({len(table):,} companies, "
+        "without banks and insurers). It ranks every company against the others of "
+        "its sector: how cheap it looks (**value score**) and how good the business is "
+        "(**quality score**). The goal is to give you a short list of companies that are worth a "
+        "closer look. To use it, you pick how you want to search, set a few limits and press "
+        "**Show companies**. Any company in the list can then be valued with one click."
     )
-    with st.expander("How are the scores computed?"):
+    with st.expander("How we compute the two scores"):
         st.markdown(
-            "**Value score** = average rank inside the sector of 7 measures of cheapness: "
-            "earnings / price (P/E), EBITDA / enterprise value (EV/EBITDA), revenue / enterprise "
-            "value (EV/Sales), book value / price (P/B), free cash flow yield, and the upside "
-            "according to our two models: the DCF and the ML-adjusted multiple "
-            "(upside = model value of the shares / market value - 1).\n\n"
-            "**Quality score** = average rank inside the sector of return on assets, EBITDA "
-            "margin, low net debt / EBITDA and the ML revenue growth forecast.\n\n"
-            "**Why ranks inside the sector?** Raw numbers cannot be compared across "
-            "industries (software always has a higher EV/EBITDA than steel), and our DCF is "
-            "conservative: for most companies it is below the market value. A rank only asks "
-            "which companies look best compared with similar ones.\n\n"
-            "Banks and insurers are not included (enterprise value methods do not fit them). "
-            "This is a starting point for research, not investment advice."
+            "**Value score.** For every company we look at 7 measures of how cheap it is: P/E, "
+            "EV/EBITDA, EV/Sales, P/B, the free cash flow yield, and the upside that our own two "
+            "models see, the DCF and the ML-adjusted multiple (upside = value of the shares "
+            "according to the model / market value - 1). We rank each measure inside the sector "
+            "and take the average, so 100 means the cheapest company of its sector.\n\n"
+            "**Quality score.** The same idea with return on assets, EBITDA margin, low net "
+            "debt / EBITDA and the revenue growth forecast of our ML model.\n\n"
+            "**Why we rank inside the sector.** Raw numbers can't be compared across industries "
+            "(software always trades at a higher EV/EBITDA than steel). Our DCF is also "
+            "conservative, so for most companies it comes out below the market value. A rank "
+            "only asks which companies look best next to similar ones, which avoids both "
+            "problems.\n\n"
+            "We left out banks and insurers, because enterprise value methods don't fit them. "
+            "Please see the list as a starting point for your own research, not as investment advice."
         )
 
-    # --- 2. What are you looking for? ----------------------------------------------------
-    # The filters sit in a box that is open until the first search and folded
+    # --- 2. How do you want to search? ---------------------------------------------------
+    section_label("1. How do you want to search?")
+    remembered = st.session_state.get("screener_method")
+    method = st.segmented_control("How do you want to search?", list(METHODS), format_func=METHODS.get,
+                                  default=remembered, label_visibility="collapsed")
+    if method != remembered:
+        # A new way of searching: remember it, and wait for "Show companies" again.
+        st.session_state["screener_method"] = method
+        st.session_state["screener_shown"] = False
+    if method is None:
+        hint("Our scores are the quick way: they combine many measures into two numbers. "
+             "Your own criteria are for when you already know what you want, e.g. a P/E below 15.")
+        return
+
+    # --- 3. The settings ----------------------------------------------------------------
+    # The settings sit in a box that is open until the first search and folded
     # afterwards. "screener_shown" remembers that the user has searched.
     shown = st.session_state.get("screener_shown", False)
-    section_label("What are you looking for?")
+    section_label("2. Your settings")
     filters = st.expander("Search settings (click to change)" if shown else "Search settings",
                           expanded=not shown)
     with filters:
-        keep = filter_boxes(table)
+        if method == "scores":
+            st.markdown("**Our scores**")
+            keep = score_boxes(table)
+        else:
+            st.markdown("**Your own criteria**")
+            keep = own_criteria_filter(table)
+        st.markdown("**Which companies?** (optional, leave empty for all)")
+        keep &= common_boxes(table)
+        st.caption(f"{int(keep.sum())} of {len(table)} companies pass these settings.")
         if st.button("Show companies", type="primary"):
             st.session_state["screener_shown"] = True
             st.rerun()
     if not shown:
-        st.stop()                       # no list before the first search
+        return                          # no list before the first search
 
-    section_label("Companies that fit")
+    section_label("3. Companies that fit")
     found = table[keep].sort_values("value_score", ascending=False)
     show_results(table, found)
 
 
-def filter_boxes(table):
-    """The three groups of filters; returns True/False per company (passes all filters?)."""
-    # --- a) Which companies? ---------------------------------------------------------------
-    st.markdown("**1. Which companies?**")
-    col_search, col_region, col_sector, col_size = st.columns(4)
-    search = col_search.text_input("Search by name or ticker", "", placeholder="e.g. Apple or AAPL")
-    regions = col_region.multiselect("Region", sorted(table["region"].dropna().unique()))
-    sectors = col_sector.multiselect("Sector", sorted(table["sector"].dropna().unique()))
-    min_size = col_size.number_input("Market cap at least (USD bn)", min_value=0.0, value=0.0, step=1.0)
-
-    keep = table["market_cap_usd"] >= min_size * 1e9
-    if search.strip():
-        text = search.strip().lower()
-        keep &= (table["name"].str.lower().str.contains(text, regex=False, na=False)
-                 | table["ticker"].str.lower().str.contains(text, regex=False, na=False))
-    if regions:
-        keep &= table["region"].isin(regions)
-    if sectors:
-        keep &= table["sector"].isin(sectors)
-
-    # --- b) The scores: good on average over all measures --------------------------------
-    st.markdown("**2. Companies that look good on average** (the two scores; set both to 0 to switch this off)")
-    col_value, col_quality, col_debt, col_profit = st.columns(4)
-    min_value = col_value.slider("Value score at least", 0, 100, 60)
-    min_quality = col_quality.slider("Quality score at least", 0, 100, 50)
-    limit_debt = col_debt.checkbox("Net debt / EBITDA at most 4", value=True,
-                                   help="Companies with a lot of debt are riskier. Companies with a "
-                                        "negative EBITDA are also left out by this filter.")
-    only_profitable = col_profit.checkbox("Only companies with a profit", value=True,
-                                          help="Leaves out companies with a loss (no positive P/E).")
-    # A score of 0 as the minimum means "no filter": companies without a score pass too.
-    if min_value > 0:
-        keep &= table["value_score"] >= min_value
-    if min_quality > 0:
-        keep &= table["quality_score"] >= min_quality
-    if limit_debt:
-        keep &= table["net_debt_to_ebitda"] <= 4.0
-    if only_profitable:
-        keep &= table["pe"] > 0
-
-    # --- c) The user's own criteria --------------------------------------------------------
-    st.markdown("**3. Your own criteria** (optional)")
-    keep &= own_criteria_filter(table)
-    st.caption(f"{int(keep.sum())} of {len(table)} companies pass these settings.")
-    return keep
-
-
 def show_results(table, found):
     """The chart, the table and the button to open one company."""
-    st.markdown(f"**{len(found)} of {len(table)} companies** pass the filters.")
+    st.markdown(f"**{len(found)} of {len(table)} companies** pass your settings.")
     if found.empty:
-        st.warning("No company passes the filters. Lower the scores, remove a criterion or "
-                   "untick a box.")
+        st.warning("No company passes your settings. Try lower limits, or remove a filter or a criterion.")
         return
 
-    # --- 3. Chart: quality against value ----------------------------------------------
+    # --- 4. Chart: quality against value ----------------------------------------------
     figure = go.Figure()
     figure.add_trace(go.Scatter(
         x=table["quality_score"], y=table["value_score"], mode="markers", name="All companies",
         marker={"color": "rgba(255, 255, 255, 0.14)", "size": 5}, hoverinfo="skip",
     ))
     figure.add_trace(go.Scatter(
-        x=found["quality_score"], y=found["value_score"], mode="markers", name="Pass the filters",
+        x=found["quality_score"], y=found["value_score"], mode="markers", name="Pass your settings",
         marker={"color": "#5E6AD2", "size": 8, "line": {"color": "#0F1011", "width": 1}},
         text=found["name"] + " (" + found["ticker"] + ")",
         hovertemplate="%{text}<br>quality %{x:.0f}, value %{y:.0f}<extra></extra>",
@@ -213,9 +277,10 @@ def show_results(table, found):
     figure.update_layout(xaxis_title="Quality score (100 = best of its sector)",
                          yaxis_title="Value score (100 = cheapest of its sector)",
                          height=420, margin={"t": 20}, legend={"orientation": "h", "y": -0.25})
+    hint("The companies we find most interesting are in the top right: cheap and good at the same time.")
     st.plotly_chart(style_chart(figure), width="stretch")
 
-    # --- 4. Table -----------------------------------------------------------------------
+    # --- 5. Table -----------------------------------------------------------------------
     shown = found[["ticker", "name", "region", "sector"]].copy()
     shown["Market cap (USD bn)"] = (found["market_cap_usd"] / 1e9).round(1)
     for column, title, kind in TABLE_COLUMNS:
@@ -226,15 +291,15 @@ def show_results(table, found):
         else:
             shown[title] = found[column].round(1)
     st.dataframe(shown, hide_index=True, width="stretch", height=460)
-    st.caption("Click a column title to sort. Upside = value of the shares according to the model "
-               "/ market value - 1 (cut off at -100% and +300%). P/E, P/B and FCF yield use the "
-               "last reported figures; EV/EBITDA and EV/Sales the last fiscal year.")
+    st.caption("You can sort by clicking a column title. Upside = value of the shares according to "
+               "our model / market value - 1 (we cut it off at -100% and +300%). P/E, P/B and FCF "
+               "yield use the last reported figures, EV/EBITDA and EV/Sales the last fiscal year.")
 
-    # --- 5. Open one company in the valuation ---------------------------------------------
+    # --- 6. Open one company in the valuation ---------------------------------------------
     labels = {}
     for _, row in found.iterrows():
         labels[row["ticker"]] = f"{row['name']} ({row['ticker']})"
     col_choice, col_button = st.columns([3, 1])
-    chosen = col_choice.selectbox("Look at one of them in detail", list(labels), format_func=labels.get)
+    chosen = col_choice.selectbox("Want to see one of them in detail?", list(labels), format_func=labels.get)
     col_button.write("")            # moves the button down to the height of the box
     col_button.button("Value this company", type="primary", on_click=open_company, args=(chosen,))

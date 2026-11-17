@@ -177,6 +177,28 @@ def similar_peers(universe, company, metrics, vector, context, settings, region_
     return peers, level
 
 
+def own_peers(universe, company, metrics, vector, context, bundle, peer_tickers):
+    """The peers the USER chose (a list of tickers) instead of the model's peers.
+
+    Only tickers of the universe are used (a bank, or a company without a usable
+    multiple, cannot be a peer); the company itself is never its own peer.
+    With the similarity model, the similarity of each chosen peer is computed
+    the same way as for the model's own peers (ranked against all companies),
+    so the peer table can show it. Returns (peers table, level text, list of
+    tickers that were left out).
+    """
+    if bundle["peer_method"] == "similarity":
+        # Rank ALL companies by similarity (k = all), then keep the chosen ones.
+        settings = dict(bundle["similarity_settings"], k=len(universe))
+        ranked, _ = similar_peers(universe, company, metrics, vector, context, settings, None)
+    else:
+        ranked = universe
+    ranked = ranked[ranked["ticker"] != company.get("ticker")]
+    peers = ranked[ranked["ticker"].isin(list(peer_tickers))]
+    left_out = [ticker for ticker in peer_tickers if ticker not in set(peers["ticker"])]
+    return peers, "your own peers", left_out
+
+
 # ---------------------------------------------------------------------------
 # Step 5: the waterfall
 # ---------------------------------------------------------------------------
@@ -224,10 +246,11 @@ def waterfall(kind, start, constant, parts, features, company, metrics_used):
 # The five steps together
 # ---------------------------------------------------------------------------
 
-def run_model(metric, bundle, ticker, inputs, region_filter):
+def run_model(metric, bundle, ticker, inputs, region_filter, peer_tickers=None):
     """The common part of adjusted_multiple and adjusted_beta. Returns (result dict, company).
 
     metric: "ev_ebitda", "ev_revenue" or "beta". bundle: from load_bundle().
+    peer_tickers: None = the model chooses the peers; a list of tickers = the user's own peers.
     """
     kind = bundle["kind"]                               # "multiple" or "beta"
     value_column = pg.VALUE_COLUMN[metric]              # the column with the peers' values
@@ -238,7 +261,12 @@ def run_model(metric, bundle, ticker, inputs, region_filter):
 
     # 2. Its peers (never the company itself) and their median.
     universe = pg.peer_universe(context["companies"], metric)
-    if bundle["peer_method"] == "similarity":
+    if peer_tickers is not None:
+        peers, level, left_out = own_peers(universe, company, metrics, vector, context, bundle, peer_tickers)
+        if left_out:
+            warnings.append(f"We left out some of your peers, because they have no usable "
+                            f"{TARGET_NAMES[metric]} (or are the company itself): {', '.join(left_out)}.")
+    elif bundle["peer_method"] == "similarity":
         peers, level = similar_peers(universe, company, metrics, vector, context,
                                      bundle["similarity_settings"], region_filter)
     else:
@@ -302,11 +330,13 @@ def run_model(metric, bundle, ticker, inputs, region_filter):
 # Multiples (EV/EBITDA and EV/Revenue)
 # ---------------------------------------------------------------------------
 
-def adjusted_multiple(ticker=None, inputs=None, metric="ev_ebitda", peer_method=None, region_filter=None):
+def adjusted_multiple(ticker=None, inputs=None, metric="ev_ebitda", peer_method=None, region_filter=None,
+                      peer_tickers=None):
     """Peer median multiple x ML adjustment for a listed company (ticker) or a private one (inputs).
 
     metric: "ev_ebitda" or "ev_revenue". peer_method: "similarity", "industry" or
-    None (the default of the model file). Returns a dict with: peers,
+    None (the default of the model file). peer_tickers: None (the model chooses
+    the peers) or a list of tickers chosen by the user. Returns a dict with: peers,
     peer_median, adjusted (also as adjusted_multiple), low, high (range of the
     football field bar), contributions = [(text, change in x), ...]
     (peer_median + sum of the changes = adjusted), actual_multiple (listed
@@ -315,7 +345,7 @@ def adjusted_multiple(ticker=None, inputs=None, metric="ev_ebitda", peer_method=
     if metric not in ("ev_ebitda", "ev_revenue"):
         raise ValueError(f"metric must be 'ev_ebitda' or 'ev_revenue', not {metric!r}")
     bundle = load_bundle(MULTIPLE_MODEL_FILE, metric, peer_method)
-    result, company = run_model(metric, bundle, ticker, inputs, region_filter)
+    result, company = run_model(metric, bundle, ticker, inputs, region_filter, peer_tickers)
 
     if gf.is_true(company.get("is_bank_or_insurance")):
         result["warnings"].append("Banks and insurers are valued with other multiples (P/E, P/B): "

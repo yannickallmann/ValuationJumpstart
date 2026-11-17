@@ -11,6 +11,7 @@ the same multiple it was bought for.
     entry: price (EV) = debt (5 x EBITDA) + equity of the fund
     years 1-5: free cash flow after interest and taxes repays debt (cash sweep)
     exit:  EV at exit = entry multiple x EBITDA of year 5
+           (or the exit multiple the user sets, assumption "lbo_exit_multiple")
            equity at exit = EV at exit - remaining debt + cash
     IRR = (equity at exit / equity at entry) ^ (1 / 5) - 1
 
@@ -104,10 +105,13 @@ def lbo_returns(entry_value, entry_ebitda, rows, settings):
                          "free_cash_flow": free_cash_flow, "repayment": repayment, "debt_end": debt,
                          "cash_end": cash})
 
-    # Exit: sold at the same EV/EBITDA multiple as the entry.
+    # Exit: sold at the same EV/EBITDA multiple as the entry, unless the user set an exit multiple.
     entry_multiple = entry_value / entry_ebitda
+    exit_multiple = settings["exit_multiple"]
+    if exit_multiple is None:
+        exit_multiple = entry_multiple
     exit_ebitda = rows[settings["holding_years"] - 1]["ebitda"]
-    exit_value = entry_multiple * exit_ebitda
+    exit_value = exit_multiple * exit_ebitda
     equity_out = exit_value - debt + cash
     if equity_out <= 0:
         irr = -1.0                                           # the fund loses everything
@@ -138,10 +142,11 @@ def solve_entry_value(target_irr, entry_ebitda, rows, settings):
     irr_at_low = lbo_returns(low, entry_ebitda, rows, settings)["irr"]
     irr_at_high = lbo_returns(high, entry_ebitda, rows, settings)["irr"]
     if irr_at_low < target_irr:
-        return None, (f"Even at a price of {settings['leverage_multiple']:.1f}x EBITDA (= only debt) the fund "
-                      f"does not reach {target_irr:.1%}: the company cannot carry this much debt.")
+        return None, (f"Even if the fund paid only {settings['leverage_multiple']:.1f}x EBITDA, all of it with "
+                      f"debt, it would not reach {target_irr:.1%}. The company can't carry this much debt.")
     if irr_at_high > target_irr:
-        return high, f"The IRR stays above {target_irr:.0%} up to {MAX_ENTRY_MULTIPLE:.0f}x EBITDA (capped)."
+        return high, (f"The IRR stays above {target_irr:.0%} even at a price of {MAX_ENTRY_MULTIPLE:.0f}x EBITDA, "
+                      f"so we stop the price there.")
 
     for step in range(BISECTION_STEPS):
         middle = (low + high) / 2
@@ -165,8 +170,8 @@ def lbo_bar(inputs, assumptions=None):
     # --- 1. Settings and the operating forecast (the same as in the DCF) ---------
     entry_ebitda = inputs["ebitda"]
     if not entry_ebitda > 0:
-        return market_bars.warning_bar(name, "EBITDA of the last fiscal year is not positive: "
-                                             "no lender would lend 5x EBITDA.")
+        return market_bars.warning_bar(name, "The EBITDA of the last fiscal year is not positive, so no "
+                                             "bank would lend against it and a buyout with debt is not possible.")
     forecast = dcf.operating_forecast(inputs, assumptions)
     rows = forecast["rows"]
     risk_free_rate = assumptions.get("risk_free_rate", inputs["risk_free_rate"])
@@ -176,6 +181,8 @@ def lbo_bar(inputs, assumptions=None):
         "holding_years": min(int(assumptions.get("holding_years", HOLDING_YEARS)), len(rows)),
         "interest_rate": assumptions.get("lbo_interest_rate", risk_free_rate + DEBT_SPREAD),
         "tax_rate": forecast["drivers"]["tax_rate"],
+        # None = the fund sells at the same multiple it paid (the usual cautious assumption).
+        "exit_multiple": assumptions.get("lbo_exit_multiple"),
     }
     target_low_value = assumptions.get("target_irr_low_value", TARGET_IRR_LOW_VALUE)
     target_high_value = assumptions.get("target_irr_high_value", TARGET_IRR_HIGH_VALUE)
@@ -200,8 +207,12 @@ def lbo_bar(inputs, assumptions=None):
     details["entry_multiples"] = {}
     for label in values:
         details["entry_multiples"][label] = values[label] / entry_ebitda
-    explanation = (f"Highest price a private-equity fund can pay with {settings['leverage_multiple']:.1f}x EBITDA "
-                   f"of debt, {settings['cash_sweep']:.0%} cash sweep, exit after {settings['holding_years']} years "
-                   f"at the entry multiple: {target_low_value:.0%} IRR (low) to {target_high_value:.0%} IRR (high).")
+    exit_text = "the entry multiple"
+    if settings["exit_multiple"] is not None:
+        exit_text = f"{settings['exit_multiple']:.1f}x EBITDA"
+    explanation = (f"The highest price a private equity fund could pay, if it borrows "
+                   f"{settings['leverage_multiple']:.1f}x EBITDA, uses {settings['cash_sweep']:.0%} of the free "
+                   f"cash flow to repay debt and sells after {settings['holding_years']} years at {exit_text}. "
+                   f"Low end: {target_low_value:.0%} IRR, high end: {target_high_value:.0%} IRR.")
     return {"name": name, "low": values["low"], "mid": values["mid"], "high": values["high"],
             "explanation": explanation, "details": details, "warning": " ".join(warnings) or None}

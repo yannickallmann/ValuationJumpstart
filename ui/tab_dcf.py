@@ -26,17 +26,21 @@ from ui.formatting import fmt_money, fmt_multiple, fmt_pct, is_number, money_sca
 def render(company, bars, error):
     """Fill the DCF tab. company: the chosen company; bars, error: from ui/data.valuation_bars."""
     st.subheader("Discounted cash flow (DCF)")
-    st.caption("Value of the future free cash flows, discounted to today with the WACC. "
-               "Move a slider to see how the value reacts.")
+    st.caption("Here we value the company by the free cash flows we expect in the future, discounted "
+               "to today with the WACC. Move a slider and you see right away how the value reacts.")
     if error:
-        st.error(f"This company cannot be valued: {error}")
+        st.error(f"Sorry, we can't value this company: {error}")
         return
-    assumption_sliders(company, ["ebitda_margin", "terminal_growth", "equity_risk_premium", "unlevered_beta"])
+    slider_keys = ["ebitda_margin", "terminal_growth", "equity_risk_premium", "unlevered_beta"]
+    if company["ticker"] == "PRIVATE":
+        # A private company has no Growth tab, so its growth slider is here.
+        slider_keys = ["start_growth"] + slider_keys
+    assumption_sliders(company, slider_keys)
     dcf_bar, growth_bar = bars[3], bars[4]
     if dcf_bar["low"] is None:
         st.warning(dcf_bar["warning"])
         if not company.get("is_bank_or_insurance"):
-            st.caption("You can set a positive EBITDA margin with the slider above to see a DCF anyway.")
+            st.caption("If you still want to see a DCF, set a positive EBITDA margin with the slider above.")
         return
     if dcf_bar["warning"]:
         st.info(dcf_bar["warning"])
@@ -109,12 +113,13 @@ def show_forecast(result, currency):
     drivers = forecast["drivers"]
     growth = forecast["growth_forecast"]
     st.caption(
-        f"Revenue growth: {fmt_pct(forecast['start_growth'])} per year for years 1-{forecast['growth_years']} "
-        f"(ML forecast, {growth['model_name']}: {fmt_pct(growth['growth_3y'])}), then a fade to the terminal "
-        f"growth. Constant: EBITDA margin "
-        f"{fmt_pct(drivers['ebitda_margin'])}, D&A {fmt_pct(drivers['da_pct_revenue'])}, capex "
-        f"{fmt_pct(drivers['capex_pct_revenue'])}, working capital {fmt_pct(drivers['nwc_change_pct_revenue'])} "
-        f"of revenue, tax rate {fmt_pct(drivers['tax_rate'])}."
+        f"We let the revenue grow by {fmt_pct(forecast['start_growth'])} per year in years "
+        f"1 to {forecast['growth_years']} (our ML forecast, {growth['model_name']}: "
+        f"{fmt_pct(growth['growth_3y'])}) and then slowly move it to the terminal growth. "
+        f"We keep these constant: EBITDA margin {fmt_pct(drivers['ebitda_margin'])}, "
+        f"D&A {fmt_pct(drivers['da_pct_revenue'])}, capex {fmt_pct(drivers['capex_pct_revenue'])} and "
+        f"working capital {fmt_pct(drivers['nwc_change_pct_revenue'])} of revenue, "
+        f"tax rate {fmt_pct(drivers['tax_rate'])}."
     )
 
 
@@ -143,6 +148,7 @@ def show_wacc(result):
         lines.insert(2, ("Total beta: ML-adjusted peer beta / correlation with the market (private company)",
                          f"{parts['ml_adjusted_unlevered_beta']:.2f} / {parts['market_correlation']:.2f}"))
     st.markdown("**Discount rate (WACC)**")
+    st.caption("We build the discount rate step by step, so you can see where every number comes from.")
     st.dataframe(pd.DataFrame(lines, columns=["", "Value"]), hide_index=True, width="stretch",
                  height=table_height(len(lines)))
 
@@ -231,10 +237,10 @@ def show_sensitivity(result, currency):
     st.markdown(f"**Sensitivity: enterprise value in {currency} {unit}** (the range of the DCF bar)")
     # st.table shows every cell (no scrolling) and keeps the colours.
     st.table(table.style.apply(colours_for, axis=None, colours=colour_table))
-    st.caption("Rows: the discount rate (WACC). Columns: the terminal growth g. The framed cell is the "
-               "base case; green cells are above it, red cells below it. 'n/a': WACC - growth is below "
-               "1 pp, where the terminal value formula breaks down. Equal values in a row mean the "
-               "limit on the terminal value applies.")
+    st.caption("Each row is a discount rate (WACC), each column a terminal growth g. The framed cell is "
+               "our base case, green cells are above it and red cells below it. We write 'n/a' where the "
+               "WACC is less than 1 pp above the growth, because there the terminal value formula breaks "
+               "down. If a row shows the same value several times, our limit on the terminal value applies.")
 
 
 def colours_for(table, colours):
@@ -266,6 +272,7 @@ def table_height(row_count):
 def show_cross_checks(result, growth_bar, currency):
     """The DCF with the low / high ML growth, and the terminal value with an exit multiple."""
     st.markdown("**Cross-checks**")
+    st.caption("Two quick checks we added to see whether the DCF is plausible.")
     columns = st.columns(2)
     growth_range = result["ml_growth_range"]
     columns[0].markdown(
@@ -281,8 +288,8 @@ def show_cross_checks(result, growth_bar, currency):
     last_year = result["forecast"]["forecast_years"]
     columns[1].markdown(
         f"*Exit multiple instead of Gordon growth*  \n"
-        f"sold after year {last_year} at the industry median {fmt_multiple(check['exit_multiple'])} EBITDA: "
-        f"EV {fmt_money(check['enterprise_value'], currency)}  \n"
-        f"the Gordon terminal value equals {fmt_multiple(check['implied_exit_multiple_of_gordon'])} "
+        f"if the business were sold after year {last_year} at the industry median of "
+        f"{fmt_multiple(check['exit_multiple'])} EBITDA: EV {fmt_money(check['enterprise_value'], currency)}  \n"
+        f"our Gordon terminal value equals {fmt_multiple(check['implied_exit_multiple_of_gordon'])} "
         f"the EBITDA of year {last_year}"
     )

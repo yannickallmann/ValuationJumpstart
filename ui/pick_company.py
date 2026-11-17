@@ -32,7 +32,7 @@ def pick_company():
     #    key=...: Streamlit keeps the choice in st.session_state under this
     #    name, and the screener can set it ("Open the valuation" button).
     region = col_region.selectbox("Region", REGIONS, key="region_filter",
-                                  help="Show only the companies of one region.")
+                                  help="If you want a shorter list, show only the companies of one region.")
     if region != "All":
         companies = companies[companies["region"] == region]
 
@@ -61,8 +61,8 @@ def pick_company():
     #    this app (EV/EBITDA, DCF of free cash flows) do not fit them.
     if company.get("is_bank_or_insurance"):
         st.warning(
-            "This is a bank or insurer. Enterprise value multiples and a cash flow "
-            "DCF are not meaningful for them, and the ML models were trained without "
-            "them, so the results are not reliable."
+            "This is a bank or insurer. Our enterprise value multiples and our cash flow "
+            "DCF don't really fit banks and insurers, and we trained our ML models without "
+            "them, so please don't rely on the results for this company."
         )
     return company

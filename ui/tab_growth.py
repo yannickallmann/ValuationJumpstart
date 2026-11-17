@@ -14,32 +14,56 @@ The tab shows:
     2. a chart of the revenue in money: the past years as a solid line, the
        next 5 years as a dashed line, the range as a shaded band,
     3. the growth rate of each forecast year,
-    4. a short explanation of the model (folded away).
+    4. two folded boxes: what the ML did for this company (its inputs, the
+       forecast, the range, the test result) and how the model works in general.
 """
 
 import plotly.graph_objects as go
 import streamlit as st
 
 from ml.predict_growth import DEFAULT_TERMINAL_GROWTH
-from ui.data import growth_forecast, load_growth_report
-from ui.formatting import is_number, money_scale
+from ui.data import growth_forecast, load_growth_report, sector_growth
+from ui.formatting import fmt_pct, is_number, money_scale
 from ui.assumptions import assumption_sliders
-from ui.style import style_chart
+from ui.style import hint, style_chart
 from valuation import dcf
 
+# The strictest test of the growth model (split by company AND time: trained on
+# years up to 2016 of some companies, tested from 2019 on OTHER companies). Its
+# numbers are no longer in models/growth_model_report.json (that code was removed
+# when we simplified the training, see docs/ml_growth_model.md), so we copy them
+# from there: average error in percentage points.
+STRICT_TEST_MAE_PP = {"model": 9.43, "sector median": 10.18}
+
+# Plain names of the inputs of the growth model (ml/growth_features.py) and how
+# to show their values: "pct" = percent, "pp" = change in percentage points,
+# "x" = times EBITDA, "usd" = money.
+GROWTH_INPUTS = [
+    ("growth_1y", "Revenue growth last year", "pct"),
+    ("growth_prev", "Revenue growth the year before", "pct"),
+    ("cagr_3y_past", "Average growth of the last 3 years", "pct"),
+    ("log_revenue_usd", "Size (revenue in USD)", "usd"),
+    ("ebitda_margin", "EBITDA margin", "pct"),
+    ("margin_change", "Change of the EBITDA margin", "pp"),
+    ("capex_pct_revenue", "Capex in % of revenue", "pct"),
+    ("da_pct_revenue", "D&A in % of revenue", "pct"),
+    ("net_debt_to_ebitda", "Net debt / EBITDA", "x"),
+    ("risk_free_rate", "Interest rate level (risk-free rate)", "pct"),
+]
 
 
 def render(company, bars):
     """Fill the Growth tab. company: the chosen company (dict, see ui/pick_company.py),
     bars: the football-field bars (to use the same terminal growth as the DCF)."""
     st.subheader("Revenue growth forecast (machine learning)")
-    st.caption("Average yearly revenue growth over the next 3 years, with a range.")
+    hint("Our growth model forecasts how fast the revenue will grow on average over the next 3 years, "
+         "and gives a range around it, because nobody knows the future exactly.")
 
     try:
         inputs, result = growth_forecast(company["ticker"])
     except ValueError as error:
         # E.g. no revenue in the database: no forecast is possible.
-        st.warning(f"No growth forecast possible: {error}")
+        st.warning(f"We cannot make a growth forecast for this company: {error}")
         return
 
     # Warnings of the model (e.g. bank or insurer, too little history).
@@ -65,6 +89,7 @@ def render(company, bars):
     assumption_sliders(company, ["start_growth", "growth_years", "forecast_years"])
     show_revenue_chart(inputs, result)
     show_growth_path(inputs, result)
+    show_ml_story(company, inputs, result)
     show_explanation(result)
 
 
@@ -78,8 +103,7 @@ def show_key_figures(result):
     col_forecast.metric("Forecast (next 3 years)", f"{result['growth_3y']:.1%} / year")
     col_low.metric("Low end (10% quantile)", f"{result['growth_low']:.1%} / year")
     col_high.metric("High end (90% quantile)", f"{result['growth_high']:.1%} / year")
-    st.caption("The real growth should lie between the low and the high end "
-               "in about 8 of 10 cases.")
+    hint("In about 8 out of 10 cases, the real growth should end up between the low and the high end.")
 
 
 def show_revenue_chart(inputs, result):
@@ -131,8 +155,7 @@ def show_revenue_chart(inputs, result):
     )
     st.plotly_chart(style_chart(figure), width="stretch")
     if inputs.get("source"):
-        st.caption(f"Reported revenue: {inputs['source']} data, "
-                   f"fiscal years {past_years[0]}-{base_year}.")
+        hint(f"The reported revenue comes from {inputs['source']}, fiscal years {past_years[0]} to {base_year}.")
 
 
 def show_growth_path(inputs, result):
@@ -145,40 +168,90 @@ def show_growth_path(inputs, result):
         for offset, rate in enumerate(path[first:first + 5]):
             number = first + offset + 1
             columns[offset].metric(f"Year {number} ({base_year + number})", f"{rate:.1%}")
-    st.caption(f"Years 1-{result['growth_years']}: the growth of the first years (default: the forecast "
-               f"of the model). After that the growth fades in equal steps towards "
-               f"{result['terminal_growth']:.1%} per year (the terminal growth of the DCF), because very "
-               f"high (or negative) growth rarely lasts. Change it with the sliders above.")
+    hint(f"In years 1 to {result['growth_years']} we use the growth of the first years (by default the "
+         f"forecast of our model). After that the growth fades in equal steps towards "
+         f"{result['terminal_growth']:.1%} per year, the terminal growth of the DCF, because very high (or "
+         f"negative) growth rarely lasts. You can change this with the sliders above.")
+
+
+def show_ml_story(company, inputs, result):
+    """Folded box: what the growth model did for THIS company, with its real inputs."""
+    name = company["name"]
+    features = result.get("features") or {}
+    report = load_growth_report()
+
+    with st.expander(f"What did the ML do for {name}?"):
+        lines = []
+        # 1. What went in.
+        history = inputs.get("revenue_history") or []
+        years_text = "1 year" if len(history) == 1 else f"{len(history)} years"
+        lines.append(f"Our growth model got {years_text} of reported revenue of {name} (the newest is "
+                     f"fiscal year {inputs.get('base_fiscal_year')}) and the other figures of that year, and "
+                     f"turned them into these inputs:")
+        lines.append("")
+        for key, label, kind in GROWTH_INPUTS:
+            lines.append(f"- {label}: **{input_value_text(features.get(key), kind)}**")
+        lines.append(f"- Sector: **{features.get('sector')}**")
+        lines.append("")
+        lines.append("\"n/a\" means we do not have this number for the company. The model can deal with "
+                     "gaps: it then decides with the other inputs.")
+        lines.append("")
+
+        # 2. What came out.
+        if result["model_name"].startswith("Sector median"):
+            lines.append(f"With so little history the model cannot say much, so we use what companies of "
+                         f"the sector really grew instead: **{fmt_pct(result['growth_3y'])}** per year.")
+        else:
+            lines.append(f"From these inputs the model ({result['model_name'].lower()}, many small "
+                         f"decision trees) predicts **{fmt_pct(result['growth_3y'])}** revenue growth per "
+                         f"year for the next 3 years.")
+        lines.append(f"Two more models give the range: **{fmt_pct(result['growth_low'])}** (10% quantile) "
+                     f"to **{fmt_pct(result['growth_high'])}** (90% quantile). In our test, "
+                     f"{fmt_pct(report.get('range', {}).get('coverage'))} of the real values were inside "
+                     f"such a range.")
+        typical = sector_growth(features.get("sector"))
+        if typical is not None:
+            lines.append(f"For comparison: the typical company of the sector {features.get('sector')} grew "
+                         f"{fmt_pct(typical[1])} per year in our training data.")
+        lines.append("")
+
+        # 3. What matters most for the model (in general, over all companies).
+        importance = report.get("feature_importance_pp") or {}
+        top = list(importance.items())[:3]
+        if top:
+            names = "; ".join(f"{input_label(key)}: {value:.2f} pp" for key, value in top)
+            lines.append(f"The inputs that matter most for the model in general: {names}. The number says "
+                         f"how much worse the forecast gets if we shuffle that input.")
+            lines.append("")
+
+        # 4. How good it is.
+        lines.append(growth_test_text(report, inputs.get("region")))
+        st.markdown("\n".join(lines))
 
 
 def show_explanation(result):
-    """Short explanation of the model with its test results (folded away)."""
+    """Short explanation of the model in general (folded away)."""
     report = load_growth_report()
-    strict = report.get("company_time_split", {}).get("results", {})
-    model_error = strict.get(report.get("chosen_model"), {}).get("overall", {}).get("mae_pp")
-    baseline_error = strict.get("Baseline: sector median", {}).get("overall", {}).get("mae_pp")
     companies = report.get("data", {}).get("all", {}).get("overall", {}).get("companies")
     companies_text = f"{companies:,}" if companies else "about 1,900"
 
-    with st.expander("How does the model work?"):
+    with st.expander("How does the model work in general?"):
         st.markdown(
             f"""
 **What it predicts.** The average yearly revenue growth of the next 3 years
-(compound annual growth rate).
+(the compound annual growth rate).
 
-**What it looks at.** Only numbers that a private company also has: past
-revenue growth, size (revenue), EBITDA margin, investment (capex), debt,
+**What it looks at.** We only use numbers that a private company also has:
+past revenue growth, size (revenue), EBITDA margin, investment (capex), debt,
 sector and the interest rate level. No share price.
 
-**How it was trained.** A gradient boosting model (many small decision trees)
-learned from the history of {companies_text} listed companies (mainly US companies
-with 10-15 years of SEC data).
+**How we trained it.** A gradient boosting model (many small decision trees)
+learned from the history of {companies_text} listed companies (mostly US
+companies with 10 to 15 years of SEC data).
 
-**How good it is.** Tested on companies the model had never seen, in years
-after its training period, the average error is **{fmt_pp(model_error)}**. The
-simple rule "growth = median of the sector" has **{fmt_pp(baseline_error)}**. So the
-model is better, but revenue growth stays hard to predict, which is why the
-range is shown.
+**How good it is.** {growth_test_text(report, None)} So the model is better
+than the simple rule, but revenue growth stays hard to predict, and that is
+why we always show the range.
 
 **Model used for this company:** {result['model_name']}.
 
@@ -212,3 +285,50 @@ def project_revenue(start_revenue, growth_rates):
 def fmt_pp(value):
     """A test error in percentage points as text, e.g. '9.43 pp' ('n/a' if missing)."""
     return f"{value:.2f} pp" if is_number(value) else "n/a"
+
+
+def input_value_text(value, kind):
+    """One input of the growth model as text, e.g. 0.18 -> '18.0%', 3.3 -> '3.3x'."""
+    if not is_number(value):
+        return "n/a"
+    if kind == "pct":
+        return fmt_pct(value)
+    if kind == "pp":
+        return f"{value * 100:+.1f} pp"
+    if kind == "x":
+        return f"{value:.1f}x"
+    # "usd": the model gets log10 of the revenue in USD (11.0 = USD 100 bn).
+    revenue = 10 ** value
+    if revenue >= 1e9:
+        return f"USD {revenue / 1e9:,.1f} bn"
+    return f"USD {revenue / 1e6:,.0f} m"
+
+
+def input_label(key):
+    """Plain name of an input of the growth model, e.g. 'growth_1y' -> 'Revenue growth last year'."""
+    for name, label, _ in GROWTH_INPUTS:
+        if name == key:
+            return label
+    if key == "sector":
+        return "Sector"
+    if key == "ebitda_negative":
+        return "Negative EBITDA (yes / no)"
+    return key
+
+
+def growth_test_text(report, region):
+    """How good the growth model is: the strictest test and the test on new companies,
+    each compared with the simple rule "growth = median of the sector"."""
+    model_name = report.get("chosen_model")
+    new_companies = report.get("results_company_split", {})
+    model = new_companies.get(model_name, {})
+    baseline = new_companies.get("Baseline: sector median", {})
+    text = (f"In our strictest test (trained on older years of some companies, tested on later years of "
+            f"OTHER companies) the forecast was off by **{fmt_pp(STRICT_TEST_MAE_PP['model'])}** on average, "
+            f"the simple rule \"growth = median of the sector\" by {fmt_pp(STRICT_TEST_MAE_PP['sector median'])}. "
+            f"On companies the model had never seen (same years) it was {fmt_pp(model.get('overall'))} "
+            f"against {fmt_pp(baseline.get('overall'))}.")
+    if region and region in model and region in baseline:
+        text += (f" For companies of the region {region}: {fmt_pp(model[region])} against "
+                 f"{fmt_pp(baseline[region])}.")
+    return text

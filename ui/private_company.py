@@ -80,7 +80,7 @@ def private_company_form():
         col_name, col_region = st.columns([2, 1])
         name = col_name.text_input("Name", start["name"])
         region = col_region.selectbox("Region", REGIONS, index=position_of(start["region"], REGIONS),
-                                      help="Decides the currency and the risk-free interest rate.")
+                                      help="We use it to set the currency and the risk-free interest rate.")
         currency = DEFAULT_CURRENCY_PER_REGION[region]
 
         # Sector and industry use the names of our database (Yahoo Finance), so
@@ -93,8 +93,8 @@ def private_company_form():
                                           index=position_of(start["industry"], industries))
         description = st.text_area(
             "What does the company do? (optional, in English)", start["description"], height=80,
-            help="Two or three sentences. They are compared with the descriptions of the listed "
-                 "companies to find the most similar ones as peers.")
+            help="Two or three sentences are enough. We compare them with the descriptions of the "
+                 "listed companies to find the most similar ones as peers.")
 
         # --- 2. The numbers --------------------------------------------------------
         st.markdown(f"**Figures in millions of {currency}**")
@@ -110,7 +110,7 @@ def private_company_form():
             ebitdas.append(ebitda)
         col_debt, col_button = st.columns([1, 2])
         net_debt = col_debt.number_input("Net debt (debt minus cash)", value=float(start["net_debt"]), step=1.0,
-                                         help="Negative if the company has more cash than debt.")
+                                         help="Type a negative number if the company has more cash than debt.")
         col_button.write("")                # moves the button down to the height of the box
         col_button.write("")
         if col_button.button("Continue", type="primary"):
@@ -157,7 +157,9 @@ def stored_private_company():
 
 def show_inputs(inputs):
     """The Inputs tab: what the valuation uses, and which numbers were filled in for the user."""
-    st.subheader("Inputs of the valuation")
+    st.subheader("What goes into the valuation")
+    st.caption("These are the figures our valuation works with: the ones you typed in, plus a few "
+               "we had to estimate.")
     complete = completed_private_inputs(inputs)
     currency = complete["currency"]
     lines = [
@@ -174,13 +176,14 @@ def show_inputs(inputs):
         ("Debt / equity", f"{complete['debt_to_equity']:.2f}"),
     ]
     st.dataframe(pd.DataFrame(lines, columns=["", "Value"]), hide_index=True, width="stretch")
-    st.markdown("**Filled in for you** (you did not type these in; change them under "
-                "*All assumptions*):")
+    st.markdown("**What we filled in for you.** You didn't type these in, so we estimated them, "
+                "mostly from listed companies of the same industry. You can change them under "
+                "*All assumptions*:")
     for text in complete["filled_in"]:
         # Replace the internal names by readable ones.
         for internal_name, readable in READABLE_NAMES.items():
             text = text.replace(internal_name, readable)
         st.markdown(f"- {text}")
-    st.caption("A private company has no share price, so there is no 52-week range, and its beta "
-               "is a total beta (see the DCF tab): its owner cannot spread the risk like the "
-               "shareholders of a listed company.")
+    st.caption("A private company has no share price, so we can't show a 52-week range. We also use "
+               "a total beta for it (see the DCF tab), because its owner can't spread the risk the "
+               "way the shareholders of a listed company can.")

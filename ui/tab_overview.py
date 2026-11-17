@@ -30,15 +30,17 @@ from ui.formatting import fmt_money, fmt_pct, is_number
 def render(company):
     """Fill the Overview tab. company: one row of companies.csv as a dict (see ui/pick_company.py)."""
     st.subheader(company["name"])
-    st.caption(f"Ticker {company['ticker']} · {company['country']} · "
+    st.caption(f"Ticker {company['ticker']}, {company['country']}, "
                f"listed on {company['exchange']}")
 
     # Who the company is: one line of text. (Not as metric "cards": they are
     # made for short numbers and cut long names such as "Drug Manufacturers -
     # Specialty & Generic" with "...". A text line wraps instead.)
-    st.markdown(f"**Sector:** {company['sector']} &nbsp;·&nbsp; "
-                f"**Industry:** {company['industry']} &nbsp;·&nbsp; "
+    st.markdown(f"**Sector:** {company['sector']} &nbsp;&nbsp;&nbsp; "
+                f"**Industry:** {company['industry']} &nbsp;&nbsp;&nbsp; "
                 f"**Region:** {company['region']}")
+    st.caption("Before we show any result, here are the numbers that go into the valuation, "
+               "so you can check them first.")
 
     show_financials(company)
     show_market(company)
@@ -59,11 +61,12 @@ def show_financials(company):
     col_revenue, col_ebitda, col_margin, col_growth = st.columns(4)
     col_revenue.metric("Revenue", fmt_money(revenue))
     col_ebitda.metric("EBITDA", fmt_money(ebitda),
-                      help="Earnings before interest, taxes, depreciation and amortisation: "
-                           "the operating profit before investment costs.")
-    col_margin.metric("EBITDA margin", fmt_pct(margin), help="EBITDA / revenue.")
+                      help="Earnings before interest, taxes, depreciation and amortisation. We use "
+                           "it as the operating profit before investment costs.")
+    col_margin.metric("EBITDA margin", fmt_pct(margin), help="EBITDA / revenue: how much of each "
+                                                             "franc, dollar or euro of sales is left as EBITDA.")
     col_growth.metric("Revenue growth", fmt_pct(revenue_growth(company["ticker"]), signed=True),
-                      help="Growth of the revenue compared with the fiscal year before.")
+                      help="How much the revenue grew compared with the fiscal year before.")
 
 
 def show_market(company):
@@ -80,16 +83,16 @@ def show_market(company):
     price = company["price_local"]
     col_price.metric("Share price",
                      f"{company['trading_currency']} {price:,.2f}" if is_number(price) else "n/a",
-                     help="Latest share price in the currency of the stock exchange.")
+                     help="The latest share price in our data, in the currency of the stock exchange.")
     col_cap.metric("Market cap", fmt_money(company["market_cap"]),
-                   help="Market capitalisation = share price x number of shares: the value "
-                        "of the equity.")
+                   help="Market capitalisation = share price x number of shares, so what the "
+                        "market pays for the equity.")
     col_debt.metric("Net debt", fmt_money(net_debt),
-                    help="Debt minus cash. Negative = the company has more cash than debt.")
+                    help="Debt minus cash. A negative number means the company has more cash than debt.")
     col_ev.metric("Enterprise value", fmt_money(company["enterprise_value"]),
-                  help="Value of the whole business for shareholders and lenders: market cap "
-                       "+ net debt + minority interests. All valuation methods of this app "
-                       "are shown as enterprise value.")
+                  help="The value of the whole business for shareholders and lenders: market cap "
+                       "+ net debt + minority interests. We show every valuation method in our app "
+                       "as enterprise value, so this is the number to compare them with.")
 
 
 def show_description(company):
@@ -97,10 +100,10 @@ def show_description(company):
     description = company.get("business_summary")
     if not isinstance(description, str) or not description.strip():
         return
-    with st.expander("Business description"):
+    with st.expander("What does the company do?"):
         st.write(description)
-        st.caption("Source: Yahoo Finance. The peer model also uses this text to find "
-                   "similar companies (Multiples tab).")
+        st.caption("Source: Yahoo Finance. Our peer model also reads this text to find "
+                   "similar companies (see the Multiples tab).")
 
 
 # ---------------------------------------------------------------------------

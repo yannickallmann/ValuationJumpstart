@@ -20,7 +20,7 @@ st.session_state is a dict that survives the reruns. We keep in it:
     private_form     the numbers the user typed in for a private company
     assumptions      the user's own assumption values, per company
 
-THE FLOW (one step after the other, no sidebar)
+THE FLOW (one step after the other)
     home       "What do you want to do?"
     listed     1. choose a company   2. check the assumptions   3. the valuation
     private    1. type in the numbers   2. check the assumptions   3. the valuation
@@ -28,6 +28,8 @@ THE FLOW (one step after the other, no sidebar)
 The valuation (step 3) shows one tab per method and, last, the football field
 that puts all methods together. Each method tab has sliders for its most
 important assumptions, so the user sees at once how the value reacts.
+The sidebar on the left (it can be folded away) is a map of all of this: the
+user can jump to any step that is already possible.
 
 This file only builds the frame. The content of each step and tab lives in
 its own small file in the folder ui/. See docs/streamlit_app.md.
@@ -48,11 +50,11 @@ from ui.assumptions import assumptions_page
 from ui.data import private_valuation_bars, valuation_bars
 from ui.pick_company import company_of, pick_company
 from ui.private_company import private_company_form, show_inputs, stored_private_company
-from ui.style import apply_style, hint, step_line, top_line
+from ui.style import apply_style, group_title, hint, step_line, top_line
 
 # Must be the first Streamlit command.
 st.set_page_config(page_title="Automatic Business Valuation", layout="wide",
-                   initial_sidebar_state="collapsed")
+                   initial_sidebar_state="expanded")
 apply_style()
 
 # What the app remembers between two runs (see the top of the file).
@@ -84,6 +86,51 @@ def choose_company(ticker):
     """Step 1 of "listed" is done: remember the company and go to the assumptions."""
     st.session_state["company_ticker"] = ticker
     st.session_state["listed_step"] = 2
+
+
+def open_step(screen, step_name=None, step=None):
+    """A link in the sidebar: show this screen (and this step of it)."""
+    st.session_state["screen"] = screen
+    if step_name is not None:
+        st.session_state[step_name] = step
+
+
+# ---------------------------------------------------------------------------
+# The sidebar: a map of the app
+# ---------------------------------------------------------------------------
+
+def sidebar_link(label, screen, step_name=None, step=None, possible=True):
+    """One link. The page the user is on is highlighted; steps that are not possible yet are grey."""
+    here = st.session_state["screen"] == screen
+    if step_name is not None:
+        here = here and st.session_state[step_name] == step
+    st.button(label, key=f"nav_{screen}_{step}", on_click=open_step, args=(screen, step_name, step),
+              type="secondary" if here else "tertiary", disabled=not possible, width="stretch")
+
+
+def show_sidebar():
+    """Start, the three parts of the app and their steps. A step can only be opened once
+    the step before it is done (no valuation without a company)."""
+    company_chosen = st.session_state["company_ticker"] is not None
+    figures_typed = "private_form" in st.session_state
+    with st.sidebar:
+        st.markdown("**Automatic Business Valuation**")
+        sidebar_link("Start", "home")
+
+        group_title("Listed company")
+        if company_chosen:
+            hint(company_of(st.session_state["company_ticker"])["name"])
+        sidebar_link("1. Company", "listed", "listed_step", 1)
+        sidebar_link("2. Assumptions", "listed", "listed_step", 2, possible=company_chosen)
+        sidebar_link("3. Valuation", "listed", "listed_step", 3, possible=company_chosen)
+
+        group_title("Private company")
+        sidebar_link("1. Company figures", "private", "private_step", 1)
+        sidebar_link("2. Assumptions", "private", "private_step", 2, possible=figures_typed)
+        sidebar_link("3. Valuation", "private", "private_step", 3, possible=figures_typed)
+
+        group_title("Screener")
+        sidebar_link("Find undervalued stocks", "screener")
 
 
 # ---------------------------------------------------------------------------
@@ -122,6 +169,7 @@ def show_valuation(company, bars, error, private_inputs=None):
             tab_football_field.render(company, bars, error)
 
 
+show_sidebar()
 screen = st.session_state["screen"]
 
 # ---------------------------------------------------------------------------
@@ -132,26 +180,27 @@ if screen == "home":
     top_line("Automatic Business Valuation")
     st.title("What is a company worth?")
     # The problem the app solves (course requirement 1: the problem is stated).
-    hint("In investment banking and private equity, a company is valued with several methods, shown side "
-         "by side as a football field. Doing this in Excel takes hours. This app builds it in seconds: "
-         "machine learning forecasts the revenue growth and adjusts the peer multiple to the company, and a "
-         "DCF and an LBO turn the forecast into a value.")
+    hint("In investment banking and private equity, a company is valued with several methods at once and "
+         "the results are shown side by side in a football field. In Excel that takes hours, so we built an "
+         "app that does it in seconds. Our machine-learning models forecast the revenue growth and adjust "
+         "the peer multiple to the company, and a DCF and an LBO turn the forecast into a value. You keep "
+         "control: every assumption can be changed along the way.")
     st.write("")
     st.write("")
 
     # The three choices: (screen to open, title, description, button text).
     choices = [
         ("listed", "Value a listed company",
-         "Pick one of about 2,250 US, European and Swiss companies, check the assumptions "
-         "and get its valuation.",
+         "Pick one of about 2,250 US, European and Swiss companies from our database "
+         "and we value it.",
          "Choose a company"),
         ("private", "Value a private company",
-         "Type in revenue, EBITDA and net debt. The rest is estimated from listed "
+         "Type in revenue, EBITDA and net debt. We fill in the rest from listed "
          "companies of the same industry.",
          "Enter the figures"),
         ("screener", "Find undervalued stocks",
-         "Search all companies for the ones that look cheap and good, ranked inside "
-         "their sector.",
+         "Since we had all the data anyway, we added a screener for companies "
+         "that look cheap and good.",
          "Set up a search"),
     ]
     # Each choice is a block of the same height with its button below it, so
@@ -159,7 +208,7 @@ if screen == "home":
     columns = st.columns(3, gap="medium")
     for column, (target, title, description, button_text) in zip(columns, choices):
         with column:
-            with st.container(border=True, height=150):
+            with st.container(border=True, height=170):
                 st.subheader(title)
                 hint(description)
             st.button(button_text, key=f"home_{target}", on_click=go_to, args=(target,),
@@ -167,8 +216,9 @@ if screen == "home":
 
     st.write("")
     st.write("")
-    hint("Data: Yahoo Finance, SEC EDGAR and FRED, stored in the project (no live download). "
-         "The results are estimates for learning purposes, not investment advice.")
+    hint("We collected the data from Yahoo Finance, SEC EDGAR and FRED and saved it in the project, so "
+         "nothing is downloaded while you use the app. This is a university project: the results are "
+         "estimates for learning, not investment advice.")
 
 # ---------------------------------------------------------------------------
 # Screen "listed": company -> assumptions -> valuation
@@ -211,8 +261,12 @@ elif screen == "listed":
         col_company.button("Other company", on_click=set_step, args=("listed_step", 1), width="stretch")
         col_assumptions.button("All assumptions", on_click=set_step, args=("listed_step", 2), width="stretch")
 
-        # The user's own values for THIS company (empty dict = all baselines).
-        assumptions = st.session_state["assumptions"].get(company["ticker"], {})
+        # The user's own values for THIS company (empty dict = all baselines), and the
+        # peers if the user picked their own in the Multiples tab.
+        assumptions = dict(st.session_state["assumptions"].get(company["ticker"], {}))
+        own_peers = st.session_state.get("peers", {}).get(company["ticker"])
+        if own_peers:
+            assumptions["peer_tickers"] = tuple(own_peers)
         # All bars are computed once. While this runs, the status box lists the
         # steps, so the user sees what takes the time. (A valuation the app has
         # already computed is shown at once.)
@@ -236,7 +290,8 @@ elif screen == "private":
     # --- Step 1: the figures -----------------------------------------------------------
     if step == 1:
         st.title("The company")
-        hint("The example numbers can be used as they are.")
+        hint("We filled in an example company so you can try it right away. Replace the numbers with "
+             "your own company's figures, or just press Continue.")
         st.write("")
         private_company_form()                  # its "Continue" button stores the figures and goes to step 2
         st.button("Back", on_click=go_to, args=("home",))

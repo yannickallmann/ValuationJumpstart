@@ -13,6 +13,7 @@ in the company's reporting currency, so they can be compared directly.
     bars = football_field("NESN.SW")
     bars = football_field(inputs={...private company...})        # see valuation/inputs.py
     bars = football_field("NESN.SW", assumptions={"equity_risk_premium": 0.06})
+    bars = football_field("NESN.SW", assumptions={"peer_tickers": ("ULVR.L", "BN.PA")})   # own peers
 
 Each bar: {"name", "low", "high", "mid", "explanation", "details", "warning"}.
 "explanation" is one or two sentences on how the range was computed. A bar that

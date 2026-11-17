@@ -21,8 +21,15 @@ The tab shows:
     2. four key figures: peer median, ML-adjusted multiple, its range, and
        the multiple the market pays today (listed companies),
     3. the waterfall from the peer median to the adjusted multiple,
-    4. the peer list, so the user can judge whether the peers make sense,
-    5. a short explanation of the model with its test results (folded away).
+    4. the peer list, with a button "Edit peers": the user can remove peers
+       and add other companies (see "Own peers" below),
+    5. three folded boxes: what the ML did for this company, how the similar
+       companies were found, and how the model works in general.
+
+OWN PEERS: the user's own list is stored in st.session_state["peers"][ticker]
+(a list of tickers; no entry = the model's peers, see own_peers in
+ui/data.py). app.py hands it to the valuation as assumptions["peer_tickers"],
+so the two multiple bars of the football field use the same peers.
 
 The beta (also from this model) is shown later in the DCF tab, and the
 conversion of the multiples into an enterprise value happens in the
@@ -33,9 +40,9 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from ui.data import load_peer_report, peer_multiple
+from ui.data import company_label, load_companies, load_peer_report, own_peers, peer_multiple, similarity_settings
 from ui.formatting import fmt_multiple, fmt_pct, is_number
-from ui.style import style_chart
+from ui.style import GREEN, RED, BLUE, hint, style_chart
 
 # The two switches: text shown to the user -> value for ml/predict_peer.py.
 METRICS = {"EV/EBITDA": "ev_ebitda", "EV/Revenue": "ev_revenue"}
@@ -48,11 +55,18 @@ REPORT_NAMES = {
 }
 REPORT_BASELINE = "Baseline: industry peer median (LOO, same year)"
 
+# A median of one or two companies says nothing: the user's list needs at least this many.
+MIN_OWN_PEERS = 3
+
 
 def render(company):
     """Fill the Multiples tab. company: the chosen company (dict, see ui/pick_company.py)."""
     st.subheader("Peer multiples (machine learning)")
-    st.caption("Median multiple of comparable companies, adjusted to this company by ML.")
+    hint("We look at what the stock market pays for companies that are similar to this one (the peers), "
+         "and then our ML model adjusts that multiple to how this company differs from them.")
+
+    ticker = company["ticker"]
+    chosen_peers = own_peers(ticker)          # None = the model's peers
 
     # 1. The two switches, next to each other. A "segmented control" shows the
     #    options as joined buttons; the chosen one is filled with colour, so it
@@ -63,27 +77,48 @@ def render(company):
     metric_label = col_metric.segmented_control(
         "Multiple", list(METRICS), default="EV/EBITDA", required=True, key="multiple_metric",
     )
+    # With the user's own peers, the switch has no effect, so we grey it out.
     peers_label = col_peers.segmented_control(
         "Peers", list(PEER_METHODS), default="Similar companies", required=True, key="peer_method",
-        help="Similar companies: the companies whose business description and financial "
-             "profile are closest. Same industry: all companies of the same industry "
-             "(or of the same sector if the industry has fewer than 8 companies).",
+        disabled=chosen_peers is not None,
+        help="Similar companies: the companies whose business description and figures are closest to "
+             "this one (what our model uses). Same industry: the classic way, all companies of the same "
+             "industry (or of the same sector, if the industry has fewer than 8 companies).",
     )
     # Safety net: if nothing is chosen anyway, use the defaults.
     metric = METRICS.get(metric_label, "ev_ebitda")
     peer_method = PEER_METHODS.get(peers_label, "similarity")
 
     try:
-        result = peer_multiple(company["ticker"], metric, peer_method)
+        if chosen_peers is None:
+            result = peer_multiple(ticker, metric, peer_method)
+        else:
+            # Own peers: the model's default method (the same as in the football
+            # field), but the median and the adjustment use the user's peers.
+            result = peer_multiple(ticker, metric, None, tuple(chosen_peers))
     except ValueError as error:
-        st.warning(f"No peer multiple possible: {error}")
+        st.warning(f"We could not compute a peer multiple for this company: {error}")
         return
 
     show_warnings(result, metric)
-    show_key_figures(result)
-    show_waterfall(result)
-    show_peers(result, metric, peer_method)
-    show_explanation(metric, peer_method)
+    if chosen_peers is not None:
+        show_own_peers_note(ticker, metric, result)
+    if result["peer_count"] == 0:
+        st.warning("None of the peers has a usable multiple, so there is nothing to show. "
+                   "Add other companies with \"Edit peers\" below.")
+    else:
+        show_key_figures(result)
+        show_waterfall(result)
+
+    if st.session_state.get("peer_edit") == ticker:
+        edit_peers(company, result, metric)
+    else:
+        show_peers(company, result, metric)
+
+    if result["peer_count"] > 0:
+        show_ml_story(company, result, metric, chosen_peers is not None)
+        show_similarity_story(company, result, metric, chosen_peers is not None)
+    show_explanation(metric, result["peer_method"])
 
 
 # ---------------------------------------------------------------------------
@@ -96,27 +131,40 @@ def show_warnings(result, metric):
         st.warning(warning)
     # Only when the model itself recommends EV/Revenue (negative EBITDA), not
     # e.g. for banks, where no EV multiple fits.
-    if metric == "ev_ebitda" and any("ev_revenue" in w for w in result.get("warnings") or []):
-        st.info("Tip: switch to **EV/Revenue** above. It also works for companies with a "
-                "negative EBITDA.")
+    if metric == "ev_ebitda" and any("EV/Revenue instead" in w for w in result.get("warnings") or []):
+        st.info("Tip: switch to **EV/Revenue** above. It also works when the EBITDA is negative.")
+
+
+def show_own_peers_note(ticker, metric, result):
+    """Says clearly that the user's own peers are used, and what the model suggested."""
+    model = peer_multiple(ticker, metric, None)          # the model's own peers, for comparison
+    names = ", ".join(peer["name"] for peer in model["peers"][:3])
+    st.info(
+        f"You are using your own peers ({result['peer_count']} companies). "
+        f"The model's suggestion was {model['peer_count']} companies ({names}, ...) with a median of "
+        f"{fmt_multiple(model['peer_median'])} and an adjusted multiple of {fmt_multiple(model['adjusted'])}. "
+        f"With your peers we get a median of {fmt_multiple(result['peer_median'])} and an adjusted "
+        f"multiple of {fmt_multiple(result['adjusted'])}. The football field uses your peers, too."
+    )
 
 
 def show_key_figures(result):
     """Peer median, ML-adjusted multiple, its range and the market multiple of today."""
     col_median, col_adjusted, col_range, col_market = st.columns(4)
     col_median.metric("Peer median", fmt_multiple(result["peer_median"]),
-                      help=f"Median {result['metric_name']} of the {result['peer_count']} peers.")
+                      help=f"The middle value of the {result['metric_name']} of the {result['peer_count']} peers.")
     change = None
     if is_number(result["adjusted"]) and is_number(result["peer_median"]) and result["peer_median"]:
         change = result["adjusted"] / result["peer_median"] - 1
     col_adjusted.metric("ML-adjusted", fmt_multiple(result["adjusted"]),
                         delta=f"{change:+.1%} vs peers" if change is not None else None,
-                        delta_color="off")
-    col_range.metric("Range", f"{fmt_multiple(result['low'])} - {fmt_multiple(result['high'])}",
-                     help="Typical error of the model in its test: about half of the companies "
-                          "lie inside this range (25%-75% quantile of the errors).")
+                        delta_color="off",
+                        help="The peer median after our model adjusted it to this company.")
+    col_range.metric("Range", f"{fmt_multiple(result['low'])} to {fmt_multiple(result['high'])}",
+                     help="How far off our model typically was in its test: about half of the companies "
+                          "were inside this range (25% to 75% quantile of the errors).")
     col_market.metric("Market today", fmt_multiple(result.get("actual_multiple")),
-                      help=f"The {result['metric_name']} the stock market pays today "
+                      help=f"The {result['metric_name']} the stock market pays for this company today "
                            f"({result.get('basis', '')}).")
 
 
@@ -137,19 +185,20 @@ def show_waterfall(result):
         textposition="outside",
         customdata=hover,
         hovertemplate="%{customdata}<extra></extra>",
-        increasing={"marker": {"color": "#4CB782"}},
-        decreasing={"marker": {"color": "#EB5757"}},
-        totals={"marker": {"color": "#4EA7FC"}},
+        increasing={"marker": {"color": GREEN}},
+        decreasing={"marker": {"color": RED}},
+        totals={"marker": {"color": BLUE}},
     ))
     figure.update_layout(yaxis_title=f"{result['metric_name']} (x)", margin={"t": 30},
                          height=420, showlegend=False)
     st.plotly_chart(style_chart(figure), width="stretch")
-    st.caption("Green = this difference to the peers raises the multiple, red = lowers it. "
-               "Move the mouse over a bar for the details.")
+    hint("Green bars push the multiple up, red bars pull it down. Move the mouse over a bar to see "
+         "what is behind it, or open \"How did the ML adjust the multiple\" below.")
 
 
-def show_peers(result, metric, peer_method):
-    """The peer list as a table, so the user can judge whether the peers make sense."""
+def show_peers(company, result, metric):
+    """The peer list as a table, so the user can judge whether the peers make sense,
+    with the buttons to edit the list."""
     st.markdown(f"**Peers** ({result['peer_count']} companies, group: {result['peer_group']})")
     table = pd.DataFrame(result["peers"])
     columns = {
@@ -162,7 +211,8 @@ def show_peers(result, metric, peer_method):
         "revenue_growth_1y": "Revenue growth (1y)",
         "revenue_usd": "Revenue (USD bn)",
     }
-    if peer_method == "similarity" and "similarity" in table:
+    has_similarity = "similarity" in table and table["similarity"].notna().any()
+    if has_similarity:
         columns = {**columns, "similarity": "Similarity"}
     table = table[[c for c in columns if c in table]].rename(columns=columns)
     if "Revenue (USD bn)" in table:
@@ -180,47 +230,229 @@ def show_peers(result, metric, peer_method):
             "Similarity": st.column_config.ProgressColumn(min_value=0, max_value=1, format="%.2f"),
         },
     )
-    if peer_method == "similarity":
-        st.caption("Similarity: 1 = identical description and financial profile. The search "
-                   "sometimes finds companies with similar words but a different business; "
-                   "check whether the peers make sense.")
+    if has_similarity:
+        hint("Similarity: 1 would mean the same description and the same figures. Our search sometimes "
+             "picks a company that uses similar words but does a different business, so please check "
+             "whether the peers make sense to you. If not, you can change them.")
+
+    # The buttons: edit the list, and (if the user has an own list) go back.
+    ticker = company["ticker"]
+    col_edit, col_back, _ = st.columns([1, 2, 3])
+    if col_edit.button("Edit peers", key="peer_edit_start"):
+        st.session_state["peer_edit"] = ticker
+        # Start from the peers shown right now.
+        st.session_state["peer_draft"] = [peer["ticker"] for peer in result["peers"]]
+        st.session_state["peer_editor_round"] = st.session_state.get("peer_editor_round", 0) + 1
+        st.rerun()
+    if own_peers(ticker) is not None:
+        if col_back.button("Back to the model's peers", key="peer_back"):
+            remove_own_peers(ticker)
+            st.rerun()
+
+
+def edit_peers(company, result, metric):
+    """Edit mode: untick peers to remove them, search a company and add it, then "Done"."""
+    ticker = company["ticker"]
+    st.markdown("**Edit the peers**")
+    hint("Untick a company to remove it, or search for a company below and add it. When you are happy "
+         "with the list, click Done. The peer median, the ML-adjusted multiple and the two multiple bars "
+         "of the football field then use your peers.")
+
+    draft = st.session_state.get("peer_draft", [])
+    companies = load_companies().set_index("ticker")
+    round_number = st.session_state.get("peer_editor_round", 0)
+
+    # The list being edited: one row per peer, with a tick box "Use".
+    rows = []
+    for peer_ticker in draft:
+        if peer_ticker in companies.index:
+            info = companies.loc[peer_ticker]
+            rows.append({"Use": True, "Company": info["name"], "Ticker": peer_ticker,
+                         "Region": info["region"], "Industry": info["industry"]})
+        else:
+            rows.append({"Use": True, "Company": peer_ticker, "Ticker": peer_ticker,
+                         "Region": None, "Industry": None})
+    table = pd.DataFrame(rows, columns=["Use", "Company", "Ticker", "Region", "Industry"])
+    # A new key after each "+ Add", so the table starts fresh with the new list.
+    edited = st.data_editor(
+        table, hide_index=True, width="stretch", key=f"peer_editor_{ticker}_{round_number}",
+        disabled=["Company", "Ticker", "Region", "Industry"],
+        column_config={"Use": st.column_config.CheckboxColumn("Use", help="Untick to remove this peer.")},
+    )
+    kept = [row["Ticker"] for row in edited.to_dict("records") if row["Use"]]
+
+    # Add a company: a searchable list of all companies in the database.
+    labels = {}
+    for row in load_companies().to_dict("records"):
+        if row["ticker"] != ticker and row["ticker"] not in kept:
+            labels[company_label(row)] = row["ticker"]
+    col_pick, col_add = st.columns([4, 1], vertical_alignment="bottom")
+    new_label = col_pick.selectbox("Add a company", list(labels), index=None,
+                                   placeholder="Type a name or a ticker",
+                                   key=f"peer_add_{ticker}_{round_number}")
+    if col_add.button("+ Add", disabled=new_label is None, key="peer_add_button"):
+        st.session_state["peer_draft"] = kept + [labels[new_label]]
+        st.session_state["peer_editor_round"] = round_number + 1
+        st.rerun()
+
+    col_done, col_back, _ = st.columns([1, 2, 3])
+    done = col_done.button("Done", type="primary", key="peer_done")
+    back = col_back.button("Back to the model's peers", key="peer_back_edit")
+    if done and len(kept) < MIN_OWN_PEERS:
+        st.warning(f"Please keep at least {MIN_OWN_PEERS} peers. A median of one or two companies "
+                   f"does not tell us much.")
+    elif done:
+        save_own_peers(ticker, kept, metric)
+        st.rerun()
+    if back:
+        remove_own_peers(ticker)
+        st.rerun()
+
+
+def show_ml_story(company, result, metric, uses_own_peers):
+    """Folded box: what the ML did for THIS company, step by step with its real numbers."""
+    name = company["name"]
+    peer_median, adjusted = result["peer_median"], result["adjusted"]
+    with st.expander(f"How did the ML adjust the multiple for {name}?"):
+        lines = [f"We start from the middle value of the {result['metric_name']} of the "
+                 f"{result['peer_count']} peers: **{fmt_multiple(peer_median)}**. Then our model looks at "
+                 f"how {name} differs from these peers, one group of figures after the other:", ""]
+        for text, change in result["contributions"]:
+            lines.append("- " + step_sentence(text, change, result))
+        lines.append("")
+        if is_number(adjusted) and peer_median:
+            change = adjusted / peer_median - 1
+            lines.append(f"All steps together give **{fmt_multiple(adjusted)}**, which is "
+                         f"{fmt_pct(abs(change))} {'above' if change >= 0 else 'below'} the peer median. "
+                         f"Because the model is a linear formula, the steps add up exactly (that is the "
+                         f"waterfall chart above).")
+        if is_number(result.get("actual_multiple")):
+            lines.append(f"For comparison: the stock market pays **{fmt_multiple(result['actual_multiple'])}** "
+                         f"for {name} today.")
+        lines.append("")
+        lines.append(test_result_text(metric, result["peer_method"], result.get("region")))
+        if uses_own_peers:
+            lines.append("")
+            lines.append("Note: we tested the model with the peers it picks itself. With your own peers "
+                         "the adjustment works the same way, but the test result above applies only "
+                         "roughly.")
+        st.markdown("\n".join(lines))
+
+
+def show_similarity_story(company, result, metric, uses_own_peers):
+    """Folded box: how the peers of THIS company were found, with the top 3 peers."""
+    name = company["name"]
+    metrics = result.get("company_metrics") or {}
+    own_revenue = 10 ** metrics["log_revenue_usd"] if is_number(metrics.get("log_revenue_usd")) else None
+    own_margin = metrics.get("ebitda_margin")
+
+    with st.expander("How were the similar companies found?"):
+        lines = []
+        if uses_own_peers:
+            lines.append(f"You picked these peers yourself. We still compute how similar each one is to "
+                         f"{name}, the same way our model does it, so you can see how close they are.")
+            lines.append("")
+        if result["peer_method"] == "similarity":
+            settings = similarity_settings(metric)
+            text_share = settings["text_weight"]
+            if settings["sector_penalty"] > 0:
+                sector_text = (f"A company from another sector is pushed a bit further away (penalty "
+                               f"{settings['sector_penalty']:.2f}).")
+            else:
+                sector_text = "The sector itself plays no extra role, only the description and the figures."
+            lines.append(
+                f"To find the peers of {name}, we measure for every company in our database how far away "
+                f"it is. The distance has two parts: the **business description** (a text model turns each "
+                f"description into numbers, and we compare these) counts {text_share:.0%}, and the "
+                f"**financial figures** (size, EBITDA margin, growth and debt) count {1 - text_share:.0%}. "
+                f"{sector_text} The model then takes the {settings['k']} closest companies. We tuned these "
+                f"settings so that the peer median comes as close as possible to the real multiples in "
+                f"the past."
+            )
+            lines.append("")
+            lines.append(f"{name} itself: sector {company.get('sector')}, industry {company.get('industry')}, "
+                         f"revenue {fmt_usd(own_revenue)}, EBITDA margin {fmt_pct(own_margin)}.")
+            lines.append("")
+            lines.append("The three closest peers:")
+            lines.append("")
+            for peer in result["peers"][:3]:
+                lines.append("- " + peer_sentence(peer, company, own_revenue, own_margin))
+            lines.append("")
+            lines.append("Similarity = 1 minus the distance, so 1 would be a twin. Text similarity only "
+                         "compares the descriptions.")
+        else:
+            lines.append(
+                f"With \"Same industry\" we do it the classic way: all companies of the industry "
+                f"{company.get('industry')}. If there are fewer than 8 of them, we take the whole sector "
+                f"{company.get('sector')} instead. Here the group is: {result['peer_group']} "
+                f"({result['peer_count']} companies). Switch to \"Similar companies\" to see the peers "
+                f"our model would pick."
+            )
+        st.markdown("\n".join(lines))
 
 
 def show_explanation(metric, peer_method):
-    """Short explanation of the model with its test results (folded away)."""
+    """Short explanation of the model in general, with its test results (folded away)."""
     results = load_peer_report().get(metric, {}).get("company_time_split", {})
     model = results.get(REPORT_NAMES[peer_method], {}).get("overall", {})
     baseline = results.get(REPORT_BASELINE, {}).get("overall", {})
     closer = model.get("closer_than_industry_median_pct")          # in percent, e.g. 57.2
     closer_share = closer / 100 if is_number(closer) else None
 
-    with st.expander("How does the model work?"):
+    with st.expander("How does the model work in general?"):
         st.markdown(
             f"""
-**The peers.** "Similar companies" are the 8 companies whose business
-description (turned into numbers with a text model) and financial profile
-(size, margin, growth, ...) are closest to this company. "Same industry" is
-the classic choice: all companies of the same industry.
+**The peers.** "Similar companies" are the companies whose business
+description and financial figures (size, margin, growth, debt) are closest to
+the company we value. "Same industry" is the classic choice: all companies of
+the same industry.
 
-**The adjustment.** A Ridge regression (a linear formula) learned from about
-16,000 company-years how far a company's multiple sits above or below its
-peer median, depending on how it differs from its peers (growth forecast of
-our growth model, past growth, profitability, size, debt, investment, risk,
-business description). It uses no share price, so it also works for private
-companies.
+**The adjustment.** We trained a Ridge regression (a linear formula) on about
+16,000 company-years. It learned how far a company's multiple usually sits
+above or below its peer median, depending on how the company differs from its
+peers: the growth forecast of our growth model, past growth, profitability,
+size, debt, investment, risk and the business description. It does not use the
+share price, so it also works for private companies.
 
-**How good it is.** Tested on companies the model had never seen, in years
-after its training period: average error **{fmt_multiple(model.get('mae'))}**, compared
-with **{fmt_multiple(baseline.get('mae'))}** for the classic industry median. The adjusted
-multiple is closer to the real one than the industry median for
-**{fmt_pct(closer_share)}** of the companies (50% would be
-no better than the classic method). Most of the gain comes from choosing
-better peers; brand, moat and market mood are not in the data, so the
-errors stay large and the range matters.
+**How good it is.** We tested it on companies the model had never seen, in
+years after its training period. The average error was
+**{fmt_multiple(model.get('mae'))}**, against **{fmt_multiple(baseline.get('mae'))}**
+for the classic industry median. The adjusted multiple was closer to the real
+one than the industry median for **{fmt_pct(closer_share)}** of the companies
+(50% would mean no better than the classic way). Most of the gain comes from
+choosing better peers. Things like brand, moat or market mood are not in our
+data, so the errors stay large, and that is why we always show the range.
 
 Details: `docs/ml_peer_adjustment.md`.
 """
         )
+
+
+# ---------------------------------------------------------------------------
+# Own peers: saving and removing
+# ---------------------------------------------------------------------------
+
+def save_own_peers(ticker, kept, metric):
+    """Store the user's list in st.session_state["peers"][ticker] and leave the edit mode.
+
+    If the list is exactly the model's own list, nothing is stored (the model's
+    peers stay in use)."""
+    if "peers" not in st.session_state:
+        st.session_state["peers"] = {}
+    model_peers = [peer["ticker"] for peer in peer_multiple(ticker, metric, None)["peers"]]
+    if set(kept) == set(model_peers):
+        st.session_state["peers"].pop(ticker, None)
+    else:
+        st.session_state["peers"][ticker] = list(kept)
+    st.session_state["peer_edit"] = None
+
+
+def remove_own_peers(ticker):
+    """Forget the user's list: the model's peers are used again."""
+    if "peers" not in st.session_state:
+        st.session_state["peers"] = {}
+    st.session_state["peers"].pop(ticker, None)
+    st.session_state["peer_edit"] = None
 
 
 # ---------------------------------------------------------------------------
@@ -231,4 +463,77 @@ def short_label(text):
     """Short bar name for the waterfall, e.g. 'growth: lower forecast ...' -> 'Growth'."""
     if text.startswith("typical gap"):
         return "Sector / region"
+    if text.startswith("business description"):
+        return "Business description"
     return text.split(":")[0].strip().capitalize()
+
+
+def moved_text(change):
+    """How a step changed the multiple, e.g. 'This lowered the multiple by 0.82x.'"""
+    if abs(change) < 0.01:
+        return "This hardly changed the multiple."
+    direction = "raised" if change > 0 else "lowered"
+    return f"This {direction} the multiple by **{abs(change):.2f}x**."
+
+
+def step_sentence(text, change, result):
+    """One step of the waterfall as a sentence, with the real numbers of the model."""
+    if text.startswith("typical gap"):
+        return (f"**Sector and region.** Companies of the sector {result.get('sector')} (region "
+                f"{result.get('region') or 'unknown'}) usually trade a bit "
+                f"{'above' if change > 0 else 'below'} the median of their peers. {moved_text(change)}")
+    if text.startswith("business description"):
+        return (f"**Business description.** Our text model compares the description of the company "
+                f"with those of the peers, and the model learned which kinds of business the market "
+                f"pays more for. {moved_text(change)}")
+    label, details = text.split(":", 1)
+    details = details.strip().replace("; ", ", ")
+    return f"**{label.capitalize()}.** Compared with its peers: {details}. {moved_text(change)}"
+
+
+def peer_sentence(peer, company, own_revenue, own_margin):
+    """One of the top peers: its similarity and what it has in common with the company."""
+    common = []
+    if peer.get("industry") == company.get("industry"):
+        common.append(f"same industry ({peer.get('industry')})")
+    elif peer.get("sector") == company.get("sector"):
+        common.append(f"same sector, other industry ({peer.get('industry')})")
+    else:
+        common.append(f"other sector ({peer.get('sector')})")
+    revenue = peer.get("revenue_usd")
+    if is_number(revenue) and own_revenue:
+        size = "similar size" if 0.5 <= revenue / own_revenue <= 2 else "different size"
+        common.append(f"{size} (revenue {fmt_usd(revenue)})")
+    margin = peer.get("ebitda_margin")
+    if is_number(margin) and is_number(own_margin):
+        level = "similar" if abs(margin - own_margin) < 0.05 else "different"
+        common.append(f"{level} EBITDA margin ({fmt_pct(margin)})")
+    text_similarity = peer.get("text_similarity")
+    text_part = f", text similarity {text_similarity:.2f}" if is_number(text_similarity) else ""
+    similarity = peer.get("similarity")
+    similarity_part = f"similarity {similarity:.2f}" if is_number(similarity) else "similarity n/a"
+    return f"**{peer['name']}** ({similarity_part}{text_part}): {', '.join(common)}."
+
+
+def test_result_text(metric, peer_method, region):
+    """The test result of the model (from models/peer_models_report.json) as a short text."""
+    results = load_peer_report().get(metric, {}).get("company_time_split", {})
+    model = results.get(REPORT_NAMES[peer_method], {})
+    baseline = results.get(REPORT_BASELINE, {})
+    overall, base_overall = model.get("overall", {}), baseline.get("overall", {})
+    text = (f"**How good is this?** In our strictest test (companies the model had never seen, in years "
+            f"after its training) the adjusted multiple was off by **{fmt_multiple(overall.get('mae'))}** "
+            f"on average, the classic industry median by {fmt_multiple(base_overall.get('mae'))}.")
+    if region in model and region in baseline:
+        text += (f" For companies of the region {region} it was {fmt_multiple(model[region].get('mae'))} against "
+                 f"{fmt_multiple(baseline[region].get('mae'))}.")
+    return text
+
+
+def fmt_usd(value):
+    """Revenue in USD as text, e.g. 'USD 110.3 bn' ('n/a' if missing)."""
+    if not is_number(value):
+        return "n/a"
+    if value >= 1e9:
+        return f"USD {value / 1e9:,.1f} bn"
+    return f"USD {value / 1e6:,.0f} m"

@@ -79,7 +79,7 @@ def inputs_from_database(ticker):
     companies = load_data.load_companies()
     match = companies[companies["ticker"] == ticker]
     if match.empty:
-        raise ValueError(f"{ticker} is not in the database")
+        raise ValueError(f"{ticker} is not in our database.")
     company = match.iloc[0]
 
     # --- 2. Its last fiscal years -------------------------------------------
@@ -94,7 +94,7 @@ def inputs_from_database(ticker):
         years = years[years["source"] == "SEC"]
     years = years[years["revenue"] > 0].tail(YEARS_TO_KEEP)
     if years.empty:
-        raise ValueError(f"{ticker} has no annual revenue in the database")
+        raise ValueError(f"We have no yearly revenue for {ticker} in our database.")
 
     # The history is in the currency of the statements (SEC: USD). Convert it
     # into the reporting currency of companies.csv (usually the same: factor 1).
@@ -216,10 +216,10 @@ def complete_inputs(inputs):
         # net debt as cash. Only the cost-of-debt fallback depends on this split.
         inputs["total_debt"] = max(inputs["net_debt"], 0.0)
         inputs["cash"] = max(-inputs["net_debt"], 0.0)
-        filled_in.append("total_debt and cash (from net debt)")
+        filled_in.append("total_debt and cash (we split your net debt)")
     if inputs.get("minority_interest") is None:
         inputs["minority_interest"] = 0.0
-        filled_in.append("minority_interest (0)")
+        filled_in.append("minority_interest (we assume 0)")
 
     # --- 4. Currency and the risk-free rate ---------------------------------
     if inputs.get("currency") is None:
@@ -242,14 +242,14 @@ def complete_inputs(inputs):
         if np.isnan(to_number(inputs.get(column))):
             value, group = industry_median(companies, column, inputs["sector"], inputs.get("industry"))
             inputs[column] = value
-            filled_in.append(f"{column} ({group} median)")
+            filled_in.append(f"{column} (median of the {group})")
     if np.isnan(to_number(inputs.get("debt_to_equity"))):
         value, group = industry_median(companies, "debt_to_equity_market", inputs["sector"], inputs.get("industry"))
         inputs["debt_to_equity"] = value
-        filled_in.append(f"debt_to_equity ({group} median)")
+        filled_in.append(f"debt_to_equity (median of the {group})")
     if np.isnan(to_number(inputs.get("tax_rate"))):
         inputs["tax_rate"] = config.DEFAULT_TAX_RATE
-        filled_in.append("tax_rate (default)")
+        filled_in.append("tax_rate (our standard rate)")
 
     inputs["filled_in"] = filled_in
     return inputs

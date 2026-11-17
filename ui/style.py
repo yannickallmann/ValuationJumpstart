@@ -51,9 +51,25 @@ html, body, [class*="st-"], .stMarkdown, button, input, textarea {{
     font-family: 'Inter', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
 }}
 html {{ font-size: 15px; }}
+/* ...except the small icons (arrows of the folding boxes etc.): they are letters of an icon
+   font, and with Inter they would show up as words like "arrow_right". */
+[data-testid="stIconMaterial"], [data-testid="stExpanderIcon"], .material-symbols-rounded {{
+    font-family: 'Material Symbols Rounded' !important;
+}}
 
-/* No sidebar: the app guides the user through steps instead. */
-[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{ display: none; }}
+/* The sidebar: the map of the app. Its buttons look like plain links, left-aligned. */
+[data-testid="stSidebar"] {{ border-right: 1px solid {LINE}; }}
+[data-testid="stSidebar"] .stButton button {{
+    justify-content: flex-start; border: none; background: transparent; color: {GREY};
+    padding: 0.15rem 0.6rem; min-height: 1.8rem;
+}}
+[data-testid="stSidebar"] .stButton button > div {{ justify-content: flex-start; width: 100%; }}
+[data-testid="stSidebar"] .stButton button:hover {{ background: rgba(255, 255, 255, 0.05); color: {TEXT}; }}
+[data-testid="stSidebar"] .stButton button[kind="secondary"] {{ background: rgba(255, 255, 255, 0.07); color: {TEXT}; }}
+[data-testid="stSidebar"] .stButton button:disabled {{ color: rgba(138, 143, 152, 0.4); background: transparent; }}
+
+/* An assumption the user changed: its box gets an indigo frame. */
+[class*="st-key-changed_"] [data-baseweb="input"] {{ border-color: rgba(94, 106, 210, 0.8) !important; }}
 
 /* A narrow, centred page with a lot of air, like a document. */
 .block-container {{ padding-top: 2.5rem; padding-bottom: 5rem; max-width: 1080px; }}
@@ -85,6 +101,9 @@ p, li {{ line-height: 1.6; }}
 .stButton button:hover {{ border-color: rgba(255, 255, 255, 0.18); color: {TEXT}; }}
 .stButton button[kind="primary"] {{ background: {ACCENT}; border-color: {ACCENT}; color: white; }}
 .stButton button[kind="primary"]:hover {{ background: #6C78E0; border-color: #6C78E0; color: white; }}
+/* Tertiary buttons (e.g. "Reset" below a box) are only a word. */
+.stButton button[kind="tertiary"] {{ border: none; background: transparent; color: {GREY}; padding: 0 0.3rem; }}
+.stButton button[kind="tertiary"]:hover {{ color: {TEXT}; background: transparent; }}
 
 /* Input boxes, folding boxes and bordered blocks: thin lines, small corners. */
 [data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"] {{

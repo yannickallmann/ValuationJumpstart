@@ -18,8 +18,9 @@ import streamlit as st
 import config
 from data_pipeline import load_data
 from ml.peer_groups import fiscal_year_multiples
-from ml.predict_growth import inputs_from_database, predict_growth
-from ml.predict_peer import adjusted_multiple
+from ml.predict_growth import inputs_from_database, load_model, predict_growth
+from ml.predict_peer import adjusted_multiple, load_bundle
+from ml.train_peer_models import MULTIPLE_MODEL_FILE
 from valuation import dcf, lbo, market_bars
 from valuation import inputs as valuation_inputs
 from valuation.football_field import football_field
@@ -84,6 +85,18 @@ def growth_forecast(ticker):
 
 
 @st.cache_data
+def sector_growth(sector):
+    """What companies of a sector really grew per year over 3 years, in the training
+    data of the growth model: (10% quantile, median, 90% quantile), or None if the
+    sector is unknown. Saved in the model file (models/growth_model.joblib)."""
+    by_sector = load_model()["sector_growth"]
+    if sector not in by_sector.index:
+        return None
+    low, middle, high = by_sector.loc[sector]
+    return float(low), float(middle), float(high)
+
+
+@st.cache_data
 def load_growth_report():
     """The report of the last training run of the growth model (a dict)."""
     with open(GROWTH_REPORT_FILE, encoding="utf-8") as file:
@@ -91,18 +104,45 @@ def load_growth_report():
 
 
 @st.cache_data(show_spinner="Finding peers and adjusting the multiple ...")
-def peer_multiple(ticker, metric, peer_method):
+def peer_multiple(ticker, metric, peer_method, peer_tickers=None):
     """Peer median + ML-adjusted multiple for a listed company (ml/predict_peer.py).
 
     metric: "ev_ebitda" or "ev_revenue".
     peer_method: "similarity" (companies with a similar business description
     and financial profile) or "industry" (same industry, else same sector).
+    peer_tickers: None (the model chooses the peers) or a tuple of tickers the
+    user chose (see own_peers below). A tuple, not a list, so the cache can
+    remember it.
     Returns the result dict of adjusted_multiple: peer_median, adjusted,
     low, high, actual_multiple, peers, contributions, warnings, ...
     The first call takes a few seconds (the text model is loaded), later
     calls for the same inputs are instant.
     """
-    return adjusted_multiple(ticker, metric=metric, peer_method=peer_method)
+    if peer_tickers is not None:
+        peer_tickers = list(peer_tickers)
+    return adjusted_multiple(ticker, metric=metric, peer_method=peer_method, peer_tickers=peer_tickers)
+
+
+def own_peers(ticker):
+    """The peers the user chose for this company in the Multiples tab (a list of
+    tickers), or None if the user keeps the model's peers.
+
+    They are stored in st.session_state["peers"][ticker]; a missing entry
+    means "the model's peers".
+    """
+    chosen = st.session_state.get("peers", {}).get(ticker)
+    if chosen is None:
+        return None
+    return list(chosen)
+
+
+@st.cache_data
+def similarity_settings(metric):
+    """How the similarity search of the peer model is tuned (from the model file):
+    {"text_weight": share of the business description in the distance,
+     "sector_penalty": extra distance for another sector, "k": number of peers}."""
+    bundle = load_bundle(MULTIPLE_MODEL_FILE, metric, "similarity")
+    return dict(bundle["similarity_settings"])
 
 
 @st.cache_data
@@ -173,6 +213,13 @@ def assumption_defaults(inputs):
     result = dcf.run_dcf(inputs)
     if "wacc_parts" in result:
         defaults["unlevered_beta"] = result["wacc_parts"]["unlevered_beta"]
+        defaults["cost_of_debt"] = result["wacc_parts"]["cost_of_debt"]
+    # The rest of the discount rate and the LBO financing.
+    defaults["risk_free_rate"] = inputs["risk_free_rate"]
+    defaults["debt_to_equity"] = inputs["debt_to_equity"]
+    defaults["lbo_interest_rate"] = inputs["risk_free_rate"] + lbo.DEBT_SPREAD
+    defaults["cash_sweep"] = lbo.CASH_SWEEP
+    defaults["lbo_exit_multiple"] = None          # None = the fund sells at the multiple it paid
     return defaults
 
 

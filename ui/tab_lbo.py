@@ -24,10 +24,11 @@ from ui.formatting import fmt_money, fmt_multiple, fmt_pct, money_scale
 def render(company, bars, error):
     """Fill the LBO tab. company: the chosen company; bars, error: from ui/data.valuation_bars."""
     st.subheader("Leveraged buyout (LBO)")
-    st.caption("Maximum price a private equity investor can pay for a 20-25% return. "
+    st.caption("Here we look at the company the way a private equity fund would: what is the highest "
+               "price it could pay, mostly with borrowed money, and still reach its target return? "
                "Move a slider to see how the price reacts.")
     if error:
-        st.error(f"This company cannot be valued: {error}")
+        st.error(f"Sorry, we can't value this company: {error}")
         return
     assumption_sliders(company, ["leverage_multiple", "target_irr_low_value", "target_irr_high_value",
                                  "holding_years"])
@@ -87,6 +88,8 @@ def show_deal(details, currency):
         ("IRR = money multiple ^ (1 / years) - 1", fmt_pct(details["irr"])),
     ]
     st.markdown(f"**The deal at the middle price** ({fmt_pct(details['target_irrs']['mid'])} IRR)")
+    st.caption("This is how the deal works out if the fund pays the middle price: what it puts in "
+               "on the left, what it gets back when it sells on the right.")
     columns = st.columns(2)
     columns[0].dataframe(pd.DataFrame(entry, columns=["Entry", "Value"]), hide_index=True, width="stretch")
     columns[1].dataframe(pd.DataFrame(exit_lines, columns=["Exit", "Value"]), hide_index=True, width="stretch")
@@ -115,4 +118,6 @@ def show_debt_schedule(details, currency):
             column[f"{label} ({unit})"] = f"{year[key] / scale:,.1f}"
         table[f"Year {year['year']}"] = column
     st.markdown(f"**Debt schedule** (in {currency} {unit})")
+    st.caption("Every year the company pays interest and taxes, and the share of the free cash flow "
+               "set by the cash sweep goes into paying back the debt.")
     st.dataframe(pd.DataFrame(table), width="stretch")

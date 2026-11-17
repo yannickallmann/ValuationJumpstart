@@ -7,14 +7,14 @@ company according to several methods, as horizontal bars next to each other.
 This document describes **how the app is built now**. How we got there, step
 by step, is in [app_development_log.md](app_development_log.md).
 
-**Status:** frame (title, sidebar, tabs), the selection of a listed company
-in the sidebar, editable valuation assumptions (sidebar), the Football Field
-with six bars (52-week range, industry multiple, ML-adjusted multiple, DCF,
-DCF with ML growth uncertainty, LBO), the Overview tab, the Growth tab (ML
-growth forecast), the Multiples tab (peer median and ML-adjusted multiple),
-the DCF tab and the LBO tab. The valuation itself is computed by the package
-`valuation/` (see [valuation.md](valuation.md)). What comes next is listed
-in [Next steps](#next-steps).
+**Status (17 Nov 2026):** complete. A start screen with three choices
+(listed company, private company, screener); for a valuation three steps
+(company, assumptions, valuation); the valuation in one tab per method
+(Overview, Growth, Multiples, DCF, LBO) and, last, the Football Field with
+six bars (52-week range, industry multiple, ML-adjusted multiple, DCF, DCF
+with ML growth uncertainty, LBO). The valuation itself is computed by the
+package `valuation/` (see [valuation.md](valuation.md)). What is still open
+is listed in [Next steps](#next-steps).
 
 ## How to start the app
 
@@ -22,7 +22,6 @@ You need Python and VS Code (as set up in the course). The first time takes
 about 10 minutes.
 
 1. **Download the code.** On the GitHub page of the repository, click the
-   button **main** (top left) and choose **streamlit-app**. Then click the
    green button **Code** > **Download ZIP** and unzip the file.
 2. **Open the folder in VS Code:** File > Open Folder > the unzipped folder
    (the one with `app.py` inside).
@@ -40,9 +39,10 @@ about 10 minutes.
    streamlit run app.py
    ```
 
-   The app opens in the browser. Choose a company on the left and click
-   through the tabs. To stop the app, click into the terminal and press
-   `Ctrl + C`.
+   The app opens in the browser. Choose what you want to do and follow the
+   steps. To stop the app, click into the terminal and press `Ctrl + C`.
+   After a change in the code, stop the app and start it again (Streamlit
+   does not always reload changed files in the folder `ui/`).
 
 If `pip` is not found, write `python -m pip install -r requirements.txt`
 (Mac: `python3 -m pip ...`). If the terminal shows many
@@ -52,58 +52,91 @@ If `pip` is not found, write `python -m pip install -r requirements.txt`
 
 A Streamlit app is a normal Python script. Every time the user changes
 something on the page (picks a company, moves a slider), Streamlit runs the
-**whole script again from top to bottom** and redraws the page. So there are
-no "buttons with callbacks" to program: the page is simply rebuilt with the
-new inputs. Slow steps (loading the database and the models) will be cached,
-so they only run once.
+**whole script again from top to bottom** and redraws the page. A button can
+call a small function first (`on_click=...`, a "callback"); our callbacks
+only change what the app remembers (`st.session_state`), e.g. which screen
+is shown. Slow steps (loading the database and the models, computing a
+valuation) are cached, so they only run once.
 
-## Structure of the page
+## Structure of the app
 
-**The flow** (redesigned 16 Nov 2026: no sidebar, one screen after the other):
+The user is guided from one screen to the next (redesign of 17 Nov 2026,
+modelled on the app Linear). A sidebar on the left, which can be folded
+away, is the map of the app: Start, the three parts and their steps. A step
+can only be opened once the step before it is done (`show_sidebar()` in
+`app.py`).
 
-| Screen | What the user does | Files |
+| Screen | Steps | Files |
 |---|---|---|
-| Start | "What do you want to do?": three choices | `app.py` |
-| Listed company | 1. choose a company (the box starts empty) 2. the valuation in six tabs | `ui/pick_company.py`, the `ui/tab_*.py` files |
-| Private company | 1. a form for name, region, industry, 3 years of revenue and EBITDA, net debt (folded after the valuation, can be reopened) 2. tabs Football Field, Inputs, DCF, LBO | `ui/private_company.py` |
-| Screener | 1. search settings (name, region, sector, size, the two scores, own criteria) 2. a chart, a table, and a button that opens a company in the valuation | `ui/tab_screener.py`, table from `valuation/screener.py` |
+| Start | "What is a company worth?": three choices, each a block with a button | `app.py` |
+| Listed company | 1. choose a company (the box starts empty) 2. check the assumptions 3. the valuation | `ui/pick_company.py`, `ui/assumptions.py`, the `ui/tab_*.py` files |
+| Private company | 1. type in name, region, industry, 3 years of revenue and EBITDA, net debt 2. check the assumptions 3. the valuation | `ui/private_company.py`, then the same as above |
+| Screener | 1. how to search: our value and quality scores, or your own criteria 2. the settings of that choice plus name, region, sector and size 3. a chart, a table, and a button "Value this company" that opens step 2 of a listed company | `ui/tab_screener.py`, table from `valuation/screener.py` |
 
-- **Assumptions** are changed in a window that opens with the *Assumptions* button on the
-  result screen (`ui/assumptions.py`). What the user applied is kept in
-  `st.session_state["assumptions"]` per company and can be changed or reset at any time.
+The valuation (step 3) has one tab per method, and the Football Field, which
+puts all methods together, comes last:
+
+| Tab | Content | Sliders |
+|---|---|---|
+| Overview | Key figures of the company | - |
+| Growth | Revenue growth forecast of the ML growth model, revenue chart, growth path | Revenue growth (first years), years at this growth, forecast years |
+| Multiples | Peer median and ML-adjusted multiple, waterfall, peer list with "Edit peers" (untick peers, add any listed company; the own peers are stored in `st.session_state["peers"][ticker]` and also change the two multiple bars of the football field), and fold-out boxes that explain what the ML did for this company | - |
+| DCF | Forecast, WACC, equity bridge, sensitivity heat map, cross-checks | EBITDA margin, terminal growth, equity risk premium, unlevered beta (private company: also revenue growth) |
+| LBO | Maximum price per target return, the deal, debt schedule | Debt at entry, the two target returns, holding period |
+| Football field | All bars side by side, today's enterprise value as a dashed line, the warnings, and a list of the assumptions the user changed | - |
+
+A private company has no row in the database, so its tabs are Inputs, DCF,
+LBO and Football field.
+
+### Assumptions: baseline and own value
+
+Every assumption has a **baseline**, the value the app uses by itself, and
+the app says where it comes from (a small tag below the box or slider):
+our ML models (revenue growth, beta; the tag is in the accent colour), the
+company's own figures (margins, capex, tax rate), its peers (the limit on the
+terminal value) or a market standard (equity risk premium, LBO debt).
+
+- On the **assumptions page** (step 2) every box shows the value the
+  valuation uses, with its unit ("5.5%", "15.3x", "5 years"). The user can
+  type a value ("6.5", "6.5%" and "6,5 %" all work) or use the - and +
+  buttons, which start from the baseline. A changed value is an **own
+  value**: its box gets an indigo frame, the tag says "Your value. Baseline
+  5.5%", and a Reset button brings the baseline back (so does emptying the
+  box). "Reset all" resets every box.
+- Besides the operating assumptions, the page has the inputs a banker would
+  want to set: risk-free rate, debt / equity (target capital structure),
+  cost of debt, and for the LBO the interest rate, the cash sweep and an
+  exit multiple (empty = exit at the entry multiple).
+- On the **DCF, Growth and LBO tabs** the most important assumptions are
+  sliders, so the user sees at once how the value reacts. "Back to baseline"
+  resets the sliders of that tab.
+- Both write to the same place, `st.session_state["assumptions"][ticker]`,
+  which holds only the own values. So the page and the sliders always agree.
+  Only these own values are handed to the valuation.
+
+### Other details
+
 - **Loading**: while a valuation is computed, a status box lists the steps (reading the
   figures, peers, ML multiple, DCF, LBO), so the user sees why it takes time
   (`progress` argument of `valuation/football_field.py`).
-- **Look**: dark theme with one accent colour (`.streamlit/config.toml`), a little CSS and the
-  chart colours in `ui/style.py`. The DCF sensitivity table is a heat map (green above the
-  base case, red below).
-- `st.session_state["screen"]` remembers which screen is shown.
-
-The description below was written for the first version with a sidebar; the tabs are unchanged.
-
-One page with a sidebar and tabs:
-
-| Area | Content |
-|---|---|
-| Title | Name of the app and the problem it solves |
-| Sidebar (left) | Input: region filter and the list of listed companies (search by typing); below it the valuation assumptions (folded); later also the manual input for a private company |
-| Tab "Football Field" | The main result: one bar per valuation method (enterprise value), today's enterprise value as a dashed line |
-| Tab "Overview" | Key figures of the company |
-| Tab "Growth (ML)" | Revenue growth forecast of the growth model |
-| Tab "Multiples (ML)" | Peer median and ML-adjusted multiple, waterfall, peer list |
-| Tab "DCF" | Discounted cash flow: forecast, WACC, equity bridge, sensitivity table, cross-checks |
-| Tab "LBO" | Leveraged buyout: maximum price per target IRR, the deal, debt schedule |
+- **Look**: modelled on the app Linear: dark grey page, one font (Inter), thin lines
+  instead of boxes, one indigo accent for the next action (`.streamlit/config.toml`,
+  CSS and chart colours in `ui/style.py`). The DCF sensitivity table is a heat map
+  (green above the base case, red below).
 
 ## Files
 
 | File | Role |
 |---|---|
-| `app.py` | Page frame: settings, title, sidebar, tabs. Gets the chosen company and the assumptions from the sidebar, computes the bars once (`valuation_bars`) and hands them to the tab files |
+| `app.py` | The frame: the screens and steps (see above), the buttons between them, and step 3: computes the bars once (`valuation_bars`) and hands them to the tab files |
 | `ui/__init__.py` | Marks `ui/` as a package and lists the tab files |
-| `ui/data.py` | Loads the company database, the fiscal-year figures, the growth forecast and the peer multiple per company, the two model reports, the bars of the football field (`valuation_bars`) and the default assumptions per company, each only once (`@st.cache_data`) |
-| `ui/assumptions.py` | `edit_assumptions(company)`: the editable DCF and LBO assumptions in the sidebar; every box starts at the company's default, only changed values are passed on |
+| `ui/style.py` | The look: chart colours, CSS, small text helpers (`hint`, `step_line`, `source_tag`), `style_chart` |
+| `ui/data.py` | Loads the company database, the fiscal-year figures, the growth forecast and the peer multiple per company, the two model reports, the bars of the football field (`valuation_bars`, `private_valuation_bars`) and the baseline assumptions per company, each only once (`@st.cache_data`) |
+| `ui/assumptions.py` | The list of assumptions with their sources; `assumptions_page(company)` (step 2), `assumption_sliders(company, keys)` (the sliders on the tabs), `changed_assumptions(company)` (the list on the Football Field tab) |
 | `ui/formatting.py` | Turns numbers into readable text, used by all tabs: `fmt_money` (e.g. "USD 478.8 bn"), `fmt_pct`, `fmt_multiple` (e.g. "18.5x"), `money_scale` (billions or millions for chart axes), `is_number`; missing values become "n/a" |
-| `ui/sidebar.py` | `select_company()`: region filter + company list; returns the chosen company (one row of `companies.csv` as a dict); warning for banks and insurers |
+| `ui/pick_company.py` | `pick_company()`: region filter + company list (step 1); `company_of(ticker)`: one row of `companies.csv` as a dict |
+| `ui/private_company.py` | The form for a private company, `stored_private_company()`, and the Inputs tab |
+| `ui/tab_screener.py` | The screener: search settings, chart, table, "Value this company" |
 | `ui/tab_football_field.py` | Football Field tab: draws the bars (range, base-case tick, values at the ends, current EV line) and their warnings; it computes nothing itself |
 | `valuation/` | The valuation methods (no Streamlit, only computing): `inputs.py`, `market_bars.py`, `dcf.py`, `lbo.py`, `football_field.py`; see [valuation.md](valuation.md) |
 | `ui/tab_overview.py` | Overview tab: name, sector, industry, region; financials of the last fiscal year; market figures of today; business description |
@@ -116,17 +149,18 @@ One page with a sidebar and tabs:
 
 | Decision | Choice | Reason |
 |---|---|---|
-| One page or several pages | One page with tabs | Matches the original plan ("one tab per method"); the input in the sidebar stays visible; the whole flow can be shown in one go in the demo video |
-| Order of the tabs | Football Field, Overview, Growth, Multiples, DCF, LBO | Main result first; then the details in the order they build on each other (growth feeds the multiples and the DCF, the multiple can be the exit multiple of the LBO) |
+| Sidebar or steps | Steps (company, assumptions, valuation), no sidebar | A sidebar full of inputs looked crowded; steps guide a first-time user and show that the assumptions come before the result |
+| Order of the tabs | Overview, Growth, Multiples, DCF, LBO, Football Field | The methods in the order they build on each other (growth feeds the multiples and the DCF, the multiple can be the exit multiple of the LBO); the Football Field combines them all, so it comes last |
+| Changing assumptions | An empty box means baseline; own values are tagged with the baseline next to them; sliders on the tabs | The user must see what comes from the ML models and what was changed, and must always be able to go back; the sliders show at once how much an assumption matters |
 | One file or several | `app.py` for the frame + one file per tab in `ui/` | Each file stays short and easy to follow; a new method (e.g. DCF) only needs its own tab file, so team members do not edit the same file |
 | Folder name `ui/` (not `app/`) | `ui/` | A folder `app/` next to the file `app.py` can confuse Python imports |
 | AI notice | A comment at the top of every new file | Course rule: AI-generated code must be cited in the source code (wording may still change) |
 | Company selection | One list with search (`st.selectbox`), entries "Name (TICKER)" | With about 2,250 companies, typing a few letters is the fastest way to find one |
 | Region filter | Optional filter All / US / Europe / Switzerland above the list | Shorter list; shows that the database covers three regions |
-| Company at start | Apple (AAPL) | The user sees a result right away; Apple is also the example used in the model docs |
-| Banks and insurers | In the list, with a warning in the sidebar | Hiding them would confuse a user who searches for e.g. UBS; the warning explains that EV multiples and a cash flow DCF do not fit them |
+| Company at start | None (the box starts empty) | The user decides what to value; nothing is computed before a company is chosen |
+| Banks and insurers | In the list, with a warning | Hiding them would confuse a user who searches for e.g. UBS; the warning explains that EV multiples and a cash flow DCF do not fit them |
 | Growth chart | Revenue in money (past: solid line; forecast: dashed line; 10%-90% range: shaded band); the growth rates in % as key figures above, as a row below and on mouse-over | Money shows what the growth means (how big the company gets, how the forecast continues the past, how wide the uncertainty is); the model docs ask to show the range |
-| Overriding the forecast | DCF and LBO assumptions in a folded box in the sidebar (ERP, terminal growth, EBITDA margin, D&A, capex, working capital, tax rate, LBO debt, target IRRs, holding period); the ML growth itself is not editable yet | The sidebar is the input area of the app, and one set of assumptions feeds the chart, the DCF tab and the LBO tab, so they always agree |
+| Overriding the forecast | All assumptions on the assumptions page (step 2), the most important ones also as sliders on the tabs, including the ML growth | One set of assumptions feeds the chart, the DCF tab and the LBO tab, so they always agree |
 | Model explanation | One line visible, details in a folded box ("How does the model work?") | Keeps the tab clean, but the method and its test result are one click away |
 | Test numbers in the explanations | Read from `models/growth_model_report.json` and `models/peer_models_report.json` | They stay correct when the models are retrained |
 | Multiple (Multiples tab) | Switch EV/EBITDA (default) / EV/Revenue | EV/EBITDA is the classic multiple of the original plan; EV/Revenue is needed for companies with a negative EBITDA. If the model says EV/EBITDA is not meaningful (negative EBITDA), the tab suggests switching |
@@ -161,7 +195,7 @@ The main result of the app. `app.py` gets the bars from
 `ui/tab_football_field.py` draws them with Plotly: one horizontal bar from
 low to high per method, a black tick at the base case, the two values
 written at the ends, the explanation on mouse-over, and today's enterprise
-value as a dashed red line, labelled in a legend below the chart. Methods
+value as a dashed yellow line, labelled in a legend below the chart. Methods
 that cannot be computed (e.g. the DCF of a loss-making company) are shown as
 a grey note in their row; their warnings are listed below the chart.
 
@@ -273,39 +307,24 @@ multiple (e.g. banks) is shown as "n/a".
 
 ## How the chosen company reaches the tabs
 
-`select_company()` (in `ui/sidebar.py`) returns the chosen company as a
+Step 1 stores only the ticker (`st.session_state["company_ticker"]`);
+`company_of(ticker)` (in `ui/pick_company.py`) turns it into the company
 dict, one row of `companies.csv` (`company["ticker"]`, `company["name"]`,
 `company["sector"]`, ...). `app.py` hands this dict to every tab:
-`tab_overview.render(company)`, `tab_growth.render(company)`, ... So all tabs
-always show the same company, and a tab file never has to know how the
-company was chosen. When the manual input for a private company is added,
-it will deliver the same kind of dict.
-
-Note on the region filter: if the selected company is not in the filtered
-list (e.g. Apple with the filter "Switzerland"), the first company of the
-list is selected.
+`tab_overview.render(company)`, `tab_growth.render(company, bars)`, ... So
+all tabs always show the same company, and a tab file never has to know how
+the company was chosen. A private company is a dict of the same kind with
+the ticker "PRIVATE" (`stored_private_company()` in
+`ui/private_company.py`).
 
 ## Next steps
 
-What is planned for the app (in this order):
-
-1. **Manual input for private companies.** A second input mode in the
-   sidebar: the user types in the figures of a private company (revenue
-   history, EBITDA, debt, sector, region, an optional business
-   description). Both ML models already accept such an input. The input
-   delivers the same company dict as the selection of a listed company, so
-   the tabs work unchanged.
-   The valuation package already accepts such a dict
-   (`football_field(inputs=...)`), so the Football Field, DCF and LBO
-   tabs need no new computing code; the Overview, Growth and Multiples
-   tabs must learn to handle a company without a ticker.
-2. **Editable growth.** Let the user override the ML growth path of the DCF
-   (`assumptions["growth_path"]` already exists in `valuation/dcf.py`).
-3. **Deployment on Streamlit Community Cloud** (optional). A public link,
+1. **Deployment on Streamlit Community Cloud** (optional). A public link,
    so the app can be used without installing anything.
+2. **Team review** of the files in `ui/`.
 
-Done: DCF and LBO modules and tabs, editable assumptions, the branch
-`streamlit-app` merged with `main`, README updated.
+Done: DCF and LBO modules and tabs, editable assumptions and growth, private
+companies, the screener, the step-by-step design.
 
 ## Interface to the valuation modules
 
@@ -336,6 +355,6 @@ Every bar is a plain dict:
   multiple, DCF, DCF with ML growth uncertainty, LBO. The DCF tab reads
   `bars[3]["details"]`, the LBO tab `bars[5]["details"]`, so the detail tabs
   always show the same numbers as the chart.
-* `assumptions` holds only the values the user changed in the sidebar
-  (`ui/assumptions.py`); the names are the constants of `valuation/dcf.py`
+* `assumptions` holds only the values the user changed (own values, see
+  `ui/assumptions.py`); the names are the constants of `valuation/dcf.py`
   and `valuation/lbo.py` in lower case.

@@ -33,6 +33,10 @@ multiple. If the EBITDA is not positive or unusually low (e.g. one-off
 write-downs), "multiple x EBITDA" means nothing, so they use EV/Revenue
 instead (choose_multiple). That way loss-making companies still get a bar.
 
+OWN PEERS: if the user chose their own peers in the Multiples tab, the app
+passes them as assumptions["peer_tickers"] (a tuple of tickers). Both multiple
+bars then use these peers instead of the industry / similar companies.
+
 HOW TO READ THIS FILE
     0. choose_multiple(inputs)                  EV/EBITDA or EV/Revenue
     1. week52_bar(inputs)                       bar 1
@@ -144,20 +148,28 @@ def week52_bar(inputs):
 # 2. Industry multiple
 # ---------------------------------------------------------------------------
 
-def industry_peer_multiples(inputs, metric="ev_ebitda", region_filter=None):
+def industry_peer_multiples(inputs, metric="ev_ebitda", region_filter=None, peer_tickers=None):
     """The industry peers of the company and the median / quartiles of their multiple.
 
     metric: "ev_ebitda" or "ev_revenue". The peers come from the companies
     table of ml.relative_features.get_context(): its multiples are "EV today /
     value of the last fiscal year". The company itself is never its own peer.
+    peer_tickers: None = the industry peers; a list of tickers = the peers the
+    user chose in the Multiples tab (only those with a usable multiple count).
     """
     companies = rf.get_context()["companies"]
     universe = pg.peer_universe(companies, metric)      # positive, plausible multiples, no banks
     exclude_ticker = inputs.get("ticker")
     exclude_name = inputs.get("name") if inputs.get("is_listed") else None
-    peers, level = pg.select_peers(universe, inputs["sector"], inputs.get("industry"),
-                                   region_filter=region_filter, exclude_ticker=exclude_ticker,
-                                   exclude_name=exclude_name)
+    if peer_tickers is not None:
+        peers = universe[universe["ticker"].isin(list(peer_tickers)) & (universe["ticker"] != exclude_ticker)]
+        level = "your own peers"
+        if len(peers) == 0:
+            raise ValueError(f"none of your peers has a usable {MULTIPLE_NAMES[metric]}")
+    else:
+        peers, level = pg.select_peers(universe, inputs["sector"], inputs.get("industry"),
+                                       region_filter=region_filter, exclude_ticker=exclude_ticker,
+                                       exclude_name=exclude_name)
     multiples = peers[metric]
     return {
         "metric": metric,
@@ -175,12 +187,16 @@ def industry_multiple_bar(inputs, assumptions=None):
     if assumptions is None:
         assumptions = {}
     metric, reason = choose_multiple(inputs)
+    # The user's own peers from the Multiples tab (a tuple of tickers), or None.
+    peer_tickers = assumptions.get("peer_tickers")
     name = f"Industry {MULTIPLE_NAMES[metric]} (peer quartiles)"
+    if peer_tickers is not None:
+        name = f"Industry {MULTIPLE_NAMES[metric]} (your own peers, quartiles)"
     value = base_value(inputs, metric)
     if not value > 0:
         return warning_bar(name, "Revenue of the last fiscal year is not positive: no multiple is meaningful.")
 
-    peers = industry_peer_multiples(inputs, metric, assumptions.get("region_filter", REGION_FILTER))
+    peers = industry_peer_multiples(inputs, metric, assumptions.get("region_filter", REGION_FILTER), peer_tickers)
     warnings = []
     if reason:
         warnings.append(reason)
@@ -212,16 +228,25 @@ def ml_multiple_bar(inputs, assumptions=None):
     if assumptions is None:
         assumptions = {}
     metric, reason = choose_multiple(inputs)
+    # The user's own peers from the Multiples tab (a tuple of tickers), or None.
+    # The ML model then starts from the median of these peers and adjusts it for
+    # how the company differs from THEM (same model, other peers).
+    peer_tickers = assumptions.get("peer_tickers")
     name = f"Adjusted {MULTIPLE_NAMES[metric]} (ML, experimental)"
+    if peer_tickers is not None:
+        name = f"Adjusted {MULTIPLE_NAMES[metric]} (ML, your own peers)"
+        peer_tickers = list(peer_tickers)
     value = base_value(inputs, metric)
     if not value > 0:
         return warning_bar(name, "Revenue of the last fiscal year is not positive: no multiple is meaningful.")
 
     region_filter = assumptions.get("region_filter", REGION_FILTER)
     if inputs.get("is_listed"):
-        result = predict_peer.adjusted_multiple(inputs["ticker"], metric=metric, region_filter=region_filter)
+        result = predict_peer.adjusted_multiple(inputs["ticker"], metric=metric, region_filter=region_filter,
+                                                peer_tickers=peer_tickers)
     else:
-        result = predict_peer.adjusted_multiple(inputs=inputs, metric=metric, region_filter=region_filter)
+        result = predict_peer.adjusted_multiple(inputs=inputs, metric=metric, region_filter=region_filter,
+                                                peer_tickers=peer_tickers)
     if np.isnan(result["adjusted"]):
         return warning_bar(name, "The ML model gave no multiple (no peers found).")
 
@@ -241,7 +266,8 @@ def ml_multiple_bar(inputs, assumptions=None):
     if reason:
         warnings.append(reason)
     warnings.extend(result["warnings"])
-    explanation = (f"Median of {result['peer_count']} similar companies {result['peer_median']:.1f}x, adjusted "
+    peers_text = "similar companies" if peer_tickers is None else "of your own peers"
+    explanation = (f"Median of {result['peer_count']} {peers_text} {result['peer_median']:.1f}x, adjusted "
                    f"by the ML model to {result['adjusted']:.1f}x; range {result['low']:.1f}x - "
                    f"{result['high']:.1f}x (typical model error), applied to the last fiscal year.")
     return {
