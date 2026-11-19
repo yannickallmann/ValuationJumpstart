@@ -7,6 +7,12 @@ company according to several methods, as horizontal bars next to each other.
 This document describes **how the app is built now**. How we got there, step
 by step, is in [app_development_log.md](app_development_log.md).
 
+**Hidden for now (19 Nov 2026):** the private company and the screener are
+not shown in the app (not in `app.py`, the start page or the sidebar). Their
+code is still in the project (`ui/private_company.py`, `ui/tab_screener.py`,
+`valuation/screener.py`); the full `app.py` with both is in commit d832740.
+The rest of this file still describes them.
+
 **Status (17 Nov 2026):** complete. A start screen with three choices
 (listed company, private company, screener); for a valuation three steps
 (company, assumptions, valuation); the valuation in one tab per method
