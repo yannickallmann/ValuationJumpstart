@@ -157,15 +157,13 @@ if screen == "home":
     st.write("")
     st.write("")
 
-    # The way into the valuation: a block (as high as its text) with its button below it.
-    column, _ = st.columns([1, 2])
-    with column:
-        with st.container(border=True):
-            st.subheader("Value a listed company")
-            hint("Pick one of about 2,250 US, European and Swiss companies from our database "
-                 "and we value it.")
+    # The way into the valuation: one block as wide as the text above, with its button inside.
+    with st.container(border=True):
+        st.subheader("Value a listed company")
+        hint("Pick one of about 2,250 US, European and Swiss companies from our database "
+             "and we value it.")
         st.button("Choose a company", key="home_listed", on_click=go_to, args=("listed",),
-                  type="primary", width="stretch")
+                  type="primary")
 
     st.write("")
     st.write("")
