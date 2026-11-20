@@ -21,8 +21,9 @@ The tab shows:
 import plotly.graph_objects as go
 import streamlit as st
 
+from data_pipeline.analysts import analyst_data
 from ml.predict_growth import DEFAULT_TERMINAL_GROWTH
-from ui.data import growth_forecast, load_growth_report, sector_growth
+from ui.data import growth_forecast, load_gdp_growth, load_growth_report, sector_growth
 from ui.formatting import fmt_pct, is_number, money_scale
 from ui.assumptions import assumption_sliders
 from ui.style import hint, style_chart
@@ -50,6 +51,9 @@ GROWTH_INPUTS = [
     ("net_debt_to_ebitda", "Net debt / EBITDA", "x"),
     ("risk_free_rate", "Interest rate level (risk-free rate)", "pct"),
 ]
+
+# The economy we compare a company with (its region in our database, see data_pipeline/gdp.py).
+ECONOMY_NAMES = {"US": "the US", "Switzerland": "Switzerland", "Europe": "the EU"}
 
 
 def render(company, bars):
@@ -89,6 +93,8 @@ def render(company, bars):
     assumption_sliders(company, ["start_growth", "growth_years", "forecast_years"])
     show_revenue_chart(inputs, result)
     show_growth_path(inputs, result)
+    show_analyst_comparison(company, result)
+    show_economy_comparison(company, inputs, result)
     show_ml_story(company, inputs, result)
     show_explanation(result)
 
@@ -172,6 +178,129 @@ def show_growth_path(inputs, result):
          f"forecast of our model). After that the growth fades in equal steps towards "
          f"{result['terminal_growth']:.1%} per year, the terminal growth of the DCF, because very high (or "
          f"negative) growth rarely lasts. You can change this with the sliders above.")
+
+
+def show_analyst_comparison(company, result):
+    """Our ML forecast next to the revenue growth the bank analysts expect (Yahoo
+    consensus, data_pipeline/analysts.py). Shown only if there are estimates."""
+    data = analyst_data(company["ticker"])
+    this_year = data.get("revenue_growth_this_year", float("nan"))
+    next_year = data.get("revenue_growth_next_year", float("nan"))
+    if not is_number(this_year) or not is_number(next_year):
+        return
+    # The analysts' average growth per year over their two years, to compare with our per-year forecast.
+    analysts_average = ((1 + this_year) * (1 + next_year)) ** 0.5 - 1
+    count_this = int(data.get("revenue_analysts_this_year") or 0)
+    count_next = int(data.get("revenue_analysts_next_year") or 0)
+
+    st.markdown("**Compared with the analysts**")
+    col_this, col_next, col_difference = st.columns(3)
+    col_this.metric("Analysts, this fiscal year", f"{this_year:.1%}", help=f"Average of {count_this} analysts.")
+    col_next.metric("Analysts, next fiscal year", f"{next_year:.1%}", help=f"Average of {count_next} analysts.")
+    difference = result["growth_3y"] - analysts_average
+    col_difference.metric("Our ML minus the analysts", f"{difference * 100:+.1f} pp / year",
+                          help="Our forecast per year (next 3 years) minus the analysts' average per year "
+                               "over their two years, in percentage points.")
+    if abs(difference) < 0.01:
+        verdict = "Our model and the analysts agree within 1 percentage point per year."
+    elif difference > 0:
+        verdict = "Our model is more optimistic than the analysts."
+    else:
+        verdict = "Our model is more careful than the analysts."
+    hint(f"{verdict} The analysts of the banks know things our model can't see: what management "
+         f"announced, new products, acquisitions. Our model only sees the past figures, but it is not "
+         f"influenced by the company's own story. If the two differ a lot, it is worth checking the growth "
+         f"assumption with the slider above. Source: Yahoo Finance analyst consensus, "
+         f"{data.get('estimates_date')}.")
+
+
+def show_economy_comparison(company, inputs, result):
+    """The company's revenue growth next to the growth of the economy (nominal GDP, IMF).
+
+    Revenue includes price increases, so the fair yardstick is NOMINAL GDP growth
+    (real growth plus inflation). An analyst asks: does the company grow faster or
+    slower than the economy, and is that believable for the coming years?
+    """
+    gdp = load_gdp_growth()
+    region = inputs.get("region") or company.get("region")
+    if gdp is None or region not in set(gdp["region"]):
+        return
+    gdp = gdp[gdp["region"] == region].set_index("year")
+    economy_name = ECONOMY_NAMES.get(region, region)
+    name = company["name"]
+
+    # The years of the chart: the reported years (growth needs the year before) and the forecast.
+    history = inputs["revenue_history"]
+    base_year = int(inputs["base_fiscal_year"])
+    past_years = list(range(base_year - len(history) + 2, base_year + 1))
+    past_growth = [history[i] / history[i - 1] - 1 for i in range(1, len(history))]
+    future_years = list(range(base_year + 1, base_year + len(result["path"]) + 1))
+    all_years = [year for year in past_years + future_years if year in gdp.index]
+    if not all_years:
+        return
+
+    # Key figures: our forecast for the next 3 years vs the economy in the same years.
+    next_years = [year for year in future_years[:3] if year in gdp.index]
+    if not next_years:
+        next_years = list(gdp.index[-3:])           # the IMF stops in 2030: take its last years
+    economy_next = gdp.loc[next_years, "nominal_gdp_growth"].mean()
+    long_term = gdp["nominal_gdp_growth"].iloc[-1]   # the IMF's last forecast year
+
+    difference = result["growth_3y"] - economy_next        # e.g. 0.032 = 3.2 percentage points
+    st.markdown(f"**Compared with the economy of {economy_name}**")
+    col_economy, col_long, col_difference = st.columns(3)
+    col_economy.metric("Economy, same 3 years", f"{economy_next:.1%} / year",
+                       help="Nominal GDP growth = real growth plus inflation, forecast of the IMF.")
+    col_long.metric("Economy, long term", f"{long_term:.1%} / year",
+                    help=f"Nominal GDP growth in {int(gdp.index[-1])}, the last year the IMF forecasts.")
+    col_difference.metric("Company minus economy", f"{difference * 100:+.1f} pp / year",
+                          help="Our 3-year forecast minus the growth of the economy in the same years, "
+                               "in percentage points.")
+
+    # Chart: the company's growth per year (reported, then forecast) and the economy's.
+    figure = go.Figure()
+    figure.add_trace(go.Scatter(
+        x=past_years, y=[rate * 100 for rate in past_growth], mode="lines+markers",
+        name=f"{name}, reported", line={"color": "#5E6AD2"},
+        hovertemplate="%{x}: %{y:.1f}%<extra>reported</extra>",
+    ))
+    figure.add_trace(go.Scatter(
+        x=future_years, y=[rate * 100 for rate in result["path"]], mode="lines+markers",
+        name=f"{name}, our forecast", line={"color": "#5E6AD2", "dash": "dash"},
+        hovertemplate="%{x}: %{y:.1f}%<extra>forecast</extra>",
+    ))
+    economy_texts = []
+    for year in all_years:
+        if gdp.loc[year, "is_forecast"]:
+            economy_texts.append("IMF forecast")
+        else:
+            economy_texts.append("reported")
+    figure.add_trace(go.Scatter(
+        x=all_years, y=[gdp.loc[year, "nominal_gdp_growth"] * 100 for year in all_years],
+        mode="lines+markers", name=f"Economy of {economy_name} (nominal GDP)",
+        line={"color": "#8A8F98"}, customdata=economy_texts,
+        hovertemplate="%{x}: %{y:.1f}%<extra>%{customdata}</extra>",
+    ))
+    figure.update_layout(yaxis_title="Growth per year (%)", xaxis={"dtick": 1, "title": "Fiscal year"},
+                         legend={"orientation": "h", "y": -0.25}, margin={"t": 20}, height=360)
+    st.plotly_chart(style_chart(figure), width="stretch")
+
+    # What it means, in words.
+    if difference > 0.005:
+        verdict = (f"Our forecast has {name} growing {difference * 100:.1f} percentage points per year faster than the economy "
+                   f"of {economy_name}. That is believable if the company wins market share, sells in a "
+                   f"market that grows faster than the economy (or abroad), or buys other companies.")
+    elif difference < -0.005:
+        verdict = (f"Our forecast has {name} growing {-difference * 100:.1f} percentage points per year slower than the economy "
+                   f"of {economy_name}, so it would lose weight in the economy: typical for a mature "
+                   f"company or a shrinking market.")
+    else:
+        verdict = f"Our forecast has {name} growing about as fast as the economy of {economy_name}."
+    hint(f"{verdict} No company can grow faster than the economy forever, it would become bigger than "
+         f"the economy. That is why the growth in the DCF fades to the terminal growth of "
+         f"{result['terminal_growth']:.1%}, compared with {long_term:.1%} long-term growth of the economy. "
+         f"We compare with the economy where the company is listed; a company that sells worldwide also "
+         f"depends on other economies. Source: {gdp['source'].iloc[0]}.")
 
 
 def show_ml_story(company, inputs, result):

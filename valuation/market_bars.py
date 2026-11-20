@@ -43,7 +43,14 @@ HOW TO READ THIS FILE
     2. industry_peer_multiples(inputs, ...)     the peers and their median / quartiles
        industry_multiple_bar(inputs, ...)       bar 2 (uses the function above)
     3. ml_multiple_bar(inputs, ...)             bar 3
+    4. analyst_targets_bar(inputs)              analyst price targets (see below)
     warning_bar() is a small helper used by all modules.
+
+4. ANALYST PRICE TARGETS: the share price the bank analysts who follow the
+   company expect in 12 months (lowest, median and highest target, from Yahoo
+   Finance, data_pipeline/analysts.py), turned into an EV exactly like the
+   52-week range. It is a cross-check, not our valuation: a target is a price
+   in one year, not a fair value today.
 Every bar is a dict {"name", "low", "mid", "high", "explanation", "details",
 "warning"}; all values are Enterprise Values in the company's reporting currency.
 """
@@ -51,6 +58,7 @@ Every bar is a dict {"name", "low", "mid", "high", "explanation", "details",
 import numpy as np
 
 import config
+from data_pipeline import analysts
 from ml import peer_groups as pg
 from ml import predict_peer
 from ml import relative_features as rf
@@ -142,6 +150,47 @@ def week52_bar(inputs):
                    f"last 52 weeks (today {price:,.2f}), plus debt - cash + minority interest.")
     return {"name": name, "low": low, "mid": today, "high": high, "explanation": explanation,
             "details": details, "warning": None}
+
+
+# ---------------------------------------------------------------------------
+# 4. Analyst price targets (placed here because it works like the 52-week range)
+# ---------------------------------------------------------------------------
+
+def analyst_targets_bar(inputs):
+    """EV at the lowest, median and highest analyst price target (12 months ahead)."""
+    name = "Analyst price targets (12 months)"
+    if not inputs.get("is_listed"):
+        return warning_bar(name, "Only for listed companies (analysts follow listed companies).")
+    data = analysts.analyst_data(inputs["ticker"])
+    price_then = data.get("target_price_today", np.nan)
+    if not data.get("target_median", np.nan) > 0 or not price_then > 0 or not inputs["market_cap"] > 0:
+        return warning_bar(name, "No analyst price targets for this company.")
+
+    # Target / price on the same day, in the currency of the share price, so
+    # the currency of the target does not matter. Then as for the 52-week range:
+    # market cap x (target / price) + debt - cash + minority interest.
+    debt_cash_minorities = inputs["total_debt"] - inputs["cash"] + inputs["minority_interest"]
+    values = {}
+    for key in ["target_low", "target_median", "target_high"]:
+        values[key] = inputs["market_cap"] * data[key] / price_then + debt_cash_minorities
+    analysts_count = int(data.get("target_analysts", 0) or 0)
+    recommendation = str(data.get("recommendation") or "n/a").replace("_", " ")
+
+    details = {
+        "target_low": data["target_low"],
+        "target_median": data["target_median"],
+        "target_high": data["target_high"],
+        "price_on_target_date": price_then,
+        "analysts": analysts_count,
+        "recommendation": recommendation,
+        "date": data.get("targets_date"),
+    }
+    explanation = (f"{analysts_count} analysts expect a share price between {data['target_low']:,.2f} and "
+                   f"{data['target_high']:,.2f} in 12 months (median {data['target_median']:,.2f}; price on "
+                   f"that day {price_then:,.2f}; average recommendation: {recommendation}), plus debt - "
+                   f"cash + minority interest. A target is a price in one year, not a value today.")
+    return {"name": name, "low": values["target_low"], "mid": values["target_median"],
+            "high": values["target_high"], "explanation": explanation, "details": details, "warning": None}
 
 
 # ---------------------------------------------------------------------------

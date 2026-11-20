@@ -7,11 +7,33 @@ company according to several methods, as horizontal bars next to each other.
 This document describes **how the app is built now**. How we got there, step
 by step, is in [app_development_log.md](app_development_log.md).
 
-**Hidden for now (19 Nov 2026):** the private company and the screener are
-not shown in the app (not in `app.py`, the start page or the sidebar). Their
-code is still in the project (`ui/private_company.py`, `ui/tab_screener.py`,
-`valuation/screener.py`); the full `app.py` with both is in commit d832740.
-The rest of this file still describes them.
+**Changes of 20 Nov 2026** (the tables below are not updated yet):
+* Private company form: also D&A, capex, increase in working capital, tax
+  rate, interest expense, net income, debt and cash (instead of net debt),
+  minority interest, total assets, a currency and a fourth year. Empty
+  optional fields are filled with the industry median. The description field
+  shows in grey what makes a good description.
+* Growth tab: "Compared with the economy", the company's growth next to the
+  nominal GDP growth of its region (IMF World Economic Outlook, file
+  `data/gdp_growth.csv`, made by `python -m data_pipeline.gdp`).
+* DCF tab: a chart of the yearly free cash flows (grey) and their present
+  values (indigo), the terminal value and the enterprise value.
+* Screener: only reported figures, no scores. Each criterion has a switch and
+  "at least" / "at most" boxes (`ui/tab_screener.py`; `valuation/screener.py`
+  and `data/screener.csv` are no longer used by the app).
+* Sidebar: a "Data" box with the date of the data and a button that starts
+  the data pipeline as a separate process (`ui/data_update.py`).
+* Private company: a Multiples tab (peers from the typed-in description and
+  figures, waterfall, editable peers; own peers also change the football
+  field), via `private_peer_multiple` in `ui/data.py`.
+* Analyst consensus (Yahoo Finance, `data_pipeline/analysts.py`, file
+  `data/analyst_consensus.csv`): the football field has a bar "Analyst price
+  targets (12 months)" (lowest, median and highest target turned into an EV
+  like the 52-week range, shown right below it), and the Growth tab compares
+  our ML forecast with the analysts' revenue growth for this and next fiscal
+  year. Updated as step 8 of the data pipeline, or alone with
+  `python -m data_pipeline.analysts` (`--targets-only`: seconds, from the
+  download cache).
 
 **Status (17 Nov 2026):** complete. A start screen with three choices
 (listed company, private company, screener); for a valuation three steps

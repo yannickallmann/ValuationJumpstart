@@ -40,7 +40,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from ui.data import company_label, load_companies, load_peer_report, own_peers, peer_multiple, similarity_settings
+from ui.data import (company_label, load_companies, load_peer_report, own_peers, peer_multiple,
+                     private_peer_multiple, similarity_settings)
 from ui.formatting import fmt_multiple, fmt_pct, is_number
 from ui.style import GREEN, RED, BLUE, hint, style_chart
 
@@ -91,18 +92,18 @@ def render(company):
 
     try:
         if chosen_peers is None:
-            result = peer_multiple(ticker, metric, peer_method)
+            result = multiple_for(company, metric, peer_method)
         else:
             # Own peers: the model's default method (the same as in the football
             # field), but the median and the adjustment use the user's peers.
-            result = peer_multiple(ticker, metric, None, tuple(chosen_peers))
+            result = multiple_for(company, metric, None, tuple(chosen_peers))
     except ValueError as error:
         st.warning(f"We could not compute a peer multiple for this company: {error}")
         return
 
     show_warnings(result, metric)
     if chosen_peers is not None:
-        show_own_peers_note(ticker, metric, result)
+        show_own_peers_note(company, metric, result)
     if result["peer_count"] == 0:
         st.warning("None of the peers has a usable multiple, so there is nothing to show. "
                    "Add other companies with \"Edit peers\" below.")
@@ -121,6 +122,14 @@ def render(company):
     show_explanation(metric, result["peer_method"])
 
 
+def multiple_for(company, metric, peer_method, peer_tickers=None):
+    """The peer multiple of the company: from the database for a listed company, from
+    the typed-in figures for a private one (its company dict has "private_inputs")."""
+    if company.get("private_inputs") is not None:
+        return private_peer_multiple(company["private_inputs"], metric, peer_method, peer_tickers)
+    return peer_multiple(company["ticker"], metric, peer_method, peer_tickers)
+
+
 # ---------------------------------------------------------------------------
 # The parts of the tab
 # ---------------------------------------------------------------------------
@@ -135,9 +144,9 @@ def show_warnings(result, metric):
         st.info("Tip: switch to **EV/Revenue** above. It also works when the EBITDA is negative.")
 
 
-def show_own_peers_note(ticker, metric, result):
+def show_own_peers_note(company, metric, result):
     """Says clearly that the user's own peers are used, and what the model suggested."""
-    model = peer_multiple(ticker, metric, None)          # the model's own peers, for comparison
+    model = multiple_for(company, metric, None)          # the model's own peers, for comparison
     names = ", ".join(peer["name"] for peer in model["peers"][:3])
     st.info(
         f"You are using your own peers ({result['peer_count']} companies). "
@@ -163,7 +172,10 @@ def show_key_figures(result):
     col_range.metric("Range", f"{fmt_multiple(result['low'])} to {fmt_multiple(result['high'])}",
                      help="How far off our model typically was in its test: about half of the companies "
                           "were inside this range (25% to 75% quantile of the errors).")
-    col_market.metric("Market today", fmt_multiple(result.get("actual_multiple")),
+    market_text = fmt_multiple(result.get("actual_multiple"))
+    if not is_number(result.get("actual_multiple")):
+        market_text = "none"                    # a private company has no share price
+    col_market.metric("Market today", market_text,
                       help=f"The {result['metric_name']} the stock market pays for this company today "
                            f"({result.get('basis', '')}).")
 
@@ -302,7 +314,7 @@ def edit_peers(company, result, metric):
         st.warning(f"Please keep at least {MIN_OWN_PEERS} peers. A median of one or two companies "
                    f"does not tell us much.")
     elif done:
-        save_own_peers(ticker, kept, metric)
+        save_own_peers(company, kept, metric)
         st.rerun()
     if back:
         remove_own_peers(ticker)
@@ -432,14 +444,15 @@ Details: `docs/ml_peer_adjustment.md`.
 # Own peers: saving and removing
 # ---------------------------------------------------------------------------
 
-def save_own_peers(ticker, kept, metric):
+def save_own_peers(company, kept, metric):
     """Store the user's list in st.session_state["peers"][ticker] and leave the edit mode.
 
     If the list is exactly the model's own list, nothing is stored (the model's
     peers stay in use)."""
+    ticker = company["ticker"]
     if "peers" not in st.session_state:
         st.session_state["peers"] = {}
-    model_peers = [peer["ticker"] for peer in peer_multiple(ticker, metric, None)["peers"]]
+    model_peers = [peer["ticker"] for peer in multiple_for(company, metric, None)["peers"]]
     if set(kept) == set(model_peers):
         st.session_state["peers"].pop(ticker, None)
     else:

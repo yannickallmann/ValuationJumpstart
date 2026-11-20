@@ -25,7 +25,8 @@ from ui.style import style_chart
 # with wins (so "DCF with" must come before "DCF"). Market data grey, the two
 # multiples light and dark blue (meant to be compared), DCF green, LBO orange.
 COLORS = [
-    ("52-week", "#6B6F76"),         # grey: the market, for reference
+    ("52-week", "#6B6F76"),         # greys: the market and the analysts, for reference
+    ("Analyst", "#A3A8B0"),
     ("Industry", "#8FC4FB"),        # blues: the two multiples
     ("Adjusted", "#4EA7FC"),
     ("DCF with", "#8D95E5"),        # indigo: the two DCF bars
@@ -50,6 +51,10 @@ def render(company, bars, error):
 
     currency = company["financial_currency"]
     current_ev = company.get("enterprise_value")
+    # The analyst bar is the last one of the list (so the DCF and LBO tabs find
+    # their bars at the same place), but in the chart it belongs next to the
+    # other market view, the 52-week range.
+    bars = [bars[0], bars[-1]] + bars[1:-1]
     show_chart(bars, current_ev, currency)
     show_notes(company, bars, currency, current_ev)
 

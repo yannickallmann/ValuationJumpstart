@@ -8,6 +8,7 @@ computed here: everything comes from valuation/dcf.py (the "details" of the
 DCF bar), so the tab always shows the same numbers as the chart.
 
     1. key figures              enterprise value, value per share, WACC, terminal growth
+       chart                    how the enterprise value is built (cash flows and their present values)
     2. the forecast             revenue -> EBITDA -> free cash flow, years 1-5
     3. the WACC                 cost of equity (CAPM), cost of debt, weights
     4. from EV to equity        present values, net debt, value per share
@@ -16,10 +17,11 @@ DCF bar), so the tab always shows the same numbers as the chart.
 """
 
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 from ui.assumptions import assumption_sliders
-from ui.style import ACCENT, GREY
+from ui.style import ACCENT, GREY, LINE, style_chart
 from ui.formatting import fmt_money, fmt_multiple, fmt_pct, is_number, money_scale
 
 
@@ -48,6 +50,7 @@ def render(company, bars, error):
     result = dcf_bar["details"]
     currency = company["financial_currency"]
     show_key_figures(result, currency)
+    show_value_chart(result, currency)
     show_forecast(result, currency)
     show_wacc(result)
     show_equity_bridge(result, currency)
@@ -72,6 +75,107 @@ def show_key_figures(result, currency):
         columns[1].metric("Equity value", fmt_money(bridge["equity_value"], currency))
     columns[2].metric("WACC", fmt_pct(result["wacc_parts"]["wacc"]))
     columns[3].metric("Terminal growth", fmt_pct(result["forecast"]["terminal_growth"]))
+
+
+# ---------------------------------------------------------------------------
+# 1b. Chart: how the enterprise value is built
+# ---------------------------------------------------------------------------
+
+def show_value_chart(result, currency):
+    """Bar chart: the enterprise value on the left, then each year's free cash
+    flow (grey) next to its present value (indigo), and the terminal value on
+    the right. The indigo bars add up to the enterprise value."""
+    forecast = result["forecast"]
+    wacc = result["wacc_parts"]["wacc"]
+    last_year = forecast["forecast_years"]
+    # The same unit as the forecast table below, so the numbers can be compared.
+    scale, unit = money_scale(forecast["base_revenue"])
+    money_unit = f"{currency} {unit}"
+
+    # Every bar has a fixed place: grey on the left half of its column, indigo on
+    # the right half, and the enterprise value alone in the middle of the first column.
+    grey_bar = {"offset": -0.4, "width": 0.4}
+    colour_bar = {"offset": 0.0, "width": 0.4}
+
+    # The forecast years and the terminal value: what we expect in the future
+    # (grey) and what it is worth today (indigo).
+    columns, future_values, today_values, hover_texts = [], [], [], []
+    for row in forecast["rows"]:
+        # A cash flow in year t is worth cash flow / (1 + WACC)^t today.
+        discount_factor = 1 / (1 + wacc) ** row["year"]
+        cash_flow = row["free_cash_flow"]
+        columns.append(f"Year {row['year']}")
+        future_values.append(cash_flow / scale)
+        today_values.append(cash_flow * discount_factor / scale)
+        hover_texts.append(
+            f"<b>Year {row['year']}</b><br>"
+            f"Free cash flow: {cash_flow / scale:,.1f} {money_unit}<br>"
+            f"Discount factor 1 / (1 + {wacc:.1%})^{row['year']} = {discount_factor:.3f}<br>"
+            f"Worth today: {cash_flow * discount_factor / scale:,.1f} {money_unit}"
+        )
+
+    # The terminal value is reached at the end of the last forecast year, so it
+    # is discounted with the same factor as that year's cash flow.
+    terminal_factor = 1 / (1 + wacc) ** last_year
+    terminal_note = f"Gordon growth, g = {fmt_pct(forecast['terminal_growth'])}"
+    if result["terminal_value_limited"]:
+        terminal_note = f"limited to {result['terminal_multiple_limit']:.1f}x EBITDA"
+    columns.append("Terminal value")
+    future_values.append(result["terminal_value"] / scale)
+    today_values.append(result["pv_terminal_value"] / scale)
+    hover_texts.append(
+        f"<b>Terminal value</b> (all years after year {last_year})<br>"
+        f"Terminal value in year {last_year}: {result['terminal_value'] / scale:,.1f} {money_unit} ({terminal_note})<br>"
+        f"Discount factor 1 / (1 + {wacc:.1%})^{last_year} = {terminal_factor:.3f}<br>"
+        f"Worth today: {result['pv_terminal_value'] / scale:,.1f} {money_unit}"
+    )
+
+    figure = go.Figure()
+    # Left: the result. It is the sum of all the indigo bars to its right.
+    ev_label = "Enterprise value"
+    enterprise_value = result["enterprise_value"]
+    figure.add_trace(go.Bar(
+        x=[ev_label], y=[enterprise_value / scale], offset=-0.3, width=0.6,
+        marker={"color": ACCENT}, showlegend=False,
+        text=[f"{enterprise_value / scale:,.1f}"], textposition="outside",
+        hovertemplate=(f"<b>Enterprise value</b><br>"
+                       f"Present value of the cash flows, years 1-{last_year}: "
+                       f"{result['pv_cash_flows'] / scale:,.1f} {money_unit}<br>"
+                       f"+ present value of the terminal value: {result['pv_terminal_value'] / scale:,.1f} {money_unit}<br>"
+                       f"= {enterprise_value / scale:,.1f} {money_unit}<extra></extra>"),
+    ))
+    figure.add_trace(go.Bar(
+        x=columns, y=future_values, name="Cash flow in the future", marker={"color": GREY},
+        customdata=hover_texts, hovertemplate="%{customdata}<extra></extra>", **grey_bar,
+    ))
+    figure.add_trace(go.Bar(
+        x=columns, y=today_values, name="Worth today (discounted with the WACC)", marker={"color": ACCENT},
+        customdata=hover_texts, hovertemplate="%{customdata}<extra></extra>",
+        text=[f"{value:,.1f}" for value in today_values], textposition="outside", **colour_bar,
+    ))
+
+    # Thin lines that separate the result, the forecast years and the terminal value.
+    figure.add_vline(x=0.5, line={"color": LINE, "width": 1, "dash": "dot"})
+    figure.add_vline(x=last_year + 0.5, line={"color": LINE, "width": 1, "dash": "dot"})
+
+    figure.update_layout(
+        barmode="overlay",          # the places of the bars are set above (offset, width)
+        yaxis_title=f"{money_unit}",
+        xaxis={"categoryorder": "array", "categoryarray": [ev_label] + columns},
+        uniformtext={"minsize": 9, "mode": "hide"},     # hide a number that does not fit
+        legend={"orientation": "h", "yanchor": "top", "y": -0.15, "x": 0},
+        margin={"t": 30, "b": 40},
+        height=400,
+    )
+    st.markdown(f"**How the enterprise value is built** (in {money_unit})")
+    st.plotly_chart(style_chart(figure), width="stretch")
+    st.caption(
+        f"Each grey bar is the free cash flow we expect in a year; the indigo bar next to it is what that "
+        f"cash is worth today, after discounting it with the WACC of {fmt_pct(wacc)}. The further away a year, "
+        f"the more we discount it. On the right, the terminal value stands for all years after year {last_year}, "
+        f"which is why it is so much larger. Adding up all indigo bars gives the enterprise value on the left. "
+        f"Hover over a bar to see the exact numbers and the discount factor."
+    )
 
 
 # ---------------------------------------------------------------------------

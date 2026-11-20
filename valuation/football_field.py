@@ -32,6 +32,7 @@ HOW TO READ THIS FILE
         4. industry and ML multiple        market_bars.py
         5. DCF (two bars)                  dcf.py
         6. LBO                             lbo.py
+        7. analyst price targets           market_bars.py
     print_football_field() prints a table (command line).
 """
 
@@ -51,6 +52,7 @@ BAR_NAMES = [
     "DCF (WACC +/- 1pp, growth +/- 0.5pp)",
     "DCF with ML growth uncertainty (10%-90%)",
     "LBO (IRR 20%-25%)",
+    "Analyst price targets (12 months)",       # last in the list, so the other positions stay the same
 ]
 
 # Errors that mean "the data of this company does not allow this method"
@@ -125,6 +127,13 @@ def football_field(ticker=None, inputs=None, assumptions=None, progress=no_progr
         bars.append(lbo.lbo_bar(inputs, assumptions))
     except DATA_ERRORS as error:
         bars.append(market_bars.warning_bar(BAR_NAMES[5], f"Could not be computed: {error}"))
+
+    # --- 7. Analyst price targets (a cross-check from outside) -----------------------
+    progress("Analyst price targets")
+    try:
+        bars.append(market_bars.analyst_targets_bar(inputs))
+    except DATA_ERRORS as error:
+        bars.append(market_bars.warning_bar(BAR_NAMES[6], f"Could not be computed: {error}"))
     return bars
 
 

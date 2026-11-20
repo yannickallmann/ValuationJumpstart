@@ -17,6 +17,7 @@ import streamlit as st
 
 import config
 from data_pipeline import load_data
+from data_pipeline.gdp import GDP_FILE
 from ml.peer_groups import fiscal_year_multiples
 from ml.predict_growth import inputs_from_database, load_model, predict_growth
 from ml.predict_peer import adjusted_multiple, load_bundle
@@ -103,6 +104,15 @@ def load_growth_report():
         return json.load(file)
 
 
+@st.cache_data
+def load_gdp_growth():
+    """Nominal GDP growth per region and year (IMF, data/gdp_growth.csv, made by
+    data_pipeline/gdp.py), or None if the file does not exist yet."""
+    if not GDP_FILE.exists():
+        return None
+    return pd.read_csv(GDP_FILE)
+
+
 @st.cache_data(show_spinner="Finding peers and adjusting the multiple ...")
 def peer_multiple(ticker, metric, peer_method, peer_tickers=None):
     """Peer median + ML-adjusted multiple for a listed company (ml/predict_peer.py).
@@ -121,6 +131,17 @@ def peer_multiple(ticker, metric, peer_method, peer_tickers=None):
     if peer_tickers is not None:
         peer_tickers = list(peer_tickers)
     return adjusted_multiple(ticker, metric=metric, peer_method=peer_method, peer_tickers=peer_tickers)
+
+
+@st.cache_data(show_spinner="Finding peers and adjusting the multiple ...")
+def private_peer_multiple(private_inputs, metric, peer_method, peer_tickers=None):
+    """Like peer_multiple, for a private company: the inputs dict typed into the form
+    (ui/private_company.py). The missing figures are filled in first (the same
+    complete inputs the football field uses, e.g. the exchange rate to USD)."""
+    if peer_tickers is not None:
+        peer_tickers = list(peer_tickers)
+    complete = valuation_inputs.complete_inputs(private_inputs)
+    return adjusted_multiple(inputs=complete, metric=metric, peer_method=peer_method, peer_tickers=peer_tickers)
 
 
 def own_peers(ticker):

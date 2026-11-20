@@ -12,6 +12,9 @@ run_update() does all steps in order:
     7. ONLY if there are no errors: back up data/current to data/backups and
        replace it with the new data. If there are errors, data/current is
        not touched and data/staging is kept so you can look at the problem.
+    8. extras outside the database: economic growth (gdp.py, data/gdp_growth.csv)
+       and the analyst consensus (analysts.py, data/analyst_consensus.csv).
+       If they fail, the update is still a success (a warning in the log).
 
 Step 3 (SEC) is "nice to have": if it fails, the update still continues.
 For US companies whose SEC download failed we reuse their SEC rows from the
@@ -57,7 +60,7 @@ import pandas as pd
 import yfinance as yf
 
 import config
-from data_pipeline import download, macro, process, sec_edgar, tickers, validate
+from data_pipeline import analysts, download, gdp, macro, process, sec_edgar, tickers, validate
 
 logger = logging.getLogger("data_pipeline")
 
@@ -378,6 +381,18 @@ def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_
     progress("Step 7/7: replacing the database", 0.98)
     write_metadata(config.STAGING_DIR, universe, tables["companies"], download_result, report, start_time)
     publish_staging()
+
+    # ----- Step 8: extras outside the checked database (optional) -----------
+    progress("Step 8: economic growth (IMF) and analyst consensus (about 20-30 minutes)", 0.99)
+    try:
+        gdp.update_gdp_file()
+    except Exception as error:
+        logger.warning("Economic growth (IMF) not updated: %s", error)
+    try:
+        analysts.build_analyst_table(progress=logger.info)
+    except Exception as error:
+        logger.warning("Analyst consensus not updated: %s", error)
+
     message = (
         f"Update successful: {len(tables['companies'])} companies "
         f"({len(download_result['downloaded'])} downloaded, {len(download_result['from_cache'])} from cache), "
