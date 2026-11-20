@@ -25,7 +25,6 @@ from ml.train_peer_models import MULTIPLE_MODEL_FILE
 from valuation import dcf, lbo, market_bars
 from valuation import inputs as valuation_inputs
 from valuation.football_field import football_field
-from valuation.screener import load_screener_table
 
 # Reports of the last training runs (test errors etc.) of the two ML models.
 GROWTH_REPORT_FILE = config.PROJECT_ROOT / "models" / "growth_model_report.json"
@@ -268,12 +267,3 @@ def completed_private_inputs(private_inputs):
     """The inputs with everything that was filled in from the industry medians."""
     return valuation_inputs.complete_inputs(private_inputs)
 
-
-# ---------------------------------------------------------------------------
-# Screener
-# ---------------------------------------------------------------------------
-
-@st.cache_data
-def load_screener():
-    """The screener table (data/screener.csv, built by valuation/screener.py), or None."""
-    return load_screener_table()

@@ -10,8 +10,6 @@ Read the files in this order:
                            sensitivity table, ML growth range
     4. lbo.py              leveraged buyout: the highest price for a 20-25% IRR
     5. football_field.py   puts all bars together: football_field(ticker)
-    6. screener.py         a table of all companies to find cheap, good ones
-                           (value investing); saved in data/screener.csv
 
 All bars are Enterprise Value in the company's reporting currency.
 Explanation with the formulas: docs/valuation.md.

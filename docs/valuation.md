@@ -192,25 +192,3 @@ Bar: low = price for 25% IRR, mid = 22.5%, high = 20%.
   increase), as in the data pipeline.
 - The LBO has no transaction fees, no minimum cash and no dividends; interest
   is paid on the debt at the start of each year.
-
-## Screener (`screener.py`)
-
-Value investing: buy a good company for less than it is worth. The screener
-values all non-financial companies once (`python -m valuation.screener`, about
-30 minutes, result in `data/screener.csv`) and the app shows the table.
-
-| Group | Measures |
-|---|---|
-| Cheap, classic ratios | P/E, EV/EBITDA, EV/Sales, P/B, free cash flow yield |
-| Cheap, our models | DCF upside and ML multiple upside: value of the shares according to the model / market cap - 1 |
-| Good (quality) | return on assets, EBITDA margin, net debt / EBITDA (low is good), ML revenue growth forecast |
-
-Every measure is turned into a rank inside the sector (100 = cheapest or best
-of the sector). **Value score** = average rank of the 7 cheapness measures,
-**quality score** = average rank of the 4 quality measures. Ranks are used
-because raw numbers cannot be compared across industries and because our DCF
-is conservative for almost all companies (see the limitations above): the
-question is which companies look best compared with similar ones, not whether
-the DCF is above the price. A cheap company with a low quality score may be a
-"value trap" (cheap for a reason). The table is a snapshot of the database and
-a starting point for research, not investment advice.
