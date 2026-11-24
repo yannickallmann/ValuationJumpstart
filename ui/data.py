@@ -30,6 +30,31 @@ from valuation.football_field import football_field
 GROWTH_REPORT_FILE = config.PROJECT_ROOT / "models" / "growth_model_report.json"
 PEER_REPORT_FILE = config.PROJECT_ROOT / "models" / "peer_models_report.json"
 
+# Files that change with every data update (metadata.json) or retraining (the
+# two reports). If one of them changes, all cached results are out of date.
+WATCHED_FILES = [config.CURRENT_DIR / "metadata.json", GROWTH_REPORT_FILE, PEER_REPORT_FILE]
+
+
+def files_version():
+    """The last change times of the watched files."""
+    return tuple(path.stat().st_mtime if path.exists() else 0.0 for path in WATCHED_FILES)
+
+
+@st.cache_data
+def version_of_cached_results():
+    """files_version() at the time the cached results were made. It is cached
+    itself, so it is forgotten together with them."""
+    return files_version()
+
+
+def forget_old_results():
+    """Forget all cached results if the data or the models changed on disk since
+    they were made (e.g. an update or a retraining from the command line while
+    the app was running). Without this, the app would show the old data until
+    it is restarted. Called at the start of every run of app.py."""
+    if version_of_cached_results() != files_version():
+        st.cache_data.clear()
+
 
 @st.cache_data(show_spinner="Loading the company database ...")
 def load_companies():
