@@ -39,6 +39,18 @@ logger = logging.getLogger(__name__)
 # Interest rates (FRED)
 # ---------------------------------------------------------------------------
 
+# 10-year yields of the other European currencies (the screener added many
+# Swedish, Danish, Norwegian and Polish companies). Downloaded together with
+# config.FRED_SERIES. Without them, a Polish company would be discounted with
+# the German rate (about 3% instead of about 6%).
+MORE_BOND_YIELDS = {
+    "IRLTLT01SEM156N": "Sweden 10-year government bond yield (monthly, %)",
+    "IRLTLT01DKM156N": "Denmark 10-year government bond yield (monthly, %)",
+    "IRLTLT01NOM156N": "Norway 10-year government bond yield (monthly, %)",
+    "IRLTLT01PLM156N": "Poland 10-year government bond yield (monthly, %)",
+}
+
+
 def download_fred_series(series_id):
     """Download one FRED series as a table with columns date, series, value.
 
@@ -77,7 +89,7 @@ def load_previous_series(series_id):
 
 
 def download_macro():
-    """Download all FRED series from config.FRED_SERIES.
+    """Download all FRED series from config.FRED_SERIES and MORE_BOND_YIELDS.
 
     Returns (macro table, list of warning texts). If a series fails we reuse
     the old values from data/current so that one hanging website does not
@@ -85,7 +97,8 @@ def download_macro():
     """
     tables = []
     warnings = []
-    for series_id, description in config.FRED_SERIES.items():
+    all_series = {**config.FRED_SERIES, **MORE_BOND_YIELDS}
+    for series_id, description in all_series.items():
         try:
             table = download_fred_series(series_id)
         except Exception as error:
@@ -138,6 +151,8 @@ def download_fx(currencies):
     rate_dates = {"USD": date.today().isoformat()}
 
     # Step 2: download the last days of all FX rates in one request (3 tries).
+    # threads=False: Yahoo asked in parallel sometimes leaves out single
+    # tickers without an error, so we also try again if any rate is missing.
     if main_currencies:
         fx_tickers = []
         for currency in main_currencies:
@@ -145,10 +160,12 @@ def download_fx(currencies):
         closes = pd.DataFrame()
         for attempt in range(3):
             try:
-                closes = yf.download(fx_tickers, period="5d", progress=False, auto_adjust=False)["Close"]
+                closes = yf.download(fx_tickers, period="5d", progress=False, auto_adjust=False,
+                                     threads=False)["Close"]
                 if isinstance(closes, pd.Series):  # only one currency
                     closes = closes.to_frame(fx_tickers[0])
-                if not closes.empty:
+                all_there = all(t in closes.columns and closes[t].notna().any() for t in fx_tickers)
+                if all_there:
                     break
             except Exception as error:
                 logger.warning("FX download attempt %d failed: %s", attempt + 1, error)

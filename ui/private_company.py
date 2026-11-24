@@ -168,7 +168,7 @@ def private_company_form():
                                       placeholder=industry_placeholder, disabled=sector is None)
     description = st.text_area(
         "What does the company do?", start["description"], height=170, placeholder=DESCRIPTION_PLACEHOLDER,
-        help="We compare the description with those of about 2,000 listed companies and take the most "
+        help="We compare the description with those of about 3,200 listed companies and take the most "
              "similar ones as peers for the ML multiple and the beta.")
 
     # --- 2. Revenue and EBITDA per year -----------------------------------------------

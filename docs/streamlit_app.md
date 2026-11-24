@@ -19,8 +19,10 @@ by step, is in [app_development_log.md](app_development_log.md).
 * DCF tab: a chart of the yearly free cash flows (grey) and their present
   values (indigo), the terminal value and the enterprise value.
 * Screener: only reported figures, no scores. Each criterion has a switch and
-  "at least" / "at most" boxes (`ui/tab_screener.py`; `valuation/screener.py`
-  and `data/screener.csv` are no longer used by the app).
+  "at least" / "at most" boxes (`ui/tab_screener.py`). The old score screener
+  (`valuation/screener.py`, `data/screener.csv`) was deleted.
+* Multiples tab: two charts show why each peer was chosen (description
+  part and figures part of the distance, and a map of all companies).
 * Sidebar: a "Data" box with the date of the data and a button that starts
   the data pipeline as a separate process (`ui/data_update.py`).
 * Private company: a Multiples tab (peers from the typed-in description and
@@ -99,7 +101,7 @@ can only be opened once the step before it is done (`show_sidebar()` in
 | Start | "What is a company worth?": three choices, each a block with a button | `app.py` |
 | Listed company | 1. choose a company (the box starts empty) 2. check the assumptions 3. the valuation | `ui/pick_company.py`, `ui/assumptions.py`, the `ui/tab_*.py` files |
 | Private company | 1. an empty form. Required (red star): name, region, sector, industry, revenue and EBITDA of the latest year, net debt. Without a star: revenue and EBITDA of the 2 years before (better growth forecast) and a description (better peers). "Continue" lists what is missing 2. check the assumptions 3. the valuation | `ui/private_company.py`, then the same as above |
-| Screener | 1. how to search: our value and quality scores, or your own criteria 2. the settings of that choice plus name, region, sector and size 3. a chart, a table, and a button "Value this company" that opens step 2 of a listed company | `ui/tab_screener.py`, table from `valuation/screener.py` |
+| Screener | 1. switch on the criteria you want and type in the limits ("at least" / "at most") 2. the companies that fit, as a table, and a button "Value this company" that opens step 2 of a listed company | `ui/tab_screener.py`, figures from the company database |
 
 The valuation (step 3) has one tab per method, and the Football Field, which
 puts all methods together, comes last:
@@ -164,7 +166,7 @@ terminal value) or a market standard (equity risk premium, LBO debt).
 | `ui/formatting.py` | Turns numbers into readable text, used by all tabs: `fmt_money` (e.g. "USD 478.8 bn"), `fmt_pct`, `fmt_multiple` (e.g. "18.5x"), `money_scale` (billions or millions for chart axes), `is_number`; missing values become "n/a" |
 | `ui/pick_company.py` | `pick_company()`: region filter + company list (step 1); `company_of(ticker)`: one row of `companies.csv` as a dict |
 | `ui/private_company.py` | The form for a private company, `stored_private_company()`, and the Inputs tab |
-| `ui/tab_screener.py` | The screener: search settings, chart, table, "Value this company" |
+| `ui/tab_screener.py` | The screener: criteria with switches and limits, table, "Value this company" |
 | `ui/tab_football_field.py` | Football Field tab: draws the bars (range, base-case tick, values at the ends, current EV line) and their warnings; it computes nothing itself |
 | `valuation/` | The valuation methods (no Streamlit, only computing): `inputs.py`, `market_bars.py`, `dcf.py`, `lbo.py`, `football_field.py`; see [valuation.md](valuation.md) |
 | `ui/tab_overview.py` | Overview tab: name, sector, industry, region; financials of the last fiscal year; market figures of today; business description |
@@ -183,7 +185,7 @@ terminal value) or a market standard (equity risk premium, LBO debt).
 | One file or several | `app.py` for the frame + one file per tab in `ui/` | Each file stays short and easy to follow; a new method (e.g. DCF) only needs its own tab file, so team members do not edit the same file |
 | Folder name `ui/` (not `app/`) | `ui/` | A folder `app/` next to the file `app.py` can confuse Python imports |
 | AI notice | A comment at the top of every new file | Course rule: AI-generated code must be cited in the source code (wording may still change) |
-| Company selection | One list with search (`st.selectbox`), entries "Name (TICKER)" | With about 2,250 companies, typing a few letters is the fastest way to find one |
+| Company selection | One list with search (`st.selectbox`), entries "Name (TICKER)" | With about 3,200 companies, typing a few letters is the fastest way to find one |
 | Region filter | Optional filter All / US / Europe / Switzerland above the list | Shorter list; shows that the database covers three regions |
 | Company at start | None (the box starts empty) | The user decides what to value; nothing is computed before a company is chosen |
 | Banks and insurers | In the list, with a warning | Hiding them would confuse a user who searches for e.g. UBS; the warning explains that EV multiples and a cash flow DCF do not fit them |

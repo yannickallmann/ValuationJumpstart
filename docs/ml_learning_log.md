@@ -29,8 +29,11 @@ is closer to the actual value than the classic peer median.
 | P3 | Description (text) | TF-IDF + SVD vs sentence embeddings, as features and for peers | similarity median 6.75x (no text) -> 6.48x (TF-IDF), 6.50x (embeddings) | TF-IDF + SVD |
 | P4 | Similarity peers | Peers by description + financials, tuned weights and k | industry median 7.20x -> similarity + Ridge 6.33x, 57.2% closer | Default for EV/EBITDA, EV/Revenue, beta |
 | P5 | Neural network | MLP vs Ridge vs gradient boosting, same splits | EV/EBITDA: Ridge 6.33x, boosting 6.22x, MLP 6.51x (train 3.87x); EV/Revenue: 1.76x / 1.65x / 1.71x | Not used: no gain, overfits, worst in Switzerland |
+| P6 | Learning the peer distance | (a) one tuned weight each for text, size, margin, growth, debt, sector and k; (b) gradient boosting on 340,000 company pairs predicts how different two multiples are ("metric learning"), with and without the company's own levels | EV/EBITDA similarity median: today 6.48x -> (a) 6.42x, (b) 6.61x / 6.56x | Not used: (a) only 1% better (rule: > 3%), (b) worse |
+| P7 | Better text for the peers | Automatic search over the text settings (SVD 25/50/100/200 numbers or none, word filter max_df 0.1-0.9, word stems, letter pieces), an industry profile from a classifier, and a text-implied multiple as an extra Ridge feature | similarity median (same test setup): today's setting 6.51x -> automatic search 6.47x, industry profile 6.61x, everything combined 6.38x; similarity + Ridge 6.33x -> 6.32x with the text-implied multiple | Not used: each about 1%, combined 1.6%, below the 3% rule |
 | S1 | Simplification: growth model | Code made shorter and linear (1,441 -> 1,053 lines): feature-variant comparison, squared-error boosting and company + time split removed from the code, tuning done with scikit-learn's `GridSearchCV` | identical: 8.58 pp company split, 9.39 pp time split, same forecasts | Old code in git commit `3d69140`; results stay in the docs |
 | S2 | Simplification: peer models and data pipeline | Code restructured for readers with little programming experience: a "how to read this file" map in every file, duplicated functions merged, legacy fallbacks removed, plain Python instead of compact idioms. Nothing removed from the models or the evaluation | identical: every number of `peer_models_report.json`, 128 example results of `predict_peer`, all 9 pipeline tables | `ml/experiments.py` and the download code were adapted but not re-run |
+| D5 | More companies: European mid and small caps + large US companies outside the S&P | Yahoo screener added: 2,245 -> 3,233 companies (Europe 540 -> 1,381, US 1,501 -> 1,648); risk-free rate by reporting currency; download fix for silently missing prices; all models retrained | growth company split 8.58 -> 7.80 pp, strictest 9.43 -> 9.54 pp (sector median 10.18 -> 10.49); EV/EBITDA similarity + Ridge 6.33x -> 5.99x (per region about the same: US 6.82x -> 6.96x, Europe 4.47x -> 4.61x, CH 6.73x -> 6.43x); EV/Revenue 1.76x -> 1.77x; beta 0.194 -> 0.205 | Same methods, same ranking; experiments of `ml/experiments.py` repeated, all decisions hold; Swiss growth forecast not better than the sector median |
 
 ## Chronological log
 
@@ -200,6 +203,160 @@ penalty.
 **Decision.** Not used. On noisy tabular data with a strong anchor (the peer
 median), a flexible neural network overfits and gains nothing.
 
+### Peer models, iteration 6: learning the distance (22 Nov 2026)
+
+**Question.** The distance behind the similarity peers is a fixed formula:
+50% text, 50% the four figures (each counts the same), plus a sector penalty.
+Can the model learn a better distance itself?
+
+**What we tried** (EV/EBITDA, main split, 7,003 test rows, a one-off script
+that is not part of the project; the text model and the standardization are
+refitted without the test companies in every fold, as in the project):
+* (a) **Learned weights**: one weight each for text, size, EBITDA margin,
+  growth, net debt / EBITDA, other sector and the number of peers k, tuned on
+  the training rows by trying one weight after the other (coordinate search).
+* (b) **Learned distance ("metric learning")**: for 340,000 pairs of training
+  companies (each with its 40 closest companies and 20 random ones), gradient
+  boosting predicts |log multiple A - log multiple B| from how different the
+  two are (text distance, the gap on each figure, other sector) and, in a
+  first version, from the company's own levels. The peers are the companies
+  with the smallest predicted gap.
+
+**Result.** The setup reproduced today's number exactly (6.48x).
+
+| Method | MAE | Median error | MAE in logs |
+|---|---|---|---|
+| Today's distance | 6.48x | 3.73x | 0.411 |
+| (a) Learned weights | 6.42x | 3.68x | 0.407 |
+| (b) Learned distance, with own levels | 6.61x | 3.89x | 0.420 |
+| (b) Learned distance, without own levels | 6.56x | 3.75x | 0.417 |
+
+The learned weights were similar in all 5 folds: debt counts 2 to 4 times
+as much as size and margin, the text stays at 40-50%, and the same sector
+adds almost nothing. The first learned distance relied mostly on the
+company's OWN debt and margin: they say how spread out the multiples of such
+a company are, but not which candidate is the better peer.
+
+**Decision.** Not used. (a) is only 1% better (our rule: > 3%), (b) is worse.
+The gap between two multiples is so noisy (median error 3.7x) that the pairs
+teach little beyond "similar debt and a similar description", which the
+simple formula already uses. The tuned 50/50 and k = 8 were chosen in every
+fold.
+
+### Peer models, iteration 7: better text (22 Nov 2026)
+
+**Question.** Can the description part be improved without new data, and
+can the settings be found automatically instead of by hand?
+
+**What we tried** (EV/EBITDA, main split, one-off scripts that are not part
+of the project; the text models are fitted only on the training companies):
+* **Automatic search over the text settings.** For every fold, every
+  variant gets its own text weight and k tuned on the training rows, and the
+  variant with the smallest TRAINING error is chosen automatically. Variants:
+  SVD to 25, 50, 100 or 200 numbers or no SVD at all; the word filter max_df
+  (words in more than this share of descriptions are dropped) at 0.1, 0.25,
+  0.5 or 0.9; words cut to their stem by simple suffix rules; TF-IDF of
+  pieces of 3-5 letters instead of words (finds shared stems by itself).
+* **Industry profile (idea 5).** A logistic regression predicts the Yahoo
+  industry from the words; the description vector is the predicted
+  probability of every industry (out-of-fold for the training companies).
+* **Text-implied multiple (idea 4).** A Ridge regression on the words learns
+  which words go with a high or low EV/EBITDA (relative to the same year,
+  only training companies and years <= 2018). Its prediction minus the peer
+  median became one more feature of the ML adjustment.
+
+**Result.**
+
+| Variant | Similarity peer median |
+|---|---|
+| Today's setting (50 numbers, max_df 0.5) in the same setup | 6.51x |
+| Automatic search (chose 100 numbers, max_df 0.5 in 3 of 5 folds) | 6.47x |
+| Best single variant on the TEST rows (100 numbers, max_df 0.1) | 6.41x |
+| Word stems / letter pieces | 6.47x / 6.46x (no SVD) |
+| Industry profile / words + profile | 6.61x / 6.47x |
+
+The training errors of all word variants differ by less than 2%, so the
+search cannot tell them apart reliably; the "best" variant on the test rows
+would be picked by looking at the test data (overfitting the test). The
+text-implied multiple correlates 0.38-0.48 with a company's real multiple,
+but similarity peers + Ridge only went from 6.33x to 6.32x (industry peers +
+Ridge 6.86x -> 6.80x): the similarity peers already share the description,
+so the words add little that the peer median does not know.
+
+**All together.** One automatic search over everything at once (text
+variant, SVD size, word filter, text weight, one weight per figure, sector
+penalty, k), changing one setting at a time on the training rows until
+nothing improves: 6.48x -> 6.38x (-1.6%, median error 3.73x -> 3.72x).
+The search chose almost the same in every fold: 100 numbers, text weight
+0.5, k = 8, and debt weighted 2 to 8 times as much as size, margin and
+growth. The small gains partly add up, but the total stays below 3%.
+
+**Decision.** Not used: each change is within about 1%, all together 1.6%,
+below the 3% rule.
+Together with iteration 3 (MiniLM) and iteration 6 (learned distance): the
+text representation is not the bottleneck; the remaining error is the
+spread of multiples among similar companies.
+
+### Data version of 23 Nov 2026: more companies, everything retrained
+
+**Why.** Europe only had the STOXX 600 (large companies) while the US had
+large, mid and small caps, so the data was skewed. And the S&P indices leave
+out large US companies such as recent IPOs (SpaceX) and companies without
+profits (Cloudflare). Both were added with Yahoo's stock screener (see
+[data_pipeline.md](data_pipeline.md)): 3,233 companies instead of 2,245.
+At the same time the risk-free rate (a growth feature and the DCF input)
+became the yield of the company's reporting currency, with Swedish, Danish,
+Norwegian and Polish yields added.
+
+**A data bug found by looking at the results.** The first retraining had
+fewer US EV/EBITDA rows than before (9,966 instead of 14,171) although no
+US company was removed. Cause: Yahoo's parallel price download silently
+skipped about 15% of the tickers (TSLA, UPS, ...), so 441 US companies had
+no price history, no historic multiples and no beta. Fixed in the download
+(retry one by one) and in the validation (the update now stops if fewer
+than 90% of a region's companies have prices). Lesson: compare the row
+counts before and after every data change, not only the errors.
+
+**Results** (same code and tests as before):
+
+| Model | Test | Old database | New database |
+|---|---|---:|---:|
+| Growth (boosting) | company split | 8.58 pp (sector median 10.61) | 7.80 pp (sector median 9.94) |
+| Growth (boosting) | strictest (company + time) | 9.43 pp (sector median 10.18) | 9.54 pp (sector median 10.49) |
+| EV/EBITDA, similarity + Ridge | company + time | 6.33x (US 6.82x / Europe 4.47x / CH 6.73x) | 5.99x (US 6.96x / Europe 4.61x / CH 6.43x) |
+| EV/Revenue, similarity + Ridge | company + time | 1.76x | 1.77x |
+| Unlevered beta, similarity + Ridge | company split | 0.194 | 0.205 |
+
+**How to read it.** The test mix changed: European rows are only test rows
+in the strict split, and there are now 3,795 of them instead of 1,436.
+Their multiples are lower, so their errors in "turns" are smaller, which
+lowers the overall EV/EBITDA error. Per region the errors stayed about the
+same, and the ranking of all methods is unchanged, so no decision changes.
+Growth: Europe looks worse (6.39 -> 9.70 pp) because the new mid and small
+caps grow less steadily (the sector median got worse too, 8.14 -> 10.76);
+the model still beats it without an offset. Switzerland is the weak spot:
+with all 163 Swiss companies tested once (5-fold cross-validation) the model
+is about as good as the sector median (12.2 vs 12.0 pp) and both forecast
+about 5 pp too much.
+
+**The comparison experiments, repeated** (`ml/experiments.py`, run of 24 Nov
+2026, 1 h 54 min, main split, EV/EBITDA similarity + Ridge unless noted).
+Every earlier decision holds on the new database:
+
+| Experiment | Old database | New database | Decision |
+|---|---|---|---|
+| Data filter: flagged rows dropped vs kept | -12.1% vs -12.5% against the industry median | -13.1% vs -12.4% | keep dropping them |
+| Text: none / TF-IDF / sentence embeddings | 6.62x / **6.33x** / 6.37x | 6.29x / **5.99x** / 6.04x | TF-IDF |
+| Text for beta (company split) | 0.225 / **0.194** / 0.198 | 0.235 / **0.207** / 0.209 | TF-IDF |
+| Neural network vs Ridge vs boosting vs similarity median | 6.51x / 6.33x / 6.22x / 6.48x | 6.18x / 5.98x / 5.94x / 6.11x | no neural network |
+| Neural network in Switzerland (similarity / industry peers) | 7.38x / 8.86x | 6.77x / 7.22x | worst there on both |
+
+Only one detail changed: for EV/Revenue the neural network is no longer a
+bit better than Ridge (1.77x vs 1.76x; old 1.71x vs 1.76x). The one-off
+tests of P6 and P7 (learned peer distance, better text settings) were
+separate scripts and were not repeated; they gave less than the 3% our rule
+asks for, and nothing in the new data suggests a bigger gain.
+
 ## What we learned
 
 1. **Baselines first.** Every model was compared with simple rules (sector
@@ -230,4 +387,6 @@ median), a flexible neural network overfits and gains nothing.
 7. **Simple can beat fancy.** TF-IDF beat neural sentence embeddings, and
    Ridge is within 0.1x of gradient boosting. For a student valuation app,
    explainability (the waterfall) was worth more than the last 1-2% of
-   accuracy.
+   accuracy. Learning the peer distance itself (iteration 6) did
+   not beat the simple 50/50 formula either, and neither did tuning the
+   text model, word stems or an industry profile (iteration 7).

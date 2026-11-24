@@ -88,6 +88,9 @@ PEER_LIST_COLUMNS = [
     "ticker", "name", "region", "country", "sector", "industry", "similarity", "text_similarity",
     "ev_ebitda", "ev_revenue", "beta_unlevered", "beta_adjusted", "debt_to_equity_market",
     "ebitda_margin", "revenue_growth_1y", "revenue_usd", "market_cap_usd",
+    # The parts of the similarity distance (ml/predict_peer.distance_parts_for_app).
+    "text_distance", "financial_distance", "text_part", "financial_part", "sector_part",
+    "gap_log_revenue_usd", "gap_ebitda_margin", "gap_growth", "gap_net_debt_to_ebitda",
 ]
 
 

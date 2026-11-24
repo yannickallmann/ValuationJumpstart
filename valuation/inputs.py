@@ -58,15 +58,6 @@ RATIOS_FROM_INDUSTRY = ["da_pct_revenue", "capex_pct_revenue", "nwc_change_pct_r
 # Currency of a private company if it does not say otherwise.
 DEFAULT_CURRENCY_PER_REGION = {"US": "USD", "Switzerland": "CHF", "Europe": "EUR"}
 
-# The 10-year government bond yield of the CURRENCY the cash flows are in
-# (FRED series in macro.csv). A company with no match uses its region's series.
-RATE_SERIES_PER_CURRENCY = {
-    "USD": "DGS10",
-    "CHF": "IRLTLT01CHM156N",
-    "EUR": "IRLTLT01DEM156N",      # German Bund = the usual risk-free rate for euros
-    "GBP": "IRLTLT01GBM156N",
-}
-
 
 def to_number(value):
     """A value from the CSV as a float (NaN if it is missing or not a number)."""
@@ -229,10 +220,9 @@ def complete_inputs(inputs):
         fx_rates = gf.fx_per_currency(load_data.load_fx())
         inputs["fx_to_usd"] = fx_rates.get(inputs["currency"], np.nan)
     if inputs.get("risk_free_rate") is None:
-        # The rate of the currency of the cash flows (else of the region).
-        series = RATE_SERIES_PER_CURRENCY.get(inputs["currency"])
-        if series is None:
-            series = gf.RATE_SERIES_PER_REGION.get(inputs["region"], "DGS10")
+        # The 10-year yield of the currency of the cash flows, else of the
+        # region (the table is gf.RATE_SERIES_PER_CURRENCY), else the US one.
+        series = gf.rate_series_for(inputs["currency"], inputs["region"]) or "DGS10"
         inputs["risk_free_rate"] = float(load_data.latest_risk_free_rate(series))
         inputs["risk_free_rate_series"] = series
 

@@ -141,7 +141,10 @@ def company_and_metrics(ticker, inputs, context):
 def similar_peers(universe, company, metrics, vector, context, settings, region_filter):
     """The k most similar companies of the universe (similarity_peers.find_peers).
 
-    Returns (peers table with the columns similarity, text_similarity, distance; level text).
+    Returns (peers table, level text, all candidates). The peers table has the
+    columns similarity, text_similarity, distance and the parts of the distance
+    (see distance_parts_for_app). "All candidates" has the text distance and the
+    financial distance of EVERY company that could be a peer, for the map in the app.
     """
     # Who can be a peer: everybody except the company itself (and its other share class).
     candidates = universe
@@ -174,7 +177,50 @@ def similar_peers(universe, company, metrics, vector, context, settings, region_
     peers["distance"] = distances
     peers["similarity"] = np.clip(1.0 - distances, 0.0, 1.0)
     peers["text_similarity"] = text_similarity if vector is not None else np.nan
-    return peers, level
+
+    # For the app: what made each company close or far (both parts of the distance).
+    parts = distance_parts_for_app(vector, company_z, company.get("sector"), candidate_vectors, candidate_z,
+                                   candidates["sector"].to_numpy(dtype=object), settings)
+    for column, values in parts.items():
+        peers[column] = values[positions]
+    all_candidates = pd.DataFrame({"ticker": candidates["ticker"], "name": candidates["name"],
+                                   "text_distance": parts["text_distance"],
+                                   "financial_distance": parts["financial_distance"]})
+    return peers, level, all_candidates
+
+
+def distance_parts_for_app(vector, company_z, company_sector, candidate_vectors, candidate_z,
+                           candidate_sectors, settings):
+    """The parts of the distance to every candidate, so the app can show WHY a peer was chosen.
+
+    Same formula as similarity_peers.combine:
+        distance = text_weight x text distance + (1 - text_weight) x financial distance
+                 + sector_penalty x (1 if another sector)
+    Returns a dict of arrays (one value per candidate):
+        text_distance, financial_distance   the two distances (0 = identical, about 1 = random pair)
+        text_part, financial_part, sector_part   their weighted shares of the total distance
+        gap_<metric>                        how far apart the company and the candidate are on each
+                                            financial figure, in standard deviations
+    Without a description the text is not used (text weight 0), as in find_peers.
+    """
+    text_weight = settings["text_weight"]
+    if vector is None:
+        text_weight = 0.0
+        text_distance = np.zeros(len(candidate_z))
+    else:
+        text_distance = sp.text_distance(np.asarray(vector)[None, :], candidate_vectors)[0]
+    financial_distance = sp.financial_distance(np.asarray(company_z)[None, :], candidate_z)[0]
+    different_sector = (np.asarray(candidate_sectors, dtype=object) != company_sector).astype(float)
+    parts = {
+        "text_distance": text_distance,
+        "financial_distance": financial_distance,
+        "text_part": text_weight * text_distance,
+        "financial_part": (1 - text_weight) * financial_distance,
+        "sector_part": settings["sector_penalty"] * different_sector,
+    }
+    for number, metric in enumerate(sp.SIMILARITY_METRICS):
+        parts[f"gap_{metric}"] = np.abs(np.asarray(candidate_z)[:, number] - company_z[number])
+    return parts
 
 
 def own_peers(universe, company, metrics, vector, context, bundle, peer_tickers):
@@ -190,7 +236,7 @@ def own_peers(universe, company, metrics, vector, context, bundle, peer_tickers)
     if bundle["peer_method"] == "similarity":
         # Rank ALL companies by similarity (k = all), then keep the chosen ones.
         settings = dict(bundle["similarity_settings"], k=len(universe))
-        ranked, _ = similar_peers(universe, company, metrics, vector, context, settings, None)
+        ranked, _, _ = similar_peers(universe, company, metrics, vector, context, settings, None)
     else:
         ranked = universe
     ranked = ranked[ranked["ticker"] != company.get("ticker")]
@@ -261,14 +307,15 @@ def run_model(metric, bundle, ticker, inputs, region_filter, peer_tickers=None):
 
     # 2. Its peers (never the company itself) and their median.
     universe = pg.peer_universe(context["companies"], metric)
+    all_candidates = None                   # filled by the similarity search (for the map in the app)
     if peer_tickers is not None:
         peers, level, left_out = own_peers(universe, company, metrics, vector, context, bundle, peer_tickers)
         if left_out:
             warnings.append(f"We left out some of your peers, because they have no usable "
                             f"{TARGET_NAMES[metric]} (or are the company itself): {', '.join(left_out)}.")
     elif bundle["peer_method"] == "similarity":
-        peers, level = similar_peers(universe, company, metrics, vector, context,
-                                     bundle["similarity_settings"], region_filter)
+        peers, level, all_candidates = similar_peers(universe, company, metrics, vector, context,
+                                                     bundle["similarity_settings"], region_filter)
     else:
         peers, level = pg.select_peers(universe, company["sector"], company.get("industry"),
                                        region_filter=region_filter, exclude_ticker=company.get("ticker"),
@@ -313,6 +360,9 @@ def run_model(metric, bundle, ticker, inputs, region_filter, peer_tickers=None):
         "peer_quartiles": peer_quartiles,
         "peers": pg.peer_list(peers, metric,
                               sort_by="similarity" if bundle["peer_method"] == "similarity" else None),
+        # Text and financial distance of every possible peer (similarity search only, else None).
+        "similarity_map": None if all_candidates is None else all_candidates.to_dict("list"),
+        "similarity_settings": bundle.get("similarity_settings"),
         "adjusted": adjusted,
         "contributions": contributions,
         "contributions_detail": dict(parts, typical_gap=constant),

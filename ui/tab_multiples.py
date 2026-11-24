@@ -43,7 +43,7 @@ import streamlit as st
 from ui.data import (company_label, company_logo, load_companies, load_peer_report, own_peers, peer_multiple,
                      private_peer_multiple, similarity_settings)
 from ui.formatting import fmt_multiple, fmt_pct, is_number
-from ui.style import GREEN, RED, BLUE, hint, style_chart
+from ui.style import ACCENT, ACCENT_LIGHT, BLUE, BLUE_LIGHT, GREEN, GREY, RED, YELLOW, hint, style_chart
 
 # The two switches: text shown to the user -> value for ml/predict_peer.py.
 METRICS = {"EV/EBITDA": "ev_ebitda", "EV/Revenue": "ev_revenue"}
@@ -115,6 +115,8 @@ def render(company):
         edit_peers(company, result, metric)
     else:
         show_peers(company, result, metric)
+        if result["peer_count"] > 0:
+            show_peer_choice(company, result, metric)
 
     if result["peer_count"] > 0:
         show_ml_story(company, result, metric, chosen_peers is not None)
@@ -264,6 +266,123 @@ def show_peers(company, result, metric):
         if col_back.button("Back to the model's peers", key="peer_back"):
             remove_own_peers(ticker)
             st.rerun()
+
+
+def show_peer_choice(company, result, metric):
+    """Two charts that show WHY the similarity search chose these peers:
+    1. per peer, how its distance splits into the description part and the figures part,
+    2. a map of all possible peers: text distance against financial distance."""
+    peers = [peer for peer in result["peers"] if is_number(peer.get("text_part"))]
+    if result["peer_method"] != "similarity" or not peers:
+        return
+    peers = sorted(peers, key=lambda peer: peer.get("distance", 0))       # closest first
+    settings = result.get("similarity_settings") or similarity_settings(metric)
+    text_weight = settings["text_weight"]
+    has_description = any(peer["text_distance"] > 0 for peer in peers)
+    if not has_description:
+        text_weight = 0.0         # without a description, only the figures count
+
+    st.markdown("**Why these peers? Description against figures**")
+    hint(f"Every company gets a distance to {company['name']}: {text_weight:.0%} comes from the business "
+         f"description and {1 - text_weight:.0%} from the financial figures. A shorter bar means a closer "
+         f"peer. Move the mouse over a bar to see which figures are close and which are not.")
+    show_distance_bars(peers)
+
+    # The map needs both distances, so we only show it when there is a description.
+    if result.get("similarity_map") and has_description:
+        st.markdown("**All possible peers on one map**")
+        hint("Each grey dot is a company of our database. Further left means a more similar description, "
+             "further down means more similar figures. The model takes the companies closest to the star "
+             "in the bottom left corner. The dashed line shows how far it went: every company below the "
+             "line was close enough. Its slope shows the trade-off: a weaker description can be made up "
+             "by closer figures. The numbers are the same as in the bars above. We zoom in on the corner, "
+             "a double-click on the map shows all companies.")
+        show_similarity_map(company, result["similarity_map"], peers, text_weight)
+
+
+def show_distance_bars(peers):
+    """Stacked horizontal bars: text part + financial part (+ sector part) = distance of each peer."""
+    # The same numbers as on the map: 1 = the closest peer.
+    names = [f"{number}. {peer['name'][:34]}" for number, peer in enumerate(peers, start=1)]
+    hover_texts = [distance_hover(peer) for peer in peers]
+    figure = go.Figure()
+    figure.add_bar(y=names, x=[peer["text_part"] for peer in peers], orientation="h",
+                   name="Business description", marker_color=ACCENT,
+                   hovertext=hover_texts, hoverinfo="text")
+    figure.add_bar(y=names, x=[peer["financial_part"] for peer in peers], orientation="h",
+                   name="Financial figures", marker_color=BLUE_LIGHT,
+                   hovertext=hover_texts, hoverinfo="text")
+    if any(peer.get("sector_part", 0) > 0 for peer in peers):
+        figure.add_bar(y=names, x=[peer.get("sector_part", 0) for peer in peers], orientation="h",
+                       name="Other sector", marker_color=GREY,
+                       hovertext=hover_texts, hoverinfo="text")
+    figure.update_layout(barmode="stack", height=110 + 34 * len(peers),
+                         xaxis_title="Distance to the company (0 = twin)",
+                         yaxis={"autorange": "reversed"},       # the closest peer on top
+                         legend={"orientation": "h", "y": 1.02, "yanchor": "bottom", "x": 0,
+                                 "traceorder": "normal"})
+    st.plotly_chart(style_chart(figure), width="stretch")
+
+
+def distance_hover(peer):
+    """The hover text of one peer: both distances and the gap on each financial figure."""
+    lines = [f"<b>{peer['name']}</b>",
+             f"Similarity {peer.get('similarity', 0):.2f} (distance {peer.get('distance', 0):.3f})",
+             f"Description: text distance {peer['text_distance']:.2f}, counts {peer['text_part']:.3f}",
+             f"Figures: financial distance {peer['financial_distance']:.2f}, counts {peer['financial_part']:.3f}"]
+    if peer.get("sector_part", 0) > 0:
+        lines.append(f"Other sector: counts {peer['sector_part']:.3f}")
+    lines.append("Gap on each figure (in standard deviations, 0 = the same):")
+    figure_names = {"gap_log_revenue_usd": "Size (revenue)", "gap_ebitda_margin": "EBITDA margin",
+                    "gap_growth": "Revenue growth", "gap_net_debt_to_ebitda": "Net debt / EBITDA"}
+    for column, label in figure_names.items():
+        if is_number(peer.get(column)):
+            lines.append(f"   {label}: {peer[column]:.1f}")
+    return "<br>".join(lines)
+
+
+def show_similarity_map(company, similarity_map, peers, text_weight):
+    """Scatter of all candidates (text distance, financial distance), the peers highlighted."""
+    candidates = pd.DataFrame(similarity_map)
+    peer_tickers = {peer["ticker"] for peer in peers}
+    others = candidates[~candidates["ticker"].isin(peer_tickers)]
+
+    figure = go.Figure()
+    figure.add_scatter(x=others["text_distance"], y=others["financial_distance"], mode="markers",
+                       name="Other companies", marker={"color": GREY, "size": 5, "opacity": 0.4},
+                       text=others["name"],
+                       hovertemplate="%{text}<br>text %{x:.2f}, figures %{y:.2f}<extra></extra>")
+    # The chosen peers, numbered like in the bar chart above (1 = the closest).
+    figure.add_scatter(x=[peer["text_distance"] for peer in peers],
+                       y=[peer["financial_distance"] for peer in peers], mode="markers+text",
+                       name="Chosen peers", marker={"color": ACCENT, "size": 16},
+                       text=[str(number) for number in range(1, len(peers) + 1)],
+                       textposition="middle center", textfont={"size": 10, "color": "white"},
+                       customdata=[peer["name"] for peer in peers],
+                       hovertemplate="%{text}. %{customdata}<br>text %{x:.2f}, figures %{y:.2f}"
+                                     "<extra></extra>")
+    figure.add_scatter(x=[0], y=[0], mode="markers", name=company["name"],
+                       marker={"color": YELLOW, "size": 14, "symbol": "star"},
+                       hovertemplate=company["name"] + "<extra></extra>")
+
+    # The dashed line: all points with the same distance as the furthest chosen peer,
+    # text_weight x text distance + (1 - text_weight) x financial distance = furthest.
+    furthest = max(peer["text_part"] + peer["financial_part"] for peer in peers)
+    x_max = float(candidates["text_distance"].max())
+    y_max = float(candidates["financial_distance"].max())
+    x_cut = furthest / text_weight if text_weight > 0 else x_max         # where the line meets the x axis
+    y_cut = furthest / (1 - text_weight) if text_weight < 1 else y_max    # where it meets the y axis
+    if 0 < text_weight < 1:
+        figure.add_scatter(x=[0, x_cut], y=[y_cut, 0], mode="lines", name="How far the model went",
+                           line={"color": ACCENT_LIGHT, "dash": "dash", "width": 1.5}, hoverinfo="skip")
+
+    # We zoom in on the corner around the line. A double-click on the map shows all companies.
+    figure.update_layout(height=540, xaxis_title="Text distance (description, 0 = same words)",
+                         yaxis_title="Financial distance (figures, 0 = same figures)",
+                         xaxis={"range": [-0.03, min(x_max, 1.8 * x_cut) * 1.03]},
+                         yaxis={"range": [-0.03, min(y_max, 1.8 * y_cut) * 1.03]},
+                         legend={"orientation": "h", "y": 1.02, "yanchor": "bottom", "x": 0})
+    st.plotly_chart(style_chart(figure), width="stretch")
 
 
 def edit_peers(company, result, metric):
@@ -424,7 +543,7 @@ the company we value. "Same industry" is the classic choice: all companies of
 the same industry.
 
 **The adjustment.** We trained a Ridge regression (a linear formula) on about
-16,000 company-years. It learned how far a company's multiple usually sits
+18,700 company-years. It learned how far a company's multiple usually sits
 above or below its peer median, depending on how the company differs from its
 peers: the growth forecast of our growth model, past growth, profitability,
 size, debt, investment, risk and the business description. It does not use the

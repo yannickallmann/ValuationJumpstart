@@ -9,7 +9,7 @@ For every ticker of the universe we download:
 and save it unchanged as data/raw_cache/<ticker>.json.
 
 Why a cache? Yahoo Finance limits how many requests we may send ("rate
-limit"). If we are blocked in the middle of the ~2250 companies, the next run
+limit"). If we are blocked in the middle of the ~3,500 companies, the next run
 skips all tickers that are already in the cache (younger than
 config.CACHE_MAX_AGE_DAYS) and continues where it stopped.
 
@@ -293,6 +293,12 @@ def download_all(tickers, force_refresh=False, progress=None):
 
 PRICE_COLUMNS = ["ticker", "date", "close", "adj_close", "split_ratio"]
 
+# Second and third try for tickers that got no monthly prices (see
+# download_price_history): how often, how long to pause first, chunk size.
+PRICE_RETRY_ROUNDS = 2
+PRICE_RETRY_PAUSE_SECONDS = 60
+PRICE_RETRY_CHUNK_SIZE = 20
+
 
 def batch_to_long_table(batch, chunk):
     """Turn the wide yf.download result into a long table.
@@ -331,8 +337,13 @@ def batch_to_long_table(batch, chunk):
     return pd.concat(rows, ignore_index=True)
 
 
-def download_price_chunk(chunk):
+def download_price_chunk(chunk, threads=True, wait_and_retry=True):
     """Download the monthly prices of up to ~100 tickers in one request (with retries).
+
+    threads=True asks Yahoo for the tickers in parallel (fast). threads=False
+    asks one after the other (slower, but more reliable, used for the retry).
+    wait_and_retry=False asks only once: an empty answer is then normal (a
+    delisted ticker), not a sign of the rate limit, so waiting would only cost time.
 
     actions=True also gives the columns "Dividends" and "Stock Splits".
     auto_adjust=False: "Close" is the real closing price, only adjusted for
@@ -340,7 +351,8 @@ def download_price_chunk(chunk):
     April 2014 is 21 USD, not 600 USD), "Adj Close" is adjusted for splits AND
     dividends.
     """
-    for attempt, wait in enumerate([0] + config.RATE_LIMIT_BACKOFF_SECONDS):
+    waits = [0] + config.RATE_LIMIT_BACKOFF_SECONDS if wait_and_retry else [0]
+    for attempt, wait in enumerate(waits):
         if wait > 0:
             logger.warning("Price download: waiting %d s before retry %d", wait, attempt)
             time.sleep(wait)
@@ -352,7 +364,7 @@ def download_price_chunk(chunk):
                 auto_adjust=False,
                 group_by="ticker",
                 progress=False,
-                threads=True,
+                threads=threads,
                 actions=True,
             )
             long_table = batch_to_long_table(batch, chunk)
@@ -382,6 +394,26 @@ def download_price_history(tickers, progress=None):
         progress(f"Downloading monthly prices for tickers {start + 1}-{start + len(chunk)}", start / max(len(tickers), 1))
         all_tables.append(download_price_chunk(chunk))
         time.sleep(random.uniform(config.DELAY_BETWEEN_TICKERS_MIN, config.DELAY_BETWEEN_TICKERS_MAX))
+
+    # The parallel request does not raise an error when Yahoo refuses some
+    # tickers: it answers "possibly delisted" (in Nov 2026 about 15% of every
+    # chunk, e.g. TSLA and UPS). So we ask again for every ticker without
+    # prices, after a pause, one ticker after the other (threads=False), which
+    # worked for all of them in a test. Really delisted tickers stay empty.
+    for retry in range(1, PRICE_RETRY_ROUNDS + 1):
+        with_prices = set()
+        for table in all_tables:
+            with_prices.update(table.loc[table["close"].notna(), "ticker"])
+        missing = [ticker for ticker in tickers if ticker not in with_prices]
+        if not missing:
+            break
+        logger.warning("Monthly prices missing for %d tickers, retry %d after %d s",
+                       len(missing), retry, PRICE_RETRY_PAUSE_SECONDS)
+        time.sleep(PRICE_RETRY_PAUSE_SECONDS)
+        for start in range(0, len(missing), PRICE_RETRY_CHUNK_SIZE):
+            all_tables.append(download_price_chunk(missing[start:start + PRICE_RETRY_CHUNK_SIZE], threads=False,
+                                                   wait_and_retry=False))
+            time.sleep(random.uniform(config.DELAY_BETWEEN_TICKERS_MIN, config.DELAY_BETWEEN_TICKERS_MAX))
 
     if all_tables:
         long_table = pd.concat(all_tables, ignore_index=True)
@@ -415,7 +447,7 @@ def download_index_history(progress=None):
     columns = ["region", "index_ticker", "date", "close", "adj_close"]
     index_tickers = list(config.MARKET_INDEX_BY_REGION.values())
     progress("Downloading monthly prices of the market indices", 0.0)
-    long_table = download_price_chunk(index_tickers)
+    long_table = download_price_chunk(index_tickers, threads=False)   # only 3 tickers: no parallel request needed
 
     tables = []
     for region, index_ticker in config.MARKET_INDEX_BY_REGION.items():

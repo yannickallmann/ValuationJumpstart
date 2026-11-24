@@ -22,8 +22,9 @@ HOW TO READ THIS FILE
     5. check_macro_and_fx()        interest rate is recent, all FX rates exist
     6. check_financials_history()  the long history (SEC + Yahoo)
     7. check_multiples_history()   the historic multiples
-    8. check_betas()               our own beta
-    9. check_against_current()     not much smaller than the current database
+    8. check_price_history()       most companies have monthly prices
+    9. check_betas()               our own beta
+   10. check_against_current()     not much smaller than the current database
     All limits (e.g. "at least 85% downloaded") are settings in config.py.
 """
 
@@ -34,6 +35,7 @@ import numpy as np
 import pandas as pd
 
 import config
+from data_pipeline import macro as macro_step
 
 # Every file that must exist in the new database and its required columns.
 REQUIRED_COLUMNS = {
@@ -173,7 +175,7 @@ def check_macro_and_fx(tables, report):
             report["errors"].append(f"Latest US 10-year yield is {age_days} days old")
         if not (config.RISK_FREE_RATE_MIN <= latest["value"] <= config.RISK_FREE_RATE_MAX):
             report["errors"].append(f"US 10-year yield {latest['value']}% is not plausible")
-    for series_id in config.FRED_SERIES:
+    for series_id in list(config.FRED_SERIES) + list(macro_step.MORE_BOND_YIELDS):
         if series_id not in set(macro["series"]):
             report["warnings"].append(f"Macro series {series_id} is missing")
 
@@ -298,6 +300,27 @@ def check_multiples_history(tables, report):
         )
 
 
+# Share of companies that must have a monthly price history. Without it a
+# company has no historic multiples (ML training rows) and no own beta.
+# Yahoo can silently skip tickers when it throttles us (Nov 2026: 441 US
+# companies), so this is an error, not a warning.
+MIN_SHARE_WITH_PRICE_HISTORY = 0.9
+
+
+def check_price_history(tables, report):
+    """Most companies of every region have monthly prices (prices_monthly.csv)."""
+    companies = tables["companies.csv"]
+    with_prices = set(tables["prices_monthly.csv"]["ticker"])
+    for region, group in companies.groupby("region"):
+        share = float(group["ticker"].isin(with_prices).mean())
+        report["stats"][f"share_with_price_history_{region}"] = round(share, 3)
+        if len(group) >= config.MIN_COMPANIES_FOR_MEDIAN_CHECK and share < MIN_SHARE_WITH_PRICE_HISTORY:
+            report["errors"].append(
+                f"Only {share:.0%} of {region} companies have a monthly price history "
+                f"(expected at least {MIN_SHARE_WITH_PRICE_HISTORY:.0%}); Yahoo probably throttled the download"
+            )
+
+
 def check_betas(tables, report):
     """Our own beta (beta.py) exists for most companies and the indices have history.
 
@@ -365,6 +388,7 @@ def validate_staging(staging_dir, current_dir, universe_size):
     check_macro_and_fx(tables, report)
     check_financials_history(tables, report)
     check_multiples_history(tables, report)
+    check_price_history(tables, report)
     check_betas(tables, report)
     check_against_current(companies, current_dir, report)
     return report

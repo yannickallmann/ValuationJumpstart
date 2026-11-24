@@ -34,7 +34,7 @@ from valuation import dcf
 # numbers are no longer in models/growth_model_report.json (that code was removed
 # when we simplified the training, see docs/ml_growth_model.md), so we copy them
 # from there: average error in percentage points.
-STRICT_TEST_MAE_PP = {"model": 9.43, "sector median": 10.18}
+STRICT_TEST_MAE_PP = {"model": 9.54, "sector median": 10.49}
 
 # Plain names of the inputs of the growth model (ml/growth_features.py) and how
 # to show their values: "pct" = percent, "pp" = change in percentage points,

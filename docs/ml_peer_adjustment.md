@@ -12,7 +12,7 @@ Our model keeps the peer median as the anchor and learns two things:
    description** and **financial profile** are most similar ("similarity
    peers").
 2. **How far the company should sit above or below its peers** (the ML
-   adjustment): a Ridge regression learned from 16,000 company-years how the
+   adjustment): a Ridge regression learned from 18,700 company-years how the
    multiple depends on growth, margin, size, debt, ... *relative to the peers*.
 
         adjusted multiple = peer median x ML adjustment
@@ -31,7 +31,7 @@ results). A short chronological summary of all ML decisions is in
 
 | Choice | Default | Other option (selectable) |
 |---|---|---|
-| Peers | similarity peers (description + financials), k = 8 for multiples, 12 for beta | `peer_method="industry"` (same industry if >= 8 peers, else sector) |
+| Peers | similarity peers (description + financials), k = 10 (tuned on all rows; 8-12 in the test parts) | `peer_method="industry"` (same industry if >= 8 peers, else sector) |
 | Adjustment model | Ridge regression (explainable waterfall) | gradient boosting is shown in the tests only |
 | Text representation | TF-IDF + SVD (50 numbers per description, 12 used as features) | sentence embeddings were tested (not better than TF-IDF for any target) |
 | Multiple basis | EV today / EBITDA (revenue) of the last fiscal year | the TTM multiple is shown for information |
@@ -107,9 +107,12 @@ Now every company contributes one row per fiscal year (the "panel", from
 
 | Target | Rows | Companies | US / Europe / Switzerland | Years |
 |---|---:|---:|---|---|
-| log EV/EBITDA (only rows with EBITDA > 0) | 16,061 | 1,652 | 14,171 / 1,436 / 454 | 2007-2026 |
-| log EV/Revenue (also loss-makers) | 18,030 | 1,724 | 16,022 / 1,515 / 493 | 2007-2026 |
-| unlevered beta (one value per company) | 1,908 | 1,908 | 1,298 / 446 / 164 | today |
+| log EV/EBITDA (only rows with EBITDA > 0) | 18,678 | 2,337 | 14,429 / 3,795 / 454 | 2007-2026 |
+| log EV/Revenue (also loss-makers) | 20,994 | 2,482 | 16,446 / 4,055 / 493 | 2007-2026 |
+| unlevered beta (one value per company) | 2,711 | 2,711 | 1,389 / 1,158 / 164 | today |
+
+(Database of 23 Nov 2026 with 3,233 companies. Before, with 2,245 companies:
+16,061 / 18,030 / 1,908 rows; Europe had 1,436 EV/EBITDA rows.)
 
 * Only **primary listings** (no second share class), no banks or insurers.
 * Rows whose market cap had a **currency mismatch** or a failed
@@ -208,21 +211,21 @@ How it works, step by step (5 times, once per company fold):
 **How much data is lost?** Each row is used at most once as a test row,
 and only rows of the right years are used at all:
 
-| EV/EBITDA rows (16,061 in total) | Company split | Time split | Company + time split |
-|---|---:|---:|---:|
-| Training rows per part | about 12,850 (80%) | 7,325 (46%) | about 5,860 (36%) |
-| Test rows (all parts together) | 16,061 (100%) | 7,003 (44%) | 7,003 (44%) |
-| Rows never used for testing | 0 | 9,058 (years <= 2020) | 9,058 (years <= 2020) |
+| EV/EBITDA rows (18,678 in total) | Company split | Company + time split |
+|---|---:|---:|
+| Training rows per part | about 14,950 (80%) | about 5,950 (32%) |
+| Test rows (all parts together) | 18,678 (100%) | 9,473 (51%) |
+| Rows never used for testing | 0 | 9,205 (years <= 2020) |
 
-For EV/Revenue: training rows about 6,490 per part (vs 14,420 in the company
-split), 7,845 test rows of 18,030. So the strict test trains on less than
-half of the data of the company split and tests on less than half of the
-rows. The 1,733 EV/EBITDA rows of 2019-2020 are never used (the gap). The
+For EV/Revenue: training rows about 6,600 per part (vs 16,800 in the company
+split), 10,629 test rows of 20,994. So the strict test trains on about a
+third of the data of the company split and tests on about half of the
+rows. The EV/EBITDA rows of 2019-2020 are never used (the gap). The
 **final app model** is trained on ALL rows afterwards; the strict test only
 measures how good this way of building the model is.
 
 European and Swiss companies only have recent years (2021+), so they are
-**never in training** in the strict split (all 1,436 European and 454 Swiss
+**never in training** in the strict split (all 3,795 European and 454 Swiss
 EV/EBITDA rows are test rows): their test result shows
 how well a model learned on US history transfers to Europe.
 
@@ -246,7 +249,17 @@ the **train error** (the error on the rows the model learned from):
   was chosen on the training rows only, so the test rows cannot have
   influenced it.
 
-## Results of the current model (training run of 7 Nov 2026)
+## Results of the current model (training run of 24 Nov 2026, database of 23 Nov 2026)
+
+The database grew from 2,245 to 3,233 companies (European mid and small
+caps, large US companies outside the S&P). Because European rows are only
+test rows in the main split, the test mix changed a lot (Europe: 1,436 ->
+3,795 of the EV/EBITDA test rows). Compare the regions one by one, not only
+the overall number: the overall MAE fell (6.33x -> 5.99x) mostly because
+there are more European rows, which have lower multiples and so smaller
+errors in "turns". Per region the errors are about the same as before
+(US 6.82x -> 6.96x, Europe 4.47x -> 4.61x, Switzerland 6.73x -> 6.43x), and
+the ranking of the methods did not change.
 
 How to read the tables:
 
@@ -264,49 +277,51 @@ How to read the tables:
 
 ### EV/EBITDA, main test: company + time split
 
-Training rows per part: 5,787-5,903 (all US: the European and Swiss
-companies have no rows <= 2018); test rows: 7,003 (US 5,113 / Europe 1,436 /
+Training rows per part: 5,891-6,059 (all US: the European and Swiss
+companies have no rows <= 2018); test rows: 9,473 (US 5,224 / Europe 3,795 /
 Switzerland 454, i.e. every European and Swiss row is a test row).
 
 | Method | MAE overall | MAE US | MAE Europe | MAE Switzerland | Median AE | Closer than industry median | Train MAE |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Baseline: sector median (LOO, same year) | 7.37x | 7.86x | 5.68x | 7.17x | 4.60x | 33.9% | - |
-| Baseline: industry peer median (LOO, same year) | 7.20x | 7.69x | 5.44x | 7.21x | 4.46x | - | - |
-| Industry peers + Ridge | 6.86x | 7.41x | 4.66x | 7.66x | 4.21x | 54.4% | 4.83x |
-| Industry peers + gradient boosting | 6.56x | 7.07x | 4.43x | 7.66x | 4.01x | 56.8% | 3.16x |
-| Similarity peer median (no ML) | 6.48x | 6.96x | 4.67x | 6.78x | 3.73x | 56.2% | - |
-| **Similarity peers + Ridge (app)** | **6.33x** | 6.82x | 4.47x | 6.73x | **3.64x** | **57.2%** | 4.53x |
-| Similarity peers + gradient boosting | 6.24x | 6.72x | 4.35x | 6.85x | 3.60x | 57.3% | 3.90x |
+| Baseline: sector median (LOO, same year) | 7.07x | 8.06x | 5.71x | 7.01x | 4.32x | 39.6% | - |
+| Baseline: industry peer median (LOO, same year) | 6.89x | 7.83x | 5.60x | 6.88x | 4.16x | - | - |
+| Industry peers + Ridge | 6.65x | 7.60x | 5.31x | 6.98x | 3.97x | 53.7% | 4.86x |
+| Industry peers + gradient boosting | 6.35x | 7.26x | 5.03x | 6.91x | 3.84x | 54.9% | 3.47x |
+| Similarity peer median (no ML) | 6.11x | 7.09x | 4.71x | 6.50x | 3.47x | 57.1% | - |
+| **Similarity peers + Ridge (app)** | **5.99x** | 6.96x | 4.61x | 6.43x | **3.37x** | **57.8%** | 4.55x |
+| Similarity peers + gradient boosting | 5.95x | 6.88x | 4.60x | 6.54x | 3.39x | 58.0% | 3.93x |
 
-* Similarity peers alone reduce the error by 10% (7.20x -> 6.48x); the Ridge
-  adjustment on top another 2% (-> 6.33x). Together: -12%, and 57% of the
+* Similarity peers alone reduce the error by 11% (6.89x -> 6.11x); the Ridge
+  adjustment on top another 2% (-> 5.99x). Together: -13%, and 58% of the
   rows are closer than with the classic industry median.
 * In Switzerland the industry + Ridge model is **worse** than the industry
-  median (7.66x vs 7.21x); with similarity peers it is better (6.73x).
-* Gradient boosting is only 0.09x better than Ridge but cannot be explained
-  as a waterfall and overfits more (train 3.90x), so the app uses Ridge.
+  median (6.98x vs 6.88x); with similarity peers it is better (6.43x).
+* Gradient boosting is only 0.04x better than Ridge but cannot be explained
+  as a waterfall and overfits more (train 3.93x), so the app uses Ridge.
+* (Old database, run of 7 Nov 2026: industry median 7.20x, similarity
+  median 6.48x, similarity + Ridge 6.33x.)
 
 ### EV/Revenue, main test: company + time split
 
-Training rows per part: 6,411-6,538; test rows: 7,845 (US 5,837 / Europe
-1,515 / Switzerland 493). Includes loss-making companies.
+Training rows per part: 6,522-6,758; test rows: 10,629 (US 6,081 / Europe
+4,055 / Switzerland 493). Includes loss-making companies.
 
 | Method | MAE overall | MAE US | MAE Europe | MAE Switzerland | Median AE | Closer than industry median | Train MAE |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Baseline: sector median (LOO, same year) | 2.33x | 2.36x | 2.04x | 2.84x | 1.28x | 34.4% | - |
-| Baseline: industry peer median (LOO, same year) | 2.18x | 2.23x | 1.87x | 2.62x | 1.21x | - | - |
-| Industry peers + Ridge | 1.99x | 1.95x | 1.70x | 3.35x | 0.94x | 62.1% | 1.41x |
-| Industry peers + gradient boosting | 1.71x | 1.76x | 1.42x | 2.10x | 0.82x | 66.2% | 0.80x |
-| Similarity peer median (no ML) | 1.76x | 1.81x | 1.42x | 2.15x | 0.88x | 60.3% | - |
-| **Similarity peers + Ridge (app)** | **1.76x** | 1.81x | 1.40x | 2.35x | **0.83x** | **61.1%** | 1.17x |
-| Similarity peers + gradient boosting | 1.67x | 1.72x | 1.35x | 2.10x | 0.79x | 62.4% | 0.85x |
+| Baseline: sector median (LOO, same year) | 2.38x | 2.55x | 2.07x | 2.74x | 1.21x | 37.1% | - |
+| Baseline: industry peer median (LOO, same year) | 2.19x | 2.32x | 1.94x | 2.64x | 1.13x | - | - |
+| Industry peers + Ridge | 2.10x | 2.19x | 1.90x | 2.67x | 0.88x | 60.8% | 1.44x |
+| Industry peers + gradient boosting | 1.83x | 1.95x | 1.63x | 2.11x | 0.80x | 64.2% | 0.79x |
+| Similarity peer median (no ML) | 1.77x | 1.92x | 1.49x | 2.25x | 0.81x | 60.4% | - |
+| **Similarity peers + Ridge (app)** | **1.77x** | 1.91x | 1.48x | 2.35x | **0.75x** | **61.8%** | 1.19x |
+| Similarity peers + gradient boosting | 1.72x | 1.86x | 1.45x | 2.23x | 0.73x | 62.6% | 0.88x |
 
-* Here the gain comes **entirely from the similarity peers** (2.18x ->
-  1.76x, -19%). Ridge on top does not lower the MAE (1.76x both), only the
-  typical error (median 0.88x -> 0.83x) and the error in logs (0.504 ->
-  0.486). In Switzerland Ridge makes it worse (2.15x -> 2.35x).
-* Gradient boosting is clearly better here (1.67x) but overfits strongly
-  (train 0.85x). We still use Ridge in the app for the waterfall; the honest
+* Here the gain comes **entirely from the similarity peers** (2.19x ->
+  1.77x, -19%). Ridge on top does not lower the MAE (1.77x both), only the
+  typical error (median 0.81x -> 0.75x). In Switzerland Ridge makes it
+  worse (2.25x -> 2.35x). (Old database: 2.18x -> 1.76x, the same picture.)
+* Gradient boosting is better here (1.72x) but overfits strongly
+  (train 0.88x). We still use Ridge in the app for the waterfall; the honest
   statement is: for EV/Revenue the value of the app comes from the peers, not
   from the adjustment.
 
@@ -314,51 +329,54 @@ Training rows per part: 6,411-6,538; test rows: 7,845 (US 5,837 / Europe
 
 Beta is **one value per company** (measured over the last years), so there is
 no "time" to split: the company split is the honest test here (5 folds,
-about 1,525 training companies, 1,908 test companies).
+about 2,170 training companies, 2,711 test companies).
 
 | Method | MAE overall | MAE US | MAE Europe | MAE Switzerland | Median AE | Closer than industry median | Train MAE |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Baseline: sector median (LOO) | 0.239 | 0.233 | 0.238 | 0.284 | 0.189 | 36.7% | - |
-| Baseline: industry peer median (LOO) | 0.209 | 0.201 | 0.206 | 0.284 | 0.165 | - | - |
-| Industry peers + Ridge | 0.197 | 0.186 | 0.197 | 0.284 | 0.153 | 56.2% | 0.192 |
-| Industry peers + gradient boosting | 0.195 | 0.186 | 0.189 | 0.275 | 0.150 | 55.6% | 0.142 |
-| Similarity peer median (no ML) | 0.196 | 0.190 | 0.188 | 0.268 | 0.147 | 52.9% | - |
-| **Similarity peers + Ridge (app)** | **0.194** | 0.186 | 0.187 | 0.271 | **0.145** | 54.6% | 0.188 |
-| Similarity peers + gradient boosting | 0.194 | 0.189 | 0.184 | 0.264 | 0.146 | 53.1% | 0.149 |
+| Baseline: sector median (LOO) | 0.247 | 0.245 | 0.246 | 0.276 | 0.196 | 41.2% | - |
+| Baseline: industry peer median (LOO) | 0.224 | 0.214 | 0.228 | 0.283 | 0.168 | - | - |
+| Industry peers + Ridge | 0.213 | 0.199 | 0.221 | 0.283 | 0.162 | 55.0% | 0.210 |
+| Industry peers + gradient boosting | 0.211 | 0.197 | 0.219 | 0.267 | 0.160 | 54.7% | 0.175 |
+| Similarity peer median (no ML) | 0.208 | 0.199 | 0.210 | 0.262 | 0.153 | 55.1% | - |
+| **Similarity peers + Ridge (app)** | **0.205** | 0.194 | 0.210 | 0.262 | 0.155 | 54.7% | 0.200 |
+| Similarity peers + gradient boosting | 0.207 | 0.196 | 0.212 | 0.265 | 0.158 | 54.0% | 0.168 |
 
 Beta errors are large compared with the betas themselves (typical unlevered
 beta 0.6-0.9): single measured betas are very noisy. All ML methods are
-within 0.003 of each other; similarity peers + Ridge is best by a hair, and
-is better than iteration 1 (0.204).
+within 0.008 of each other; similarity peers + Ridge has the lowest MAE.
+The errors are a bit higher than with the old database (0.194), because the
+new European small companies have noisier betas (Europe 0.187 -> 0.210).
 
 ### Secondary tests (each leaks one dimension)
 
 Shown for comparison only; each of them is too optimistic in one way.
+(Database of 23 Nov 2026.)
 
 | EV/EBITDA, MAE (train MAE) | Company split (leaks time) | Time split (leaks the company) | **Company + time (main)** |
 |---|---:|---:|---:|
-| Baseline: industry peer median | 6.41x | 7.20x | 7.20x |
-| Similarity peer median | 5.71x | 6.42x | 6.48x |
-| Industry peers + Ridge | 5.95x (5.89x) | 6.80x (4.84x) | 6.86x (4.83x) |
-| **Similarity peers + Ridge** | 5.49x (5.44x) | 6.23x (4.50x) | **6.33x (4.53x)** |
-| Similarity peers + gradient boosting | 5.37x (5.00x) | 6.09x (3.96x) | 6.24x (3.90x) |
-| % closer than industry median (sim. + Ridge) | 58.4% | 57.6% | 57.2% |
+| Baseline: industry peer median | 6.35x | 6.89x | 6.89x |
+| Similarity peer median | 5.64x | 6.10x | 6.11x |
+| Industry peers + Ridge | 5.89x (5.82x) | 6.61x (4.85x) | 6.65x (4.86x) |
+| **Similarity peers + Ridge** | 5.42x (5.37x) | 5.95x (4.53x) | **5.99x (4.55x)** |
+| Similarity peers + gradient boosting | 5.26x (4.66x) | 5.84x (4.00x) | 5.95x (3.93x) |
+| % closer than industry median (sim. + Ridge) | 58.5% | 57.8% | 57.8% |
 
 | EV/Revenue, MAE (train MAE) | Company split (leaks time) | Time split (leaks the company) | **Company + time (main)** |
 |---|---:|---:|---:|
-| Baseline: industry peer median | 1.95x | 2.18x | 2.18x |
-| Similarity peer median | 1.54x | 1.76x | 1.76x |
-| Industry peers + Ridge | 1.77x (1.73x) | 1.97x (1.42x) | 1.99x (1.41x) |
-| **Similarity peers + Ridge** | 1.50x (1.48x) | 1.74x (1.18x) | **1.76x (1.17x)** |
-| Similarity peers + gradient boosting | 1.41x (1.21x) | 1.63x (0.88x) | 1.67x (0.85x) |
-| % closer than industry median (sim. + Ridge) | 64.3% | 61.4% | 61.1% |
+| Baseline: industry peer median | 2.00x | 2.19x | 2.19x |
+| Similarity peer median | 1.58x | 1.77x | 1.77x |
+| Industry peers + Ridge | 1.83x (1.80x) | 2.09x (1.44x) | 2.10x (1.44x) |
+| **Similarity peers + Ridge** | 1.54x (1.53x) | 1.76x (1.18x) | **1.77x (1.19x)** |
+| Similarity peers + gradient boosting | 1.45x (1.24x) | 1.70x (1.02x) | 1.72x (0.88x) |
+| % closer than industry median (sim. + Ridge) | 63.9% | 61.4% | 61.8% |
 
-* The company split looks much better (5.49x) mainly because its test rows
+* The company split looks better (5.42x) mainly because its test rows
   include the calm early years; the time split and the main split test the
-  same rows (2021+), and the main split is only a little worse (6.23x vs
-  6.33x): knowing the same company from earlier years helps only a little.
+  same rows (2021+), and the main split is only a little worse (5.95x vs
+  5.99x): knowing the same company from earlier years helps only a little.
 * The ranking of the methods is the same in all three tests, so the choices
-  would not change; only the size of the numbers does.
+  would not change; only the size of the numbers does. (Old database, main
+  split: similarity + Ridge 6.33x, industry median 7.20x.)
 
 ### Today's multiples (snapshot test, comparable with iteration 1)
 
@@ -368,22 +386,25 @@ by the model that did not see it; secondary, leaks time).
 
 | EV/EBITDA today | Today's EV / last fiscal year EBITDA (what the app uses) | Today's EV / TTM EBITDA (what iteration 1 used) |
 |---|---:|---:|
-| Rows | 1,739 | 1,849 |
-| Baseline: industry peer median | 7.44x | 5.95x |
-| Iteration 1: industry peers + Ridge (snapshot model) | - | 5.75x |
-| Industry peers + Ridge (panel model) | 7.03x | 6.21x |
-| Similarity peer median | 6.88x | 5.59x |
-| **Similarity peers + Ridge (panel model, app)** | **6.60x** (57.5% closer) | 5.67x (54.5% closer) |
-| Similarity peers + gradient boosting | 6.51x | 5.58x |
+| Rows | 2,508 | 2,637 |
+| Baseline: industry peer median | 7.00x | 5.79x |
+| Iteration 1: industry peers + Ridge (snapshot model, old database) | - | 5.75x |
+| Industry peers + Ridge (panel model) | 6.45x | 6.06x |
+| Similarity peer median | 6.31x | 5.58x |
+| **Similarity peers + Ridge (panel model, app)** | **6.03x** (59.1% closer) | 5.64x (51.9% closer) |
+| Similarity peers + gradient boosting | 5.82x | 5.63x |
+
+(Database of 23 Nov 2026. Old database: 1,739 / 1,849 rows, industry median
+7.44x / 5.95x, similarity + Ridge 6.60x / 5.67x.)
 
 The important finding here is in the right column: the **panel model
 does not fit TTM multiples** (see iteration 2): on the TTM basis the
-industry + Ridge panel model is worse than the plain industry median (6.21x
-vs 5.95x), while on the fiscal-year basis it helps (7.44x -> 7.03x). The app
+industry + Ridge panel model is worse than the plain industry median (6.06x
+vs 5.79x), while on the fiscal-year basis it helps (7.00x -> 6.45x). The app
 therefore uses today's EV divided by the EBITDA (revenue) of the **last
-fiscal year**, the same definition as in training. Compared with iteration
-1 on its own basis (TTM), the similarity peers are better than the old model
-(5.59x / 5.67x vs 5.75x).
+fiscal year**, the same definition as in training. On the TTM basis the
+similarity peers are about as good as iteration 1 was on the old database
+(5.58x / 5.64x vs 5.75x).
 
 ## Iteration 1: snapshot model (one date)
 
@@ -687,16 +708,19 @@ fiscal-year multiple (`peer_groups.fiscal_year_multiples`); the TTM multiple
 is still shown for information.
 
 **Data filter experiment.** Rows with a currency mismatch or a failed share
-count check (327 EV/EBITDA rows) were dropped or kept:
+count check (527 EV/EBITDA rows on the database of 23 Nov 2026; 327 on the
+old one) were dropped or kept (`ml/experiments.py`, run of 24 Nov 2026):
 
 | Main split, similarity peers + Ridge | Dropped (chosen) | Kept |
 |---|---:|---:|
-| EV/EBITDA: test rows | 7,003 | 7,330 |
-| EV/EBITDA: industry median -> model | 7.20x -> 6.33x (-12.1%) | 7.13x -> 6.24x (-12.5%) |
-| EV/Revenue: industry median -> model | 2.18x -> 1.76x (-19.3%) | 2.17x -> 1.76x (-18.9%) |
+| EV/EBITDA: test rows | 9,473 | 10,000 |
+| EV/EBITDA: industry median -> model | 6.89x -> 5.99x (-13.1%) | 6.79x -> 5.95x (-12.4%) |
+| EV/Revenue: industry median -> model | 2.19x -> 1.77x (-19.2%) | 2.15x -> 1.77x (-17.7%) |
 
-The gain is the same either way (the MAE values are on slightly different
-test rows). Decision: keep dropping them; flagged market caps are a known
+(Old database: EV/EBITDA 7.20x -> 6.33x dropped vs 7.13x -> 6.24x kept,
+7,003 vs 7,330 test rows; EV/Revenue 2.18x -> 1.76x vs 2.17x -> 1.76x.)
+The gain is about the same either way (the MAE values are on slightly
+different test rows). Decision: keep dropping them; flagged market caps are a known
 data risk and the result does not depend on them.
 
 **What we learned.** More data helps the adjustment a little, but the main
@@ -726,36 +750,42 @@ features. The full 50 numbers are used in iteration 4 to find similar
 companies. In every part of the strict split the text model is fitted on the
 training companies' descriptions only.
 
-**Result (main split, EV/EBITDA, Ridge):**
+**Result (main split, EV/EBITDA, Ridge;** `ml/experiments.py`, database of
+23 Nov 2026, run of 24 Nov 2026; the old database in brackets):
 
 | Text representation | Industry peers + Ridge | Similarity peer median | Similarity peers + Ridge | Train MAE (sim. + Ridge) |
 |---|---:|---:|---:|---:|
-| No text (financials only) | 6.86x | 6.75x | 6.62x | 4.77x |
-| **TF-IDF + SVD (chosen)** | 6.86x | **6.48x** | **6.33x** | 4.53x |
-| Sentence embeddings (MiniLM) | 6.89x | 6.50x | 6.37x | 4.63x |
+| No text (financials only) | 6.63x (6.86x) | 6.42x (6.75x) | 6.29x (6.62x) | 4.77x |
+| **TF-IDF + SVD (chosen)** | 6.65x (6.86x) | **6.11x** (6.48x) | **5.99x** (6.33x) | 4.55x |
+| Sentence embeddings (MiniLM) | 6.69x (6.89x) | 6.13x (6.50x) | 6.04x (6.37x) | 4.64x |
 
 Same comparison for EV/Revenue (main split) and beta (company split):
 
 | Text representation | EV/Revenue: similarity median | EV/Revenue: similarity + Ridge | Beta: similarity median | Beta: similarity + Ridge |
 |---|---:|---:|---:|---:|
-| No text (financials only) | 1.84x | 1.85x | 0.227 | 0.225 |
-| **TF-IDF + SVD (chosen)** | **1.76x** | **1.76x** | **0.196** | **0.194** |
-| Sentence embeddings (MiniLM) | 1.80x | 1.81x | 0.202 | 0.198 |
+| No text (financials only) | 1.85x (1.84x) | 1.87x (1.85x) | 0.238 (0.227) | 0.235 (0.225) |
+| **TF-IDF + SVD (chosen)** | **1.77x** (1.76x) | **1.77x** (1.76x) | **0.209** (0.196) | **0.207** (0.194) |
+| Sentence embeddings (MiniLM) | 1.81x (1.80x) | 1.83x (1.81x) | 0.213 (0.202) | 0.209 (0.198) |
+
+(The beta numbers of this experiment use fixed boosting settings and differ
+by 0.002 from the training run, 0.205.)
 
 For beta the description is essential: peers found by financials alone are
-worse than the plain industry median (0.227 vs 0.209), with the description
-they are better (0.196). A company's business (what it sells, to whom)
+worse than the plain industry median (0.238 vs 0.224), with the description
+they are better (0.209). A company's business (what it sells, to whom)
 drives its market risk more than its size or margin.
 
 **What we learned.**
 
 * As **features in the regression**, the description numbers add nothing
-  (industry peers + Ridge 6.86x with and without text). Twelve abstract
+  (industry peers + Ridge 6.65x with text vs 6.63x without). Twelve abstract
   "topic" numbers are hard for a linear model to use.
-* As a way to **find peers** they help a lot (similarity peer median 6.75x ->
-  6.48x when the description is added to the financials): see iteration 4.
+* As a way to **find peers** they help a lot (similarity peer median 6.42x ->
+  6.11x when the description is added to the financials): see iteration 4.
 * The neural sentence embeddings are **not better** than the simple TF-IDF
-  (EV/EBITDA 6.37x vs 6.33x, EV/Revenue 1.81x vs 1.76x, beta 0.198 vs 0.194: the embeddings are slightly worse for all three targets). Our rule was to prefer TF-IDF unless the
+  (EV/EBITDA 6.04x vs 5.99x, EV/Revenue 1.83x vs 1.77x, beta 0.209 vs 0.207:
+  the embeddings are slightly worse for all three targets, on the old and on
+  the new database). Our rule was to prefer TF-IDF unless the
   embeddings are more than 3% better. TF-IDF is also small, fast, runs
   without a neural network library, and its "topics" can be inspected.
 
@@ -780,14 +810,15 @@ companies by
 Peers are searched **per fiscal year** among the companies with a multiple in
 that year (never the company itself or its other share class).
 
-**Chosen settings** (the same in all 5 parts of the strict split, so they
-are stable):
+**Chosen settings** (database of 23 Nov 2026; almost the same in all 5
+parts of the test splits, so they are stable; the old database gave the
+same text weights):
 
 | Target | Text weight | Sector penalty | k |
 |---|---:|---:|---:|
-| EV/EBITDA | 0.5 | 0 | 8 |
-| EV/Revenue | 0.25 | 0 (0.1 on all rows) | 8 (10 in 3 of 5 parts) |
-| Unlevered beta | 0.75 | 0 | 12 |
+| EV/EBITDA | 0.5 | 0 | 8 (10 on all rows) |
+| EV/Revenue | 0.25 | 0 | 8 (10 on all rows) |
+| Unlevered beta | 0.75 | 0 (0.1 in 2 of 5 parts) | 10 (12 in 1 of 5 parts) |
 
 A sector penalty of 0 means: the sector label does not help once the
 description is known (a description says more than "Industrials").
@@ -797,12 +828,14 @@ Summary:
 
 | Main split, MAE | Industry median | Industry + Ridge | Similarity median | **Similarity + Ridge** |
 |---|---:|---:|---:|---:|
-| EV/EBITDA | 7.20x | 6.86x | 6.48x | **6.33x** |
-| EV/Revenue | 2.18x | 1.99x | 1.76x | **1.76x** |
-| Beta (company split) | 0.209 | 0.197 | 0.196 | **0.194** |
+| EV/EBITDA | 6.89x | 6.65x | 6.11x | **5.99x** |
+| EV/Revenue | 2.19x | 2.10x | 1.77x | **1.77x** |
+| Beta (company split) | 0.224 | 0.213 | 0.208 | **0.205** |
 
-Per region (EV/EBITDA, similarity + Ridge vs industry median): US 6.82x vs
-7.69x, Europe 4.47x vs 5.44x, Switzerland 6.73x vs 7.21x.
+Per region (EV/EBITDA, similarity + Ridge vs industry median): US 6.96x vs
+7.83x, Europe 4.61x vs 5.60x, Switzerland 6.43x vs 6.88x.
+(Old database: EV/EBITDA 7.20x / 6.86x / 6.48x / 6.33x, EV/Revenue 2.18x /
+1.99x / 1.76x / 1.76x, beta 0.209 / 0.197 / 0.196 / 0.194.)
 
 **Decision.** Similarity peers are the default for all three targets; the
 industry method stays selectable (`peer_method="industry"`), because
@@ -810,7 +843,7 @@ analysts know it and can check it easily.
 
 **What we learned.** This confirms the lesson of iteration 1 in a much
 bigger way: **choosing the peers matters more than adjusting the median**.
-The similarity peers alone give -10% (EV/EBITDA) and -19% (EV/Revenue); the
+The similarity peers alone give -11% (EV/EBITDA) and -19% (EV/Revenue); the
 Ridge adjustment adds -2% and 0%.
 
 ## Iteration 5: a neural network
@@ -825,31 +858,39 @@ early when a held-out 10% of the training rows stops improving.
 
 Result (main split, all models with the same features incl. log of the peer
 median; Ridge and boosting numbers differ by up to 0.06x from the main tables
-because of this extra feature):
+because of this extra feature; `ml/experiments.py`, database of 23 Nov 2026,
+run of 24 Nov 2026):
 
 | Main split | EV/EBITDA MAE | US | Europe | Switzerland | Closer than industry median | Train MAE | EV/Revenue MAE | Train MAE |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Similarity peer median (no ML) | 6.48x | 6.96x | 4.67x | 6.78x | 56.2% | - | 1.76x | - |
-| Similarity peers + Ridge | 6.33x | 6.82x | 4.46x | 6.72x | 57.4% | 4.53x | 1.76x | 1.17x |
-| Similarity peers + gradient boosting | **6.22x** | 6.71x | 4.32x | 6.82x | 57.5% | 3.45x | **1.65x** | 0.84x |
-| Similarity peers + neural network (MLP) | 6.51x | 6.95x | 4.70x | 7.38x | 55.2% | 3.87x | 1.71x | 0.93x |
-| Industry peers + neural network (MLP) | 6.72x | 7.06x | 4.80x | 8.86x | 54.2% | 3.76x | 1.82x | 0.86x |
+| Similarity peer median (no ML) | 6.11x | 7.09x | 4.71x | 6.50x | 57.1% | - | 1.77x | - |
+| Similarity peers + Ridge | 5.98x | 6.95x | 4.59x | 6.47x | 58.2% | 4.55x | 1.76x | 1.18x |
+| Similarity peers + gradient boosting | **5.94x** | 6.86x | 4.59x | 6.59x | 58.4% | 3.81x | **1.68x** | 0.86x |
+| Similarity peers + neural network (MLP) | 6.18x | 7.07x | 4.88x | 6.77x | 56.2% | 3.91x | 1.77x | 0.94x |
+| Industry peers + neural network (MLP) | 6.49x | 7.24x | 5.37x | 7.22x | 53.0% | 3.70x | 1.89x | 0.82x |
+
+Old database (7,003 test rows): similarity median 6.48x, Ridge 6.33x,
+boosting 6.22x, MLP 6.51x (Switzerland 7.38x), industry MLP 6.72x
+(Switzerland 8.86x); EV/Revenue 1.76x / 1.76x / 1.65x / 1.71x / 1.82x.
 
 Chosen by the inner cross-validation: mostly one hidden layer of 32 neurons
-with the strongest penalty tested (alpha = 1.0).
+with the strongest penalty tested (alpha = 1.0), on both databases.
 
 **What we learned.**
 
 * For EV/EBITDA the neural network is **worse than the similarity median
-  without any model** (6.51x vs 6.48x) and clearly worse than Ridge (6.33x).
-  For EV/Revenue it is better than Ridge (1.71x vs 1.76x) but worse than
-  gradient boosting (1.65x).
-* It overfits: its train error is much lower than the test error (3.87x vs
-  6.51x), and the inner cross-validation always picked the smallest network
-  with the strongest penalty, a sign that the data does not support a more
-  complex model.
-* In **Switzerland** it is the worst method (7.38x and 8.86x): a flexible
-  model learned on US rows transfers badly to a market it has never seen.
+  without any model** (6.18x vs 6.11x) and clearly worse than Ridge (5.98x).
+  For EV/Revenue it is only as good as Ridge (1.77x vs 1.76x; on the old
+  database a little better, 1.71x vs 1.76x) and worse than gradient boosting
+  (1.68x).
+* It overfits: its train error is much lower than the test error (3.91x vs
+  6.18x), and the inner cross-validation almost always picked the smallest
+  network with the strongest penalty, a sign that the data does not support
+  a more complex model.
+* In **Switzerland and Europe** it is the worst of the similarity methods
+  (Switzerland 6.77x, Europe 4.88x), and the industry-peer network is the
+  worst method in Switzerland overall (7.22x): a flexible model learned on
+  US rows transfers badly to markets it has never seen.
 * Why? The data is "tabular" (a few dozen numbers per row) and noisy, and a
   large part of the relevant information is already in the peer median.
   On such data, tree models (gradient boosting) are usually stronger than
@@ -860,20 +901,22 @@ stable), gradient boosting remains the accuracy benchmark in the tests.
 
 ## What the Ridge model learned (in plain words)
 
-Final EV/EBITDA model (similarity peers, all rows, alpha 1000), effect of a
-difference to the peers on the multiple, all else equal:
+Final EV/EBITDA model (similarity peers, all rows, alpha 1000, training run of
+24 Nov 2026), effect of a difference to the peers on the multiple, all else
+equal:
 
 | Difference to the peers | Effect on EV/EBITDA |
 |---|---:|
-| +5 pp forecast revenue growth | +12.1% |
-| +5 pp past revenue growth (1-3 years) | about 0% (the forecast already contains it) |
-| +5 pp EBITDA margin | -3.5% |
+| +5 pp forecast revenue growth | +10.5% |
+| +5 pp past revenue growth (1-3 years) | about 0% (-0.5% to +0.9%; the forecast already contains it) |
+| +5 pp EBITDA margin | -3.0% |
 | +5 pp change of the EBITDA margin vs last year | -4.0% |
-| +5 pp return on assets | +3.3% |
-| 10 times the revenue | +1.4% |
+| +5 pp return on assets | +3.2% |
+| 10 times the revenue | -4.1% |
 | +1x net debt / EBITDA | +5.8% |
-| +5 pp D&A in % of revenue | -4.6% |
-| +5 pp capex in % of revenue | +1.0% |
+| +5 pp D&A in % of revenue | -4.5% |
+| +5 pp capex in % of revenue | +0.7% |
+| +5 pp swings of the EBITDA margin | +1.9% |
 
 * **Growth** is by far the strongest driver, as finance theory says
   (EV/EBITDA = value of all future cash flows / today's EBITDA).
@@ -885,107 +928,115 @@ difference to the peers on the multiple, all else equal:
   more debt.
 * High **D&A** lowers the EV/EBITDA multiple: part of the EBITDA is needed to
   replace the assets, so EBITDA overstates the cash flow.
-* With similarity peers, **size** hardly matters (+1.4%), because the peers
-  are already of similar size; with industry peers the model needs a strong
-  size term (-9.3% per 10x revenue) to correct for peers that are much
-  smaller or larger.
+* With similarity peers, **size** matters less (-4.1% per 10x revenue),
+  because the peers are already of similar size; with industry peers the
+  model needs a stronger size term (-8.1% per 10x revenue) to correct for
+  peers that are much smaller or larger. (Old database: +1.4% and -9.3%; with
+  more small European companies in the data, larger companies now trade a
+  bit below their similarity peers.)
 
-For EV/Revenue, a higher EBITDA margin has a strong positive effect (+13.6%
+For EV/Revenue, a higher EBITDA margin has a strong positive effect (+11.5%
 per +5 pp), as expected: revenue is worth more if more of it becomes profit.
 
 ## Examples (final models)
 
-Multiples are today's EV / last fiscal year (the basis of the model). The
-waterfall steps are groups of features; peer median + all steps = adjusted
-value (checked for every example below: difference < 1e-9).
+Training run of 24 Nov 2026, database of 23 Nov 2026. Multiples are today's
+EV / last fiscal year (the basis of the model). The waterfall steps are
+groups of features; peer median + all steps = adjusted value. The final
+models use k = 10 peers (8 on the old database).
 
 ### Nestlé (NESN.SW), EV/EBITDA, similarity peers
 
 | Step | Change | Value |
 |---|---:|---:|
-| Peer median (8 similarity peers) | | 13.48x |
-| Typical gap Consumer Defensive / Switzerland | -0.26x | |
-| Growth: lower forecast growth (-2.5 pp), lower growth last year (-4.5 pp) | -0.82x | |
-| Profitability: higher margin (+7.7 pp), lower margin change (-1.9 pp) | -0.33x | |
-| Size (revenue 1.8x the peers) | +0.04x | |
-| Debt (+0.5x net debt / EBITDA) | +0.37x | |
-| Investment (D&A, capex) | -0.06x | |
-| Business description | +0.74x | |
-| **Adjusted multiple** (range 9.85x - 18.01x) | | **13.15x** |
+| Peer median (10 similarity peers) | | 13.73x |
+| Typical gap Consumer Defensive / Switzerland | +0.55x | |
+| Growth: lower forecast growth (-2.0 pp), lower growth last 3 years (-4.9 pp) | -0.68x | |
+| Profitability: higher margin (+11.2 pp), lower margin change (-2.0 pp) | -0.50x | |
+| Size (revenue 2.1x the peers) | -0.18x | |
+| Debt (+0.4x net debt / EBITDA) | +0.33x | |
+| Investment (D&A, capex) | -0.07x | |
+| Business description, margin swings | -0.07x | |
+| **Adjusted multiple** (range 9.82x - 18.28x) | | **13.11x** |
 
-Actual: 17.1x. Peers:
+Actual: 17.0x. Peers:
 
 | Peer | Region | EV/EBITDA | Similarity |
 |---|---|---:|---:|
-| Danone (BN.PA) | Europe | 12.0x | 0.73 |
-| The Coca-Cola Company (KO) | US | 29.7x | 0.68 |
-| Starbucks (SBUX) | US | 30.5x | 0.67 |
-| PepsiCo (PEP) | US | 15.7x | 0.67 |
-| Tyson Foods (TSN) | US | 11.7x | 0.64 |
-| Ahold Delhaize (AD.AS) | Europe | 6.3x | 0.64 |
-| Sysco (SYY) | US | 12.3x | 0.61 |
-| Performance Food Group (PFGC) | US | 14.7x | 0.61 |
+| Danone (BN.PA) | Europe | 12.1x | 0.73 |
+| Sysco (SYY) | US | 12.7x | 0.72 |
+| Tyson Foods (TSN) | US | 12.1x | 0.70 |
+| Ahold Delhaize (AD.AS) | Europe | 6.4x | 0.68 |
+| PepsiCo (PEP) | US | 15.5x | 0.68 |
+| Starbucks (SBUX) | US | 29.4x | 0.68 |
+| The Coca-Cola Company (KO) | US | 29.8x | 0.66 |
+| US Foods (USFD) | US | 17.2x | 0.65 |
+| Südzucker (SZU.DE) | Europe | 9.2x | 0.64 |
+| Performance Food Group (PFGC) | US | 14.8x | 0.64 |
 
-With industry peers (Packaged Foods, 29 peers): median 11.06x -> adjusted
-9.19x (the model must correct for the much smaller peers: size -1.08x).
+With industry peers (Packaged Foods, 44 peers): median 9.83x -> adjusted
+8.50x (the model must correct for the much smaller peers: size -0.94x).
 Nestlé trades above both; brand strength and its "safe haven" status are not
-in the data. Starbucks, Sysco and Ahold are food-related but not food
-producers: the similarity search sometimes finds "same words, different
+in the data. Starbucks, Sysco, US Foods and Ahold are food-related but not
+food producers: the similarity search sometimes finds "same words, different
 business model".
 
 ### Apple (AAPL), EV/EBITDA
 
-Similarity peers (Amazon, Alphabet, Disney, Comcast, Microsoft, Netflix,
-Meta, Verizon): median 18.52x; +1.74x for the much higher return on assets,
-+0.63x for low capex / D&A, +0.88x typical US Technology gap, -1.15x
-description -> **20.35x** (range 15.3x - 27.9x). Actual: 30.0x.
-Industry method: Consumer Electronics has fewer than 8 peers, so the whole
-Technology sector is used (236 peers, median 19.58x) and the size step is
--4.08x (Apple's revenue is 149x the peer median) -> 17.00x.
+Similarity peers (Amazon, Alphabet, Disney, Comcast, Netflix, T-Mobile US,
+Microsoft, American Express, Meta, Verizon): median 14.62x; +2.12x for the
+much higher return on assets, +0.79x for low capex / D&A, +1.07x typical US
+Technology gap, +0.82x description, -0.42x size -> **18.72x** (range 14.0x -
+26.1x). Actual: 29.2x. Industry method: Consumer Electronics has fewer than 8
+peers, so the whole Technology sector is used (315 peers, median 16.80x) and
+the size step is -3.41x (Apple's revenue is 229x the peer median) -> 16.25x.
 
 ### Roche (ROP.SW), EV/EBITDA
 
-Similarity peers: Merck & Co., GSK, Gilead, Sanofi, Merck KGaA, AstraZeneca,
-Bristol-Myers Squibb, Novartis (median 13.92x) -> **13.01x**. Actual: 15.8x.
-Industry peers (Drug Manufacturers - General, 20 peers, incl. Eli Lilly at
-45.7x and Cosmo at 76.8x): median 16.38x -> 12.44x. The similarity peers are
-the classic "big pharma" peer group an analyst would choose.
+Similarity peers: Merck & Co., GSK, Gilead, Sanofi, AstraZeneca, Merck KGaA,
+Novartis, Lonza, Bristol-Myers Squibb, Abbott (median 14.55x) -> **15.44x**.
+Actual: 15.8x. Industry peers (Drug Manufacturers - General, 22 peers):
+median 15.06x -> 13.10x. The similarity peers are the classic "big pharma"
+peer group an analyst would choose.
 
 ### SAP (SAP.DE), EV/EBITDA
 
-Similarity peers: Salesforce, ADP, Cognizant, Adobe, Intuit, Oracle,
-Autodesk, Genpact (median 16.94x); -2.15x because SAP's margin jumped this
-year (+12.3 pp margin change: the model expects part of the jump to be
-temporary), -0.84x lower forecast growth -> **14.48x**. Actual: 20.5x.
-Industry peers (Software - Application, 50 peers): median 20.55x -> 14.55x.
+Similarity peers: ADP, Salesforce, Adobe, Cognizant, Intuit, Autodesk,
+Oracle, ServiceNow, Workday, Dassault Systèmes (median 17.75x); -1.94x
+because SAP's margin jumped this year (+12.2 pp margin change: the model
+expects part of the jump to be temporary), -0.69x lower forecast growth,
+-0.80x description -> **14.02x**. Actual: 17.6x. Industry peers (Software -
+Application, 70 peers): median 17.03x -> 11.25x.
 
 ### A loss-making company on EV/Revenue: PUMA (PUM.DE)
 
-PUMA's EBITDA of the last twelve months is negative (net loss EUR -438m), so
-EV/EBITDA is not meaningful (the app warns: "use metric='ev_revenue'").
+PUMA's EBITDA of the last twelve months is negative, so EV/EBITDA is not
+meaningful (the app warns: "EV/EBITDA is not meaningful, use EV/Revenue
+instead").
 
 | Step | Change | Value |
 |---|---:|---:|
-| Peer median EV/Revenue (8 similarity peers) | | 1.22x |
-| Typical gap Consumer Cyclical / Europe | -0.03x | |
-| Growth: lower forecast (-2.2 pp), revenue -10.5 pp vs peers last year | -0.08x | |
-| Profitability: lower return on assets (-5.1 pp), lower margin (-2.7 pp) | -0.13x | |
-| Risk, description, other | +0.02x | |
-| **Adjusted EV/Revenue** (range 0.69x - 1.47x) | | **1.00x** |
+| Peer median EV/Revenue (10 similarity peers) | | 1.90x |
+| Typical gap Consumer Cyclical / Europe | -0.23x | |
+| Growth: lower forecast (-3.1 pp), revenue -11.7 pp vs peers last year | -0.12x | |
+| Profitability: lower return on assets (-5.4 pp), lower margin (-3.3 pp) | -0.24x | |
+| Risk, description, other | -0.02x | |
+| **Adjusted EV/Revenue** (range 0.92x - 1.93x) | | **1.29x** |
 
-Actual: 0.85x (the adjustment moves the value from 1.22x towards it). Peers:
-Hasbro, Avantor, Viatris, Chemours, Newell Brands, JetBlue, MarineMax,
-Entain: with text weight 0.25 the EV/Revenue peers are chosen mostly by the
-financial profile (similar size, low margin, shrinking revenue), not by the
-product, which is why they look odd as a list.
+Actual: 0.79x (the adjustment moves the value from 1.90x towards it). Peers:
+Hasbro, Avantor, Viatris, Newell Brands, Chemours, JetBlue, Groupe Bruxelles
+Lambert, Air Products, Baxter, Wacker Chemie: with text weight 0.25 the
+EV/Revenue peers are chosen mostly by the financial profile (similar size,
+low margin, shrinking revenue), not by the product, which is why they look
+odd as a list.
 
 ### Nestlé, unlevered beta
 
-Similarity peers (12): Danone, Coca-Cola, Starbucks, Emmi, Constellation
-Brands, Coca-Cola HBC, Bell Food Group, Hormel, Tyson, Keurig Dr Pepper, ...
-median 0.473 -> adjusted **0.431** (range 0.280 - 0.570) -> relevered with
-D/E 0.28 and tax 22.5%: **0.525**. Nestlé's own measured unlevered beta is
-0.85, an example of how noisy single betas are.
+Similarity peers (10): Südzucker, Danone, Sysco, Hormel, Tyson, Bell Food
+Group, Starbucks, US Foods, Pilgrim's Pride, Casey's: median 0.450 ->
+adjusted **0.398** (range 0.234 - 0.539) -> relevered with D/E 0.29 and tax
+22.5%: **0.487**. Nestlé's own measured unlevered beta is 0.84, an example of
+how noisy single betas are (Südzucker's measured beta is about 0).
 
 ### A private company with a description
 
@@ -998,64 +1049,69 @@ services."*
 
 | Step | Change | Value |
 |---|---:|---:|
-| Peer median EV/EBITDA (8 similarity peers) | | 22.57x |
-| Typical gap Industrials / Switzerland | -0.57x | |
-| Growth | -0.56x | |
-| Profitability (higher margin change and return on assets) | -0.43x | |
-| Size (revenue 0.19x the peers) | -0.21x | |
-| Debt | +0.24x | |
-| Investment, risk | -0.13x | |
-| Business description | -1.49x | |
-| **Adjusted multiple** (range 14.5x - 26.6x) | | **19.41x** |
+| Peer median EV/EBITDA (10 similarity peers) | | 17.18x |
+| Typical gap Industrials / Switzerland | +0.34x | |
+| Growth | -0.94x | |
+| Profitability (higher margin change and return on assets) | -0.19x | |
+| Size (revenue 0.30x the peers) | +0.37x | |
+| Debt | -0.02x | |
+| Investment, risk | -0.02x | |
+| Business description | -0.43x | |
+| **Adjusted multiple** (range 12.2x - 22.7x) | | **16.29x** |
 
 | Peer | Region | EV/EBITDA | Similarity |
 |---|---|---:|---:|
-| SKAN Group (SKAN.SW) | Switzerland | 47.0x | 0.60 |
-| Midera Food Processing (MFP) | US | 24.1x | 0.55 |
-| Vetropack (VETN.SW) | Switzerland | 5.1x | 0.52 |
-| Elma Electronic (ELMN.SW) | Switzerland | 34.7x | 0.51 |
-| Enerpac Tool Group (EPAC) | US | 15.1x | 0.48 |
-| UFP Technologies (UFPT) | US | 24.3x | 0.47 |
-| Schlatter Industries (STRN.SW) | Switzerland | 21.1x | 0.47 |
-| Kadant (KAI) | US | 19.3x | 0.47 |
+| Jensen-Group (JEN.BR) | Europe | 8.3x | 0.67 |
+| SKAN Group (SKAN.SW) | Switzerland | 45.1x | 0.61 |
+| PVA TePla (TPE.DE) | Europe | 26.8x | 0.58 |
+| Harvia (HARVIA.HE) | Europe | 18.3x | 0.56 |
+| SP Group (SPG.CO) | Europe | 10.8x | 0.56 |
+| Momentum Group (MMGR-B.ST) | Europe | 16.0x | 0.55 |
+| Elopak (ELO.OL) | Europe | 6.9x | 0.55 |
+| Elma Electronic (ELMN.SW) | Switzerland | 34.7x | 0.55 |
+| Midera Food Processing (MFP) | US | 25.8x | 0.55 |
+| Zignago Vetro (ZV.MI) | Europe | 7.9x | 0.54 |
 
-Without the description, the peers are found by financials and sector only
-(Medartis, Elma, SKAN, Certara, PolyPeptide: similar size and margins, but
-medtech and pharma services) and the result is 27.85x: the description
-clearly gives more sensible peers (packaging, food processing, machinery).
-With industry peers (81 Specialty Industrial Machinery companies) the result
-is 17.34x. With `region_filter="Switzerland"`: 23.29x.
+With the new European mid and small caps, the peers are now mostly
+European machinery and packaging companies of a similar size (Jensen makes
+laundry machines, Elopak cartons, Zignago Vetro glass containers). Without
+the description, the peers are found by financials and sector only (Lumibird,
+Harvia, PVA TePla, Qt Group, Avon Technologies, Medartis, ...: similar size
+and margins, but lasers, saunas, software and medtech) and the result is
+19.04x: the description gives more sensible peers. With industry peers (101
+Specialty Industrial Machinery companies, median 14.25x, but 25x larger on
+average) the result is 15.95x. With `region_filter="Switzerland"`: 9.69x.
 
 ## Honest assessment
 
 * **The real progress is the peer choice.** On the strictest test the
-  similarity peers lower the error of the classic industry median by 10%
+  similarity peers lower the error of the classic industry median by 11%
   (EV/EBITDA) and 19% (EV/Revenue). The ML adjustment on top adds 2% for
   EV/EBITDA and nothing (in MAE) for EV/Revenue.
 * **Compared with iteration 1** on its own basis (today's TTM multiples):
-  5.75x (old Ridge) -> 5.67x (similarity + Ridge) / 5.59x (similarity
-  median). On the strict test, which iteration 1 never had, the new app model
-  is 12% better than the industry median, the old approach (industry +
-  Ridge) only 5%.
-* **The errors stay large.** A typical (median) error of 3.6x on a typical
+  5.75x (old Ridge, old database) -> 5.64x (similarity + Ridge) / 5.58x
+  (similarity median). On the strict test, which iteration 1 never had, the
+  new app model is 13% better than the industry median, the old approach
+  (industry + Ridge) only 3.5%.
+* **The errors stay large.** A typical (median) error of 3.4x on a typical
   multiple of 12-14x means the comps value is a range, not a point. Brand,
   moat, management, takeover speculation and market mood are not in the
   data.
 * **Switzerland and Europe**: the strict test is a real out-of-sample test
   for them (no European or Swiss row is ever in training). The similarity
-  model works there too (Europe 5.44x -> 4.47x, Switzerland 7.21x -> 6.73x);
-  the industry + Ridge model does not (Switzerland 7.66x, worse than its
+  model works there too (Europe 5.60x -> 4.61x, Switzerland 6.88x -> 6.43x);
+  the industry + Ridge model does not (Switzerland 6.98x, worse than its
   median).
 * **Gradient boosting** is always a little better than Ridge (EV/EBITDA
-  6.24x vs 6.33x, EV/Revenue 1.67x vs 1.76x) but overfits more (much lower
+  5.95x vs 5.99x, EV/Revenue 1.72x vs 1.77x) but overfits more (much lower
   train error) and cannot be shown as a waterfall. We kept Ridge for the
-  app, knowingly giving up 0.1x of accuracy for explainability.
-* **Beta**: all methods are within 0.003 (0.194-0.197); the model is slightly
-  better than iteration 1 (0.204), but single betas are so noisy that no
-  model can predict them well.
-* **Neural network**: no gain. On EV/EBITDA it is worse than Ridge (6.51x vs
-  6.33x) and even than the plain similarity median; it overfits and transfers
-  worst to Switzerland.
+  app, knowingly giving up less than 0.1x of accuracy for explainability.
+* **Beta**: the peer methods are close together (0.205-0.213, industry
+  median 0.224); iteration 1 had 0.204 on the old, smaller database. Single
+  betas are so noisy that no model can predict them well.
+* **Neural network**: no gain. On EV/EBITDA it is worse than Ridge (6.18x vs
+  5.98x) and even than the plain similarity median; it overfits and transfers
+  worst to Switzerland and Europe (the same on the old and the new database).
 
 ## Limitations
 
@@ -1092,3 +1148,16 @@ is 17.34x. With `region_filter="Switzerland"`: 23.29x.
   descriptions come from Yahoo Finance (US history from SEC filings).
 * Banks and insurers are not covered (EV multiples and unlevered beta are not
   meaningful for them).
+* **Clipping and filling in instead of dropping rows**: company metrics are
+  clipped to the ranges in `METRIC_LIMITS` (relative_features.py), the
+  training target is clipped to `TARGET_LIMITS` (the evaluation uses the real,
+  unclipped multiples), and missing numbers are filled in: Ridge uses the
+  training median plus a 0/1 "was missing" column, boosting handles missing
+  values itself, and the similarity search treats a missing metric as
+  "average" (z = 0). A clipped or filled-in value hides how unusual a company
+  really is, so the model can under-react to extreme cases. The stricter
+  alternative, dropping every company-year with a missing or implausible
+  value, would cost a large share of the rows, most of all in Europe and
+  Switzerland (Yahoo has only 4-5 years there, so the first years have no
+  past growth), so we accept this limitation because data is scarce. See the same point in
+  [ml_growth_model.md](ml_growth_model.md#limitations).

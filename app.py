@@ -47,7 +47,7 @@ from ui import (
     tab_screener,
 )
 from ui.assumptions import assumptions_page
-from ui.data import company_logo, private_valuation_bars, valuation_bars
+from ui.data import company_logo, forget_old_results, private_valuation_bars, valuation_bars
 from ui.data_update import show_data_update
 from ui.pick_company import company_of, pick_company
 from ui.private_company import private_company_form, show_inputs, stored_private_company
@@ -57,6 +57,7 @@ from ui.style import apply_style, group_title, hint, step_line, title_with_logo,
 st.set_page_config(page_title="Automatic Business Valuation", layout="wide",
                    initial_sidebar_state="expanded")
 apply_style()
+forget_old_results()      # new data or models on disk -> load them again
 
 # What the app remembers between two runs (see the top of the file).
 STARTING_VALUES = {"screen": "home", "listed_step": 1, "private_step": 1, "company_ticker": None,
@@ -198,7 +199,7 @@ if screen == "home":
     # The three choices: (screen to open, title, description, button text).
     choices = [
         ("listed", "Value a listed company",
-         "Pick one of about 2,250 US, European and Swiss companies from our database "
+         "Pick one of about 3,200 US, European and Swiss companies from our database "
          "and we value it.",
          "Choose a company"),
         ("private", "Value a private company",
