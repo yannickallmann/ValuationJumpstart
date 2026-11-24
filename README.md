@@ -74,6 +74,15 @@ New data only replaces `data/current/` if it passes all quality checks;
 the previous version is kept in `data/backups/`. Details:
 [docs/data_pipeline.md](docs/data_pipeline.md).
 
+The company logos are saved in `data/logos/` (one PNG per ticker, also
+committed), so the app shows them without internet. The update downloads the
+logos of new companies; to download only the logos:
+
+```
+python -m data_pipeline.logos            # only companies without a logo file
+python -m data_pipeline.logos --again    # all logos again
+```
+
 In Python code, read the data like this:
 
 ```python
@@ -100,6 +109,7 @@ config.py              all settings (paths, delays, thresholds)
 data_pipeline/         download + process + validate the data
 data/current/          the live database (CSV)
 data/tickers/          fallback list of all tickers
+data/logos/            the company logos (one PNG per ticker)
 ml/                    machine learning: growth forecast, peer-adjusted multiple and beta
 models/                the trained ML models
 valuation/             the valuation methods (bars of the football field)

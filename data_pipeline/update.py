@@ -13,8 +13,8 @@ run_update() does all steps in order:
        replace it with the new data. If there are errors, data/current is
        not touched and data/staging is kept so you can look at the problem.
     8. extras outside the database: economic growth (gdp.py, data/gdp_growth.csv)
-       and the analyst consensus (analysts.py, data/analyst_consensus.csv).
-       If they fail, the update is still a success (a warning in the log).
+       the analyst consensus (analysts.py, data/analyst_consensus.csv) and the
+       logos of new companies (logos.py, data/logos/). If they fail, the update is still a success (a warning in the log).
 
 Step 3 (SEC) is "nice to have": if it fails, the update still continues.
 For US companies whose SEC download failed we reuse their SEC rows from the
@@ -60,7 +60,7 @@ import pandas as pd
 import yfinance as yf
 
 import config
-from data_pipeline import analysts, download, gdp, macro, process, sec_edgar, tickers, validate
+from data_pipeline import analysts, download, gdp, logos, macro, process, sec_edgar, tickers, validate
 
 logger = logging.getLogger("data_pipeline")
 
@@ -383,7 +383,7 @@ def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_
     publish_staging()
 
     # ----- Step 8: extras outside the checked database (optional) -----------
-    progress("Step 8: economic growth (IMF) and analyst consensus (about 20-30 minutes)", 0.99)
+    progress("Step 8: economic growth (IMF), analyst consensus and logos (about 20-30 minutes)", 0.99)
     try:
         gdp.update_gdp_file()
     except Exception as error:
@@ -392,6 +392,10 @@ def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_
         analysts.build_analyst_table(progress=logger.info)
     except Exception as error:
         logger.warning("Analyst consensus not updated: %s", error)
+    try:
+        logos.download_logos(progress=logger.info)      # only companies without a logo file yet
+    except Exception as error:
+        logger.warning("Logos not updated: %s", error)
 
     message = (
         f"Update successful: {len(tables['companies'])} companies "

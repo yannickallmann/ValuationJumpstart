@@ -40,7 +40,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from ui.data import (company_label, load_companies, load_peer_report, own_peers, peer_multiple,
+from ui.data import (company_label, company_logo, load_companies, load_peer_report, own_peers, peer_multiple,
                      private_peer_multiple, similarity_settings)
 from ui.formatting import fmt_multiple, fmt_pct, is_number
 from ui.style import GREEN, RED, BLUE, hint, style_chart
@@ -213,7 +213,10 @@ def show_peers(company, result, metric):
     with the buttons to edit the list."""
     st.markdown(f"**Peers** ({result['peer_count']} companies, group: {result['peer_group']})")
     table = pd.DataFrame(result["peers"])
+    if "ticker" in table:
+        table["logo"] = [company_logo(peer_ticker) for peer_ticker in table["ticker"]]
     columns = {
+        "logo": "",
         "name": "Company",
         "ticker": "Ticker",
         "region": "Region",
@@ -235,6 +238,7 @@ def show_peers(company, result, metric):
         hide_index=True,
         width="stretch",
         column_config={
+            "": st.column_config.ImageColumn(width="small"),          # the logo
             result["metric_name"]: st.column_config.NumberColumn(format="%.1fx"),
             "EBITDA margin": st.column_config.NumberColumn(format="percent"),
             "Revenue growth (1y)": st.column_config.NumberColumn(format="percent"),

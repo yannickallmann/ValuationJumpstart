@@ -18,6 +18,8 @@ page should look. Streamlit builds the page; with st.markdown(...,
 unsafe_allow_html=True) we can hand the browser a few extra rules.
 """
 
+import html
+
 import streamlit as st
 
 # ---------------------------------------------------------------------------
@@ -166,6 +168,25 @@ def hint(text):
 def group_title(text):
     """A small grey title above a group of inputs."""
     st.markdown(f'<p class="abv-group">{text}</p>', unsafe_allow_html=True)
+
+
+def title_with_logo(container, name, logo):
+    """The big page title, with the company logo in front of it if there is one.
+
+    logo: a data URL from company_logo (ui/data.py) or None (then a normal title).
+    The logo sits on a small white tile, so dark logos (e.g. Apple's black apple)
+    stay visible on the dark background.
+    """
+    if logo is None:
+        container.title(name)
+        return
+    container.markdown(
+        f'<h1 style="display:flex; align-items:center; gap:0.6rem;">'
+        f'<img src="{logo}" alt="" style="width:2.6rem; height:2.6rem; object-fit:contain; '
+        f'background:#fff; border-radius:0.5rem; padding:0.25rem;">'
+        f"{html.escape(name)}</h1>",
+        unsafe_allow_html=True,
+    )
 
 
 # Kept for the screener page (same look as a group title).

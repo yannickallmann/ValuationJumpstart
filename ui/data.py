@@ -10,6 +10,7 @@ function for each input: the first call (e.g. for "AAPL") computes it, every
 later call with the same input gets the saved copy instantly.
 """
 
+import base64
 import json
 
 import pandas as pd
@@ -18,6 +19,7 @@ import streamlit as st
 import config
 from data_pipeline import load_data
 from data_pipeline.gdp import GDP_FILE
+from data_pipeline.logos import logo_file
 from ml.peer_groups import fiscal_year_multiples
 from ml.predict_growth import inputs_from_database, load_model, predict_growth
 from ml.predict_peer import adjusted_multiple, load_bundle
@@ -68,6 +70,25 @@ def fiscal_year_figures(ticker):
 def company_label(company):
     """Text shown in the company list, e.g. "Apple Inc. (AAPL)"."""
     return f"{company['name']} ({company['ticker']})"
+
+
+# ---------------------------------------------------------------------------
+# Company logos
+# ---------------------------------------------------------------------------
+
+@st.cache_data(show_spinner=False)
+def company_logo(ticker):
+    """The logo of a listed company as a data URL ("data:image/png;base64,...") that
+    the browser can show directly, or None if there is no logo file.
+
+    The logos are saved in data/logos/ (made by data_pipeline/logos.py), so the
+    app never needs the internet for them. Private companies typed in by the
+    user have no logo.
+    """
+    path = logo_file(ticker)
+    if not path.exists():
+        return None
+    return "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()
 
 
 @st.cache_data(show_spinner="Forecasting revenue growth ...")

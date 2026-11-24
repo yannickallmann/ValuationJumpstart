@@ -47,11 +47,11 @@ from ui import (
     tab_screener,
 )
 from ui.assumptions import assumptions_page
-from ui.data import private_valuation_bars, valuation_bars
+from ui.data import company_logo, private_valuation_bars, valuation_bars
 from ui.data_update import show_data_update
 from ui.pick_company import company_of, pick_company
 from ui.private_company import private_company_form, show_inputs, stored_private_company
-from ui.style import apply_style, group_title, hint, step_line, top_line
+from ui.style import apply_style, group_title, hint, step_line, title_with_logo, top_line
 
 # Must be the first Streamlit command.
 st.set_page_config(page_title="Automatic Business Valuation", layout="wide",
@@ -265,7 +265,7 @@ elif screen == "listed":
     else:
         company = company_of(st.session_state["company_ticker"])
         col_title, col_company, col_assumptions = st.columns([4, 1, 1])
-        col_title.title(company["name"])
+        title_with_logo(col_title, company["name"], company_logo(company["ticker"]))
         col_company.button("Other company", on_click=set_step, args=("listed_step", 1), width="stretch")
         col_assumptions.button("All assumptions", on_click=set_step, args=("listed_step", 2), width="stretch")
 
