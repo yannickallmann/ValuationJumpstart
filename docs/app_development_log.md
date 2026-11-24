@@ -65,7 +65,8 @@ its own file in `ui/`. All tabs show a placeholder for now.
 ### A2: Company selection
 
 **What we did.** The sidebar now has a region filter (All / US / Europe /
-Switzerland) and a searchable list of all 2,245 companies ("Name (TICKER)").
+Switzerland) and a searchable list of all companies ("Name (TICKER)"; 2,245 at
+the time, about 3,200 since the data update of 23 Nov 2026).
 `select_company()` in the new file `ui/sidebar.py` returns the chosen
 company as a dict (one row of `companies.csv`), and `app.py` hands it to
 every tab (`render(company)`). The Overview tab already shows name, ticker,

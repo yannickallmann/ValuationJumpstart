@@ -1,84 +1,84 @@
 {
-  "run_at": "2026-11-07T20:16:21",
+  "run_at": "2026-11-24T11:33:00",
   "data_filter": {
     "ev_ebitda_drop_True": {
       "company_time_split": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 7.37,
-          "mae_log": 0.4756,
-          "median_ae": 4.6,
-          "closer_pct": 33.9,
+          "mae": 7.07,
+          "mae_log": 0.4929,
+          "median_ae": 4.32,
+          "closer_pct": 39.6,
           "train_mae": null,
-          "mae_US": 7.86,
-          "mae_Europe": 5.68,
-          "mae_Switzerland": 7.17,
-          "rows": 7003
+          "mae_US": 8.06,
+          "mae_Europe": 5.71,
+          "mae_Switzerland": 7.01,
+          "rows": 9473
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 7.2,
-          "mae_log": 0.4604,
-          "median_ae": 4.46,
+          "mae": 6.89,
+          "mae_log": 0.4752,
+          "median_ae": 4.16,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 7.69,
-          "mae_Europe": 5.44,
-          "mae_Switzerland": 7.21,
-          "rows": 7003
+          "mae_US": 7.83,
+          "mae_Europe": 5.6,
+          "mae_Switzerland": 6.88,
+          "rows": 9473
         },
         "Similarity peer median (no ML)": {
-          "mae": 6.48,
-          "mae_log": 0.4107,
-          "median_ae": 3.73,
-          "closer_pct": 56.2,
+          "mae": 6.11,
+          "mae_log": 0.4176,
+          "median_ae": 3.47,
+          "closer_pct": 57.1,
           "train_mae": null,
-          "mae_US": 6.96,
-          "mae_Europe": 4.67,
-          "mae_Switzerland": 6.78,
-          "rows": 7003
+          "mae_US": 7.09,
+          "mae_Europe": 4.71,
+          "mae_Switzerland": 6.5,
+          "rows": 9473
         },
         "Similarity peers + Ridge": {
-          "mae": 6.33,
-          "mae_log": 0.4013,
-          "median_ae": 3.64,
-          "closer_pct": 57.2,
-          "train_mae": 4.526,
-          "mae_US": 6.82,
-          "mae_Europe": 4.47,
-          "mae_Switzerland": 6.73,
-          "rows": 7003
+          "mae": 5.99,
+          "mae_log": 0.4086,
+          "median_ae": 3.37,
+          "closer_pct": 57.8,
+          "train_mae": 4.554,
+          "mae_US": 6.96,
+          "mae_Europe": 4.61,
+          "mae_Switzerland": 6.43,
+          "rows": 9473
         },
         "Similarity peers + gradient boosting": {
-          "mae": 6.27,
-          "mae_log": 0.3961,
-          "median_ae": 3.58,
-          "closer_pct": 56.9,
-          "train_mae": 3.351,
-          "mae_US": 6.75,
-          "mae_Europe": 4.38,
-          "mae_Switzerland": 6.81,
-          "rows": 7003
+          "mae": 5.97,
+          "mae_log": 0.4069,
+          "median_ae": 3.41,
+          "closer_pct": 57.6,
+          "train_mae": 3.379,
+          "mae_US": 6.91,
+          "mae_Europe": 4.61,
+          "mae_Switzerland": 6.65,
+          "rows": 9473
         },
         "Industry peers + Ridge": {
-          "mae": 6.86,
-          "mae_log": 0.4354,
-          "median_ae": 4.21,
-          "closer_pct": 54.4,
-          "train_mae": 4.834,
-          "mae_US": 7.41,
-          "mae_Europe": 4.66,
-          "mae_Switzerland": 7.66,
-          "rows": 7003
+          "mae": 6.65,
+          "mae_log": 0.4562,
+          "median_ae": 3.97,
+          "closer_pct": 53.7,
+          "train_mae": 4.863,
+          "mae_US": 7.6,
+          "mae_Europe": 5.31,
+          "mae_Switzerland": 6.98,
+          "rows": 9473
         },
         "Industry peers + gradient boosting": {
-          "mae": 6.56,
-          "mae_log": 0.4156,
-          "median_ae": 4.01,
-          "closer_pct": 56.8,
-          "train_mae": 3.16,
-          "mae_US": 7.07,
-          "mae_Europe": 4.43,
-          "mae_Switzerland": 7.66,
-          "rows": 7003
+          "mae": 6.35,
+          "mae_log": 0.4352,
+          "median_ae": 3.8,
+          "closer_pct": 55.1,
+          "train_mae": 3.199,
+          "mae_US": 7.24,
+          "mae_Europe": 5.04,
+          "mae_Switzerland": 6.91,
+          "rows": 9473
         }
       },
       "company_time_split_settings": {
@@ -87,37 +87,37 @@
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.3466573924864932
+            "mae": 0.34042949828876945
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.3440495096200806
+            "mae": 0.34534608905829584
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.34166958501922046
+            "mae": 0.35014850170299094
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.34483539261099666
+            "mae": 0.34626309730328947
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.3429663764861367
+            "mae": 0.3499143007771632
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
               "alpha": 3000.0
@@ -129,7 +129,7 @@
               "alpha": 1000.0
             },
             {
-              "alpha": 1000.0
+              "alpha": 3000.0
             }
           ],
           "industry": [
@@ -209,91 +209,91 @@
       },
       "company_time_split_rows": {
         "train_rows_per_part": [
-          5876,
-          5903,
-          5864,
-          5787,
-          5870
+          6059,
+          5896,
+          5927,
+          5987,
+          5891
         ],
-        "test_rows": 7003
+        "test_rows": 9473
       },
       "cv": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 6.52,
-          "mae_log": 0.4353,
-          "median_ae": 3.82,
-          "closer_pct": 28.6,
+          "mae": 6.48,
+          "mae_log": 0.449,
+          "median_ae": 3.81,
+          "closer_pct": 32.4,
           "train_mae": null,
-          "mae_US": 6.59,
-          "mae_Europe": 5.68,
-          "mae_Switzerland": 7.17,
-          "rows": 16057
+          "mae_US": 6.66,
+          "mae_Europe": 5.71,
+          "mae_Switzerland": 7.01,
+          "rows": 18674
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 6.41,
-          "mae_log": 0.4261,
-          "median_ae": 3.77,
+          "mae": 6.35,
+          "mae_log": 0.4377,
+          "median_ae": 3.72,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 6.48,
-          "mae_Europe": 5.44,
-          "mae_Switzerland": 7.21,
-          "rows": 16057
+          "mae_US": 6.53,
+          "mae_Europe": 5.6,
+          "mae_Switzerland": 6.88,
+          "rows": 18674
         },
         "Similarity peer median (no ML)": {
-          "mae": 5.71,
-          "mae_log": 0.3767,
-          "median_ae": 3.15,
+          "mae": 5.63,
+          "mae_log": 0.3856,
+          "median_ae": 3.12,
           "closer_pct": 57.2,
           "train_mae": null,
-          "mae_US": 5.79,
-          "mae_Europe": 4.63,
-          "mae_Switzerland": 6.66,
-          "rows": 16057
+          "mae_US": 5.86,
+          "mae_Europe": 4.66,
+          "mae_Switzerland": 6.31,
+          "rows": 18674
         },
         "Similarity peers + Ridge": {
-          "mae": 5.49,
-          "mae_log": 0.3612,
-          "median_ae": 3.08,
-          "closer_pct": 58.4,
-          "train_mae": 5.438,
-          "mae_US": 5.57,
-          "mae_Europe": 4.37,
-          "mae_Switzerland": 6.56,
-          "rows": 16057
+          "mae": 5.42,
+          "mae_log": 0.3689,
+          "median_ae": 3.04,
+          "closer_pct": 58.6,
+          "train_mae": 5.37,
+          "mae_US": 5.64,
+          "mae_Europe": 4.48,
+          "mae_Switzerland": 6.19,
+          "rows": 18674
         },
         "Similarity peers + gradient boosting": {
-          "mae": 5.36,
-          "mae_log": 0.3526,
-          "median_ae": 3.01,
-          "closer_pct": 58.5,
-          "train_mae": 4.592,
-          "mae_US": 5.45,
-          "mae_Europe": 4.22,
-          "mae_Switzerland": 6.4,
-          "rows": 16057
+          "mae": 5.26,
+          "mae_log": 0.357,
+          "median_ae": 2.92,
+          "closer_pct": 59.4,
+          "train_mae": 4.596,
+          "mae_US": 5.48,
+          "mae_Europe": 4.32,
+          "mae_Switzerland": 5.94,
+          "rows": 18674
         },
         "Industry peers + Ridge": {
-          "mae": 5.95,
-          "mae_log": 0.3914,
-          "median_ae": 3.45,
-          "closer_pct": 56.1,
-          "train_mae": 5.886,
-          "mae_US": 6.06,
-          "mae_Europe": 4.43,
-          "mae_Switzerland": 7.44,
-          "rows": 16057
+          "mae": 5.89,
+          "mae_log": 0.3997,
+          "median_ae": 3.42,
+          "closer_pct": 56.2,
+          "train_mae": 5.818,
+          "mae_US": 6.12,
+          "mae_Europe": 4.88,
+          "mae_Switzerland": 6.74,
+          "rows": 18674
         },
         "Industry peers + gradient boosting": {
-          "mae": 5.46,
-          "mae_log": 0.3611,
-          "median_ae": 3.18,
-          "closer_pct": 59.7,
-          "train_mae": 4.444,
-          "mae_US": 5.57,
-          "mae_Europe": 4.09,
-          "mae_Switzerland": 6.41,
-          "rows": 16057
+          "mae": 5.42,
+          "mae_log": 0.3701,
+          "median_ae": 3.12,
+          "closer_pct": 60.1,
+          "train_mae": 4.533,
+          "mae_US": 5.65,
+          "mae_Europe": 4.43,
+          "mae_Switzerland": 6.36,
+          "rows": 18674
         }
       },
       "cv_settings": {
@@ -301,50 +301,50 @@
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.3764199533755798
+            "k": 10,
+            "mae": 0.3847273594681157
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 10,
-            "mae": 0.37801718538810186
+            "mae": 0.3848230094210458
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.3731958769649493
+            "k": 10,
+            "mae": 0.3866344322590922
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.37686223956369397
+            "k": 10,
+            "mae": 0.3845164665170885
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.3778660411224625
+            "k": 10,
+            "mae": 0.3872982307707928
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 1000.0
+              "alpha": 100.0
             },
             {
               "alpha": 3000.0
             },
             {
-              "alpha": 3000.0
-            },
-            {
               "alpha": 1000.0
             },
             {
               "alpha": 1000.0
+            },
+            {
+              "alpha": 300.0
             }
           ],
           "industry": [
@@ -424,93 +424,93 @@
       },
       "cv_rows": {
         "train_rows_per_part": [
-          12857,
-          12923,
-          12868,
-          12740,
-          12856
+          15124,
+          14788,
+          14978,
+          14997,
+          14825
         ],
-        "test_rows": 16061
+        "test_rows": 18678
       }
     },
     "ev_ebitda_drop_False": {
       "company_time_split": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 7.3,
-          "mae_log": 0.4769,
-          "median_ae": 4.52,
-          "closer_pct": 34.7,
+          "mae": 7.01,
+          "mae_log": 0.4953,
+          "median_ae": 4.27,
+          "closer_pct": 39.5,
           "train_mae": null,
-          "mae_US": 7.88,
-          "mae_Europe": 5.5,
-          "mae_Switzerland": 7.39,
-          "rows": 7330
+          "mae_US": 8.08,
+          "mae_Europe": 5.65,
+          "mae_Switzerland": 7.25,
+          "rows": 10000
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 7.13,
-          "mae_log": 0.4593,
-          "median_ae": 4.37,
+          "mae": 6.79,
+          "mae_log": 0.473,
+          "median_ae": 4.01,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 7.69,
-          "mae_Europe": 5.28,
-          "mae_Switzerland": 7.48,
-          "rows": 7330
+          "mae_US": 7.8,
+          "mae_Europe": 5.48,
+          "mae_Switzerland": 7.13,
+          "rows": 10000
         },
         "Similarity peer median (no ML)": {
-          "mae": 6.4,
-          "mae_log": 0.4095,
-          "median_ae": 3.68,
-          "closer_pct": 56.1,
+          "mae": 6.06,
+          "mae_log": 0.4184,
+          "median_ae": 3.44,
+          "closer_pct": 56.6,
           "train_mae": null,
-          "mae_US": 6.95,
-          "mae_Europe": 4.57,
-          "mae_Switzerland": 6.8,
-          "rows": 7330
+          "mae_US": 7.09,
+          "mae_Europe": 4.71,
+          "mae_Switzerland": 6.61,
+          "rows": 10000
         },
         "Similarity peers + Ridge": {
-          "mae": 6.24,
-          "mae_log": 0.3992,
-          "median_ae": 3.56,
-          "closer_pct": 57.6,
-          "train_mae": 4.531,
-          "mae_US": 6.8,
-          "mae_Europe": 4.36,
-          "mae_Switzerland": 6.67,
-          "rows": 7330
+          "mae": 5.95,
+          "mae_log": 0.4096,
+          "median_ae": 3.32,
+          "closer_pct": 57.3,
+          "train_mae": 4.536,
+          "mae_US": 6.97,
+          "mae_Europe": 4.62,
+          "mae_Switzerland": 6.53,
+          "rows": 10000
         },
         "Similarity peers + gradient boosting": {
-          "mae": 6.16,
-          "mae_log": 0.3942,
-          "median_ae": 3.52,
-          "closer_pct": 56.4,
-          "train_mae": 3.358,
-          "mae_US": 6.71,
-          "mae_Europe": 4.32,
-          "mae_Switzerland": 6.56,
-          "rows": 7330
+          "mae": 5.93,
+          "mae_log": 0.408,
+          "median_ae": 3.33,
+          "closer_pct": 57.1,
+          "train_mae": 3.372,
+          "mae_US": 6.9,
+          "mae_Europe": 4.65,
+          "mae_Switzerland": 6.51,
+          "rows": 10000
         },
         "Industry peers + Ridge": {
-          "mae": 6.79,
-          "mae_log": 0.4346,
-          "median_ae": 4.15,
-          "closer_pct": 54.0,
-          "train_mae": 4.836,
-          "mae_US": 7.4,
-          "mae_Europe": 4.56,
-          "mae_Switzerland": 7.81,
-          "rows": 7330
+          "mae": 6.55,
+          "mae_log": 0.4539,
+          "median_ae": 3.88,
+          "closer_pct": 53.3,
+          "train_mae": 4.862,
+          "mae_US": 7.6,
+          "mae_Europe": 5.18,
+          "mae_Switzerland": 7.14,
+          "rows": 10000
         },
         "Industry peers + gradient boosting": {
-          "mae": 6.51,
-          "mae_log": 0.4153,
-          "median_ae": 3.94,
-          "closer_pct": 57.0,
-          "train_mae": 3.161,
-          "mae_US": 7.08,
-          "mae_Europe": 4.31,
-          "mae_Switzerland": 7.78,
-          "rows": 7330
+          "mae": 6.27,
+          "mae_log": 0.4339,
+          "median_ae": 3.72,
+          "closer_pct": 55.0,
+          "train_mae": 3.188,
+          "mae_US": 7.26,
+          "mae_Europe": 4.92,
+          "mae_Switzerland": 7.22,
+          "rows": 10000
         }
       },
       "company_time_split_settings": {
@@ -519,43 +519,43 @@
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.34647586314332013
+            "mae": 0.3383911075745657
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.34316696834156324
+            "mae": 0.34633298891344255
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.34225934076501435
+            "mae": 0.3499543331809273
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 10,
-            "mae": 0.34621059269764276
+            "mae": 0.34583296919003204
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.34510440899018513
+            "mae": 0.34832392687057634
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
               "alpha": 3000.0
             },
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
               "alpha": 1000.0
@@ -641,91 +641,91 @@
       },
       "company_time_split_rows": {
         "train_rows_per_part": [
-          5876,
-          5903,
-          5864,
-          5787,
-          5870
+          6059,
+          5896,
+          5927,
+          5987,
+          5891
         ],
-        "test_rows": 7330
+        "test_rows": 10000
       },
       "cv": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 6.51,
-          "mae_log": 0.4367,
-          "median_ae": 3.82,
-          "closer_pct": 29.1,
+          "mae": 6.46,
+          "mae_log": 0.4515,
+          "median_ae": 3.79,
+          "closer_pct": 32.6,
           "train_mae": null,
-          "mae_US": 6.59,
-          "mae_Europe": 5.5,
-          "mae_Switzerland": 7.39,
-          "rows": 16384
+          "mae_US": 6.67,
+          "mae_Europe": 5.65,
+          "mae_Switzerland": 7.25,
+          "rows": 19201
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 6.4,
-          "mae_log": 0.4263,
-          "median_ae": 3.75,
+          "mae": 6.31,
+          "mae_log": 0.4376,
+          "median_ae": 3.66,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 6.48,
-          "mae_Europe": 5.28,
-          "mae_Switzerland": 7.48,
-          "rows": 16384
+          "mae_US": 6.53,
+          "mae_Europe": 5.48,
+          "mae_Switzerland": 7.13,
+          "rows": 19201
         },
         "Similarity peer median (no ML)": {
-          "mae": 5.71,
-          "mae_log": 0.3783,
-          "median_ae": 3.15,
+          "mae": 5.63,
+          "mae_log": 0.3876,
+          "median_ae": 3.12,
           "closer_pct": 57.3,
           "train_mae": null,
-          "mae_US": 5.8,
-          "mae_Europe": 4.56,
-          "mae_Switzerland": 6.66,
-          "rows": 16384
+          "mae_US": 5.9,
+          "mae_Europe": 4.61,
+          "mae_Switzerland": 6.32,
+          "rows": 19201
         },
         "Similarity peers + Ridge": {
-          "mae": 5.48,
-          "mae_log": 0.3621,
-          "median_ae": 3.09,
-          "closer_pct": 58.0,
-          "train_mae": 5.425,
-          "mae_US": 5.58,
-          "mae_Europe": 4.26,
-          "mae_Switzerland": 6.52,
-          "rows": 16384
+          "mae": 5.41,
+          "mae_log": 0.3704,
+          "median_ae": 3.03,
+          "closer_pct": 58.4,
+          "train_mae": 5.353,
+          "mae_US": 5.68,
+          "mae_Europe": 4.38,
+          "mae_Switzerland": 6.16,
+          "rows": 19201
         },
         "Similarity peers + gradient boosting": {
-          "mae": 5.34,
-          "mae_log": 0.3535,
-          "median_ae": 3.05,
-          "closer_pct": 58.8,
-          "train_mae": 4.575,
-          "mae_US": 5.44,
-          "mae_Europe": 4.13,
-          "mae_Switzerland": 6.43,
-          "rows": 16384
+          "mae": 5.24,
+          "mae_log": 0.3579,
+          "median_ae": 2.92,
+          "closer_pct": 59.5,
+          "train_mae": 4.58,
+          "mae_US": 5.51,
+          "mae_Europe": 4.23,
+          "mae_Switzerland": 5.91,
+          "rows": 19201
         },
         "Industry peers + Ridge": {
-          "mae": 5.93,
-          "mae_log": 0.3913,
-          "median_ae": 3.44,
-          "closer_pct": 56.4,
-          "train_mae": 5.87,
-          "mae_US": 6.05,
-          "mae_Europe": 4.35,
-          "mae_Switzerland": 7.5,
-          "rows": 16384
+          "mae": 5.85,
+          "mae_log": 0.3995,
+          "median_ae": 3.4,
+          "closer_pct": 56.3,
+          "train_mae": 5.787,
+          "mae_US": 6.12,
+          "mae_Europe": 4.78,
+          "mae_Switzerland": 6.95,
+          "rows": 19201
         },
         "Industry peers + gradient boosting": {
-          "mae": 5.44,
-          "mae_log": 0.3614,
-          "median_ae": 3.16,
-          "closer_pct": 59.9,
-          "train_mae": 4.458,
-          "mae_US": 5.56,
-          "mae_Europe": 4.01,
-          "mae_Switzerland": 6.57,
-          "rows": 16384
+          "mae": 5.39,
+          "mae_log": 0.3704,
+          "median_ae": 3.14,
+          "closer_pct": 60.1,
+          "train_mae": 4.527,
+          "mae_US": 5.65,
+          "mae_Europe": 4.36,
+          "mae_Switzerland": 6.61,
+          "rows": 19201
         }
       },
       "cv_settings": {
@@ -733,32 +733,32 @@
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.3774618974232283
-          },
-          {
-            "text_weight": 0.5,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.3783429974884724
-          },
-          {
-            "text_weight": 0.5,
-            "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.373548783491879
-          },
-          {
-            "text_weight": 0.5,
-            "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.37750871159180105
+            "k": 12,
+            "mae": 0.38534841988784074
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.1,
             "k": 8,
-            "mae": 0.3785500686078438
+            "mae": 0.38655790054711037
+          },
+          {
+            "text_weight": 0.5,
+            "sector_penalty": 0.1,
+            "k": 8,
+            "mae": 0.3872280918715988
+          },
+          {
+            "text_weight": 0.5,
+            "sector_penalty": 0.0,
+            "k": 12,
+            "mae": 0.3856954044938368
+          },
+          {
+            "text_weight": 0.5,
+            "sector_penalty": 0.1,
+            "k": 8,
+            "mae": 0.3888724320847408
           }
         ],
         "ridge_settings": {
@@ -767,7 +767,7 @@
               "alpha": 1000.0
             },
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
               "alpha": 3000.0
@@ -856,93 +856,93 @@
       },
       "cv_rows": {
         "train_rows_per_part": [
-          13129,
-          13185,
-          13122,
-          13003,
-          13113
+          15549,
+          15209,
+          15408,
+          15428,
+          15226
         ],
-        "test_rows": 16388
+        "test_rows": 19205
       }
     },
     "ev_revenue_drop_True": {
       "company_time_split": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 2.33,
-          "mae_log": 0.7197,
-          "median_ae": 1.28,
-          "closer_pct": 34.4,
+          "mae": 2.38,
+          "mae_log": 0.7408,
+          "median_ae": 1.21,
+          "closer_pct": 37.1,
           "train_mae": null,
-          "mae_US": 2.36,
-          "mae_Europe": 2.04,
-          "mae_Switzerland": 2.84,
-          "rows": 7845
+          "mae_US": 2.55,
+          "mae_Europe": 2.07,
+          "mae_Switzerland": 2.74,
+          "rows": 10629
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 2.18,
-          "mae_log": 0.6591,
-          "median_ae": 1.21,
+          "mae": 2.19,
+          "mae_log": 0.6637,
+          "median_ae": 1.13,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 2.23,
-          "mae_Europe": 1.87,
-          "mae_Switzerland": 2.62,
-          "rows": 7845
+          "mae_US": 2.32,
+          "mae_Europe": 1.94,
+          "mae_Switzerland": 2.64,
+          "rows": 10629
         },
         "Similarity peer median (no ML)": {
-          "mae": 1.76,
-          "mae_log": 0.5041,
-          "median_ae": 0.88,
-          "closer_pct": 60.3,
+          "mae": 1.77,
+          "mae_log": 0.5088,
+          "median_ae": 0.81,
+          "closer_pct": 60.4,
           "train_mae": null,
-          "mae_US": 1.81,
-          "mae_Europe": 1.42,
-          "mae_Switzerland": 2.15,
-          "rows": 7845
+          "mae_US": 1.92,
+          "mae_Europe": 1.49,
+          "mae_Switzerland": 2.25,
+          "rows": 10629
         },
         "Similarity peers + Ridge": {
-          "mae": 1.76,
-          "mae_log": 0.4864,
-          "median_ae": 0.83,
-          "closer_pct": 61.1,
-          "train_mae": 1.173,
-          "mae_US": 1.81,
-          "mae_Europe": 1.4,
+          "mae": 1.77,
+          "mae_log": 0.4878,
+          "median_ae": 0.75,
+          "closer_pct": 61.8,
+          "train_mae": 1.187,
+          "mae_US": 1.91,
+          "mae_Europe": 1.48,
           "mae_Switzerland": 2.35,
-          "rows": 7845
+          "rows": 10629
         },
         "Similarity peers + gradient boosting": {
-          "mae": 1.67,
-          "mae_log": 0.4603,
-          "median_ae": 0.79,
-          "closer_pct": 62.4,
-          "train_mae": 0.854,
-          "mae_US": 1.72,
-          "mae_Europe": 1.35,
-          "mae_Switzerland": 2.1,
-          "rows": 7845
+          "mae": 1.72,
+          "mae_log": 0.4707,
+          "median_ae": 0.73,
+          "closer_pct": 62.6,
+          "train_mae": 0.878,
+          "mae_US": 1.86,
+          "mae_Europe": 1.45,
+          "mae_Switzerland": 2.23,
+          "rows": 10629
         },
         "Industry peers + Ridge": {
-          "mae": 1.99,
-          "mae_log": 0.5459,
-          "median_ae": 0.94,
-          "closer_pct": 62.1,
-          "train_mae": 1.409,
-          "mae_US": 1.95,
-          "mae_Europe": 1.7,
-          "mae_Switzerland": 3.35,
-          "rows": 7845
+          "mae": 2.1,
+          "mae_log": 0.5617,
+          "median_ae": 0.88,
+          "closer_pct": 60.8,
+          "train_mae": 1.438,
+          "mae_US": 2.19,
+          "mae_Europe": 1.9,
+          "mae_Switzerland": 2.67,
+          "rows": 10629
         },
         "Industry peers + gradient boosting": {
-          "mae": 1.71,
-          "mae_log": 0.4822,
-          "median_ae": 0.82,
-          "closer_pct": 66.2,
-          "train_mae": 0.8,
-          "mae_US": 1.76,
-          "mae_Europe": 1.42,
-          "mae_Switzerland": 2.1,
-          "rows": 7845
+          "mae": 1.83,
+          "mae_log": 0.5062,
+          "median_ae": 0.8,
+          "closer_pct": 64.6,
+          "train_mae": 0.824,
+          "mae_US": 1.95,
+          "mae_Europe": 1.62,
+          "mae_Switzerland": 2.09,
+          "rows": 10629
         }
       },
       "company_time_split_settings": {
@@ -951,37 +951,37 @@
             "text_weight": 0.25,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.4493049523067556
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.45179503314816677
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.4511821576567673
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.4551175901862932
+            "mae": 0.4593630021491478
           },
           {
             "text_weight": 0.25,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.45305354103387935
+            "mae": 0.4486971345313103
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.4598512931352152
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.4477384621760894
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.455227496754892
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             },
             {
               "alpha": 1000.0
@@ -990,24 +990,24 @@
               "alpha": 1000.0
             },
             {
-              "alpha": 100.0
+              "alpha": 1000.0
             },
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             }
           ],
           "industry": [
             {
-              "alpha": 10.0
-            },
-            {
-              "alpha": 10.0
+              "alpha": 30.0
             },
             {
               "alpha": 100.0
             },
             {
-              "alpha": 10.0
+              "alpha": 100.0
+            },
+            {
+              "alpha": 100.0
             },
             {
               "alpha": 100.0
@@ -1073,124 +1073,124 @@
       },
       "company_time_split_rows": {
         "train_rows_per_part": [
-          6510,
-          6538,
-          6520,
-          6411,
-          6485
+          6758,
+          6558,
+          6570,
+          6596,
+          6522
         ],
-        "test_rows": 7845
+        "test_rows": 10629
       },
       "cv": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 2.08,
-          "mae_log": 0.6942,
+          "mae": 2.15,
+          "mae_log": 0.7108,
           "median_ae": 1.14,
-          "closer_pct": 28.9,
+          "closer_pct": 31.4,
           "train_mae": null,
-          "mae_US": 2.06,
-          "mae_Europe": 2.04,
-          "mae_Switzerland": 2.84,
-          "rows": 18027
+          "mae_US": 2.15,
+          "mae_Europe": 2.07,
+          "mae_Switzerland": 2.74,
+          "rows": 20991
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 1.95,
-          "mae_log": 0.6464,
-          "median_ae": 1.09,
+          "mae": 2.0,
+          "mae_log": 0.6518,
+          "median_ae": 1.07,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 1.94,
-          "mae_Europe": 1.87,
-          "mae_Switzerland": 2.62,
-          "rows": 18027
+          "mae_US": 1.99,
+          "mae_Europe": 1.94,
+          "mae_Switzerland": 2.64,
+          "rows": 20991
         },
         "Similarity peer median (no ML)": {
-          "mae": 1.54,
-          "mae_log": 0.4831,
-          "median_ae": 0.73,
-          "closer_pct": 62.5,
+          "mae": 1.58,
+          "mae_log": 0.4881,
+          "median_ae": 0.71,
+          "closer_pct": 61.8,
           "train_mae": null,
-          "mae_US": 1.54,
-          "mae_Europe": 1.38,
-          "mae_Switzerland": 2.1,
-          "rows": 18027
+          "mae_US": 1.59,
+          "mae_Europe": 1.46,
+          "mae_Switzerland": 2.18,
+          "rows": 20991
         },
         "Similarity peers + Ridge": {
-          "mae": 1.5,
-          "mae_log": 0.4471,
-          "median_ae": 0.66,
-          "closer_pct": 64.3,
-          "train_mae": 1.475,
-          "mae_US": 1.5,
-          "mae_Europe": 1.34,
-          "mae_Switzerland": 2.22,
-          "rows": 18027
+          "mae": 1.54,
+          "mae_log": 0.4533,
+          "median_ae": 0.65,
+          "closer_pct": 63.8,
+          "train_mae": 1.527,
+          "mae_US": 1.55,
+          "mae_Europe": 1.41,
+          "mae_Switzerland": 2.27,
+          "rows": 20991
         },
         "Similarity peers + gradient boosting": {
-          "mae": 1.41,
-          "mae_log": 0.4181,
-          "median_ae": 0.62,
-          "closer_pct": 65.3,
-          "train_mae": 1.21,
-          "mae_US": 1.4,
-          "mae_Europe": 1.27,
-          "mae_Switzerland": 1.97,
-          "rows": 18027
-        },
-        "Industry peers + Ridge": {
-          "mae": 1.77,
-          "mae_log": 0.5143,
-          "median_ae": 0.79,
-          "closer_pct": 64.1,
-          "train_mae": 1.73,
-          "mae_US": 1.75,
-          "mae_Europe": 1.6,
-          "mae_Switzerland": 2.9,
-          "rows": 18027
-        },
-        "Industry peers + gradient boosting": {
-          "mae": 1.45,
-          "mae_log": 0.437,
-          "median_ae": 0.65,
-          "closer_pct": 68.2,
-          "train_mae": 1.171,
+          "mae": 1.44,
+          "mae_log": 0.4212,
+          "median_ae": 0.61,
+          "closer_pct": 65.0,
+          "train_mae": 1.278,
           "mae_US": 1.45,
           "mae_Europe": 1.34,
-          "mae_Switzerland": 1.85,
-          "rows": 18027
+          "mae_Switzerland": 2.04,
+          "rows": 20991
+        },
+        "Industry peers + Ridge": {
+          "mae": 1.83,
+          "mae_log": 0.5233,
+          "median_ae": 0.79,
+          "closer_pct": 63.7,
+          "train_mae": 1.802,
+          "mae_US": 1.84,
+          "mae_Europe": 1.73,
+          "mae_Switzerland": 2.53,
+          "rows": 20991
+        },
+        "Industry peers + gradient boosting": {
+          "mae": 1.5,
+          "mae_log": 0.4442,
+          "median_ae": 0.66,
+          "closer_pct": 67.8,
+          "train_mae": 1.268,
+          "mae_US": 1.5,
+          "mae_Europe": 1.45,
+          "mae_Switzerland": 1.97,
+          "rows": 20991
         }
       },
       "cv_settings": {
         "similarity_settings": [
           {
             "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.4806661861414137
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.4906934060843274
           },
           {
             "text_weight": 0.25,
             "sector_penalty": 0.0,
             "k": 10,
-            "mae": 0.48040439961640724
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.48068093573582626
+            "mae": 0.48738438420361
           },
           {
             "text_weight": 0.25,
             "sector_penalty": 0.0,
             "k": 10,
-            "mae": 0.48097753408558247
+            "mae": 0.4914290823780915
           },
           {
             "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.4838541955650403
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.4800877416120669
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.4914878430385599
           }
         ],
         "ridge_settings": {
@@ -1216,13 +1216,13 @@
               "alpha": 1.0
             },
             {
-              "alpha": 1.0
-            },
-            {
               "alpha": 30.0
             },
             {
-              "alpha": 10.0
+              "alpha": 1.0
+            },
+            {
+              "alpha": 1.0
             },
             {
               "alpha": 1.0
@@ -1288,93 +1288,93 @@
       },
       "cv_rows": {
         "train_rows_per_part": [
-          14446,
-          14491,
-          14495,
-          14274,
-          14414
+          17080,
+          16663,
+          16818,
+          16759,
+          16656
         ],
-        "test_rows": 18030
+        "test_rows": 20994
       }
     },
     "ev_revenue_drop_False": {
       "company_time_split": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 2.31,
-          "mae_log": 0.717,
-          "median_ae": 1.26,
-          "closer_pct": 35.4,
+          "mae": 2.35,
+          "mae_log": 0.7366,
+          "median_ae": 1.2,
+          "closer_pct": 37.8,
           "train_mae": null,
-          "mae_US": 2.36,
-          "mae_Europe": 2.01,
-          "mae_Switzerland": 2.7,
-          "rows": 8195
+          "mae_US": 2.55,
+          "mae_Europe": 2.05,
+          "mae_Switzerland": 2.61,
+          "rows": 11197
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 2.17,
-          "mae_log": 0.6545,
-          "median_ae": 1.19,
+          "mae": 2.15,
+          "mae_log": 0.6526,
+          "median_ae": 1.09,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 2.23,
-          "mae_Europe": 1.84,
-          "mae_Switzerland": 2.55,
-          "rows": 8195
+          "mae_US": 2.3,
+          "mae_Europe": 1.9,
+          "mae_Switzerland": 2.51,
+          "rows": 11197
         },
         "Similarity peer median (no ML)": {
-          "mae": 1.76,
-          "mae_log": 0.5045,
-          "median_ae": 0.86,
-          "closer_pct": 60.7,
+          "mae": 1.77,
+          "mae_log": 0.5104,
+          "median_ae": 0.82,
+          "closer_pct": 59.3,
           "train_mae": null,
-          "mae_US": 1.82,
-          "mae_Europe": 1.44,
-          "mae_Switzerland": 2.09,
-          "rows": 8195
+          "mae_US": 1.93,
+          "mae_Europe": 1.51,
+          "mae_Switzerland": 2.18,
+          "rows": 11197
         },
         "Similarity peers + Ridge": {
-          "mae": 1.76,
-          "mae_log": 0.4874,
-          "median_ae": 0.83,
-          "closer_pct": 61.3,
-          "train_mae": 1.17,
-          "mae_US": 1.81,
-          "mae_Europe": 1.42,
-          "mae_Switzerland": 2.27,
-          "rows": 8195
+          "mae": 1.77,
+          "mae_log": 0.4907,
+          "median_ae": 0.76,
+          "closer_pct": 60.8,
+          "train_mae": 1.187,
+          "mae_US": 1.92,
+          "mae_Europe": 1.5,
+          "mae_Switzerland": 2.3,
+          "rows": 11197
         },
         "Similarity peers + gradient boosting": {
-          "mae": 1.69,
-          "mae_log": 0.464,
-          "median_ae": 0.8,
-          "closer_pct": 62.2,
-          "train_mae": 0.864,
-          "mae_US": 1.74,
-          "mae_Europe": 1.39,
-          "mae_Switzerland": 2.05,
-          "rows": 8195
+          "mae": 1.72,
+          "mae_log": 0.4735,
+          "median_ae": 0.73,
+          "closer_pct": 61.7,
+          "train_mae": 0.877,
+          "mae_US": 1.86,
+          "mae_Europe": 1.47,
+          "mae_Switzerland": 2.11,
+          "rows": 11197
         },
         "Industry peers + Ridge": {
-          "mae": 2.01,
-          "mae_log": 0.5476,
-          "median_ae": 0.93,
-          "closer_pct": 61.6,
-          "train_mae": 1.41,
-          "mae_US": 1.96,
-          "mae_Europe": 1.7,
-          "mae_Switzerland": 3.33,
-          "rows": 8195
+          "mae": 2.07,
+          "mae_log": 0.5553,
+          "median_ae": 0.86,
+          "closer_pct": 60.0,
+          "train_mae": 1.438,
+          "mae_US": 2.18,
+          "mae_Europe": 1.85,
+          "mae_Switzerland": 2.6,
+          "rows": 11197
         },
         "Industry peers + gradient boosting": {
-          "mae": 1.73,
-          "mae_log": 0.4824,
-          "median_ae": 0.82,
-          "closer_pct": 65.7,
-          "train_mae": 0.799,
-          "mae_US": 1.77,
-          "mae_Europe": 1.43,
-          "mae_Switzerland": 2.1,
-          "rows": 8195
+          "mae": 1.79,
+          "mae_log": 0.5,
+          "median_ae": 0.78,
+          "closer_pct": 64.3,
+          "train_mae": 0.822,
+          "mae_US": 1.92,
+          "mae_Europe": 1.6,
+          "mae_Switzerland": 2.0,
+          "rows": 11197
         }
       },
       "company_time_split_settings": {
@@ -1383,37 +1383,37 @@
             "text_weight": 0.25,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.4458047217357444
+            "mae": 0.4578377979028077
           },
           {
             "text_weight": 0.25,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.4535113845329462
+            "mae": 0.44955368297146286
           },
           {
             "text_weight": 0.25,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.4494753334525224
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.45422445535965456
+            "mae": 0.45791663605058136
           },
           {
             "text_weight": 0.25,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.4522791307490762
+            "mae": 0.4484870686315756
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.45738183643378577
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             },
             {
               "alpha": 1000.0
@@ -1422,24 +1422,24 @@
               "alpha": 1000.0
             },
             {
-              "alpha": 30.0
+              "alpha": 1000.0
             },
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             }
           ],
           "industry": [
             {
-              "alpha": 10.0
-            },
-            {
-              "alpha": 10.0
+              "alpha": 30.0
             },
             {
               "alpha": 100.0
             },
             {
-              "alpha": 10.0
+              "alpha": 100.0
+            },
+            {
+              "alpha": 100.0
             },
             {
               "alpha": 100.0
@@ -1505,124 +1505,124 @@
       },
       "company_time_split_rows": {
         "train_rows_per_part": [
-          6510,
-          6538,
-          6520,
-          6411,
-          6485
+          6758,
+          6558,
+          6570,
+          6596,
+          6522
         ],
-        "test_rows": 8195
+        "test_rows": 11197
       },
       "cv": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 2.08,
-          "mae_log": 0.6935,
+          "mae": 2.15,
+          "mae_log": 0.7094,
           "median_ae": 1.13,
-          "closer_pct": 29.5,
+          "closer_pct": 31.9,
           "train_mae": null,
-          "mae_US": 2.06,
-          "mae_Europe": 2.01,
-          "mae_Switzerland": 2.7,
-          "rows": 18377
+          "mae_US": 2.15,
+          "mae_Europe": 2.05,
+          "mae_Switzerland": 2.61,
+          "rows": 21559
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 1.95,
-          "mae_log": 0.6446,
-          "median_ae": 1.08,
+          "mae": 1.98,
+          "mae_log": 0.6463,
+          "median_ae": 1.05,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 1.94,
-          "mae_Europe": 1.84,
-          "mae_Switzerland": 2.55,
-          "rows": 18377
+          "mae_US": 1.98,
+          "mae_Europe": 1.9,
+          "mae_Switzerland": 2.51,
+          "rows": 21559
         },
         "Similarity peer median (no ML)": {
-          "mae": 1.54,
-          "mae_log": 0.4825,
-          "median_ae": 0.73,
-          "closer_pct": 62.5,
+          "mae": 1.58,
+          "mae_log": 0.4881,
+          "median_ae": 0.71,
+          "closer_pct": 61.5,
           "train_mae": null,
-          "mae_US": 1.54,
-          "mae_Europe": 1.37,
-          "mae_Switzerland": 2.05,
-          "rows": 18377
+          "mae_US": 1.59,
+          "mae_Europe": 1.47,
+          "mae_Switzerland": 2.13,
+          "rows": 21559
         },
         "Similarity peers + Ridge": {
-          "mae": 1.5,
-          "mae_log": 0.4458,
+          "mae": 1.55,
+          "mae_log": 0.4546,
           "median_ae": 0.65,
-          "closer_pct": 64.4,
-          "train_mae": 1.47,
-          "mae_US": 1.5,
-          "mae_Europe": 1.33,
-          "mae_Switzerland": 2.16,
-          "rows": 18377
+          "closer_pct": 63.6,
+          "train_mae": 1.532,
+          "mae_US": 1.55,
+          "mae_Europe": 1.43,
+          "mae_Switzerland": 2.25,
+          "rows": 21559
         },
         "Similarity peers + gradient boosting": {
-          "mae": 1.41,
-          "mae_log": 0.418,
+          "mae": 1.46,
+          "mae_log": 0.4248,
           "median_ae": 0.62,
-          "closer_pct": 65.3,
-          "train_mae": 1.21,
-          "mae_US": 1.41,
-          "mae_Europe": 1.28,
-          "mae_Switzerland": 1.92,
-          "rows": 18377
+          "closer_pct": 64.8,
+          "train_mae": 1.289,
+          "mae_US": 1.46,
+          "mae_Europe": 1.38,
+          "mae_Switzerland": 2.01,
+          "rows": 21559
         },
         "Industry peers + Ridge": {
-          "mae": 1.77,
-          "mae_log": 0.5147,
+          "mae": 1.82,
+          "mae_log": 0.5217,
           "median_ae": 0.79,
-          "closer_pct": 64.0,
-          "train_mae": 1.73,
-          "mae_US": 1.75,
-          "mae_Europe": 1.58,
-          "mae_Switzerland": 2.83,
-          "rows": 18377
+          "closer_pct": 63.6,
+          "train_mae": 1.791,
+          "mae_US": 1.82,
+          "mae_Europe": 1.71,
+          "mae_Switzerland": 2.48,
+          "rows": 21559
         },
         "Industry peers + gradient boosting": {
-          "mae": 1.46,
-          "mae_log": 0.4358,
-          "median_ae": 0.65,
-          "closer_pct": 67.5,
-          "train_mae": 1.184,
-          "mae_US": 1.45,
-          "mae_Europe": 1.34,
-          "mae_Switzerland": 1.91,
-          "rows": 18377
+          "mae": 1.49,
+          "mae_log": 0.4445,
+          "median_ae": 0.66,
+          "closer_pct": 67.4,
+          "train_mae": 1.273,
+          "mae_US": 1.49,
+          "mae_Europe": 1.45,
+          "mae_Switzerland": 1.92,
+          "rows": 21559
         }
       },
       "cv_settings": {
         "similarity_settings": [
           {
             "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.48044078464579665
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.4905433848990641
           },
           {
             "text_weight": 0.25,
             "sector_penalty": 0.0,
             "k": 10,
-            "mae": 0.48027748051508046
+            "mae": 0.48812643665427186
           },
           {
             "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.480329989229886
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.4904520750802777
           },
           {
             "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.4808121998251277
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.480524440093215
           },
           {
             "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.4839259534392543
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.49134136822553415
           }
         ],
         "ridge_settings": {
@@ -1648,13 +1648,13 @@
               "alpha": 1.0
             },
             {
+              "alpha": 30.0
+            },
+            {
               "alpha": 1.0
             },
             {
-              "alpha": 10.0
-            },
-            {
-              "alpha": 30.0
+              "alpha": 1.0
             },
             {
               "alpha": 1.0
@@ -1720,138 +1720,138 @@
       },
       "cv_rows": {
         "train_rows_per_part": [
-          14734,
-          14769,
-          14772,
-          14558,
-          14687
+          17535,
+          17114,
+          17275,
+          17228,
+          17096
         ],
-        "test_rows": 18380
+        "test_rows": 21562
       }
     }
   },
-  "duration_seconds": 3412.3,
+  "duration_seconds": 6834.1,
   "text": {
     "ev_ebitda_no_text": {
       "company_time_split": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 7.37,
-          "mae_log": 0.4756,
-          "median_ae": 4.6,
-          "closer_pct": 33.9,
+          "mae": 7.07,
+          "mae_log": 0.4929,
+          "median_ae": 4.32,
+          "closer_pct": 39.6,
           "train_mae": null,
-          "mae_US": 7.86,
-          "mae_Europe": 5.68,
-          "mae_Switzerland": 7.17,
-          "rows": 7003
+          "mae_US": 8.06,
+          "mae_Europe": 5.71,
+          "mae_Switzerland": 7.01,
+          "rows": 9473
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 7.2,
-          "mae_log": 0.4604,
-          "median_ae": 4.46,
+          "mae": 6.89,
+          "mae_log": 0.4752,
+          "median_ae": 4.16,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 7.69,
-          "mae_Europe": 5.44,
-          "mae_Switzerland": 7.21,
-          "rows": 7003
+          "mae_US": 7.83,
+          "mae_Europe": 5.6,
+          "mae_Switzerland": 6.88,
+          "rows": 9473
         },
         "Similarity peer median (no ML)": {
-          "mae": 6.75,
-          "mae_log": 0.4342,
-          "median_ae": 4.07,
-          "closer_pct": 53.1,
+          "mae": 6.42,
+          "mae_log": 0.4481,
+          "median_ae": 3.75,
+          "closer_pct": 52.6,
           "train_mae": null,
-          "mae_US": 7.31,
-          "mae_Europe": 4.82,
-          "mae_Switzerland": 6.53,
-          "rows": 7003
+          "mae_US": 7.5,
+          "mae_Europe": 4.93,
+          "mae_Switzerland": 6.37,
+          "rows": 9473
         },
         "Similarity peers + Ridge": {
-          "mae": 6.62,
-          "mae_log": 0.4252,
-          "median_ae": 4.01,
-          "closer_pct": 54.0,
-          "train_mae": 4.773,
-          "mae_US": 7.17,
-          "mae_Europe": 4.64,
-          "mae_Switzerland": 6.68,
-          "rows": 7003
+          "mae": 6.29,
+          "mae_log": 0.4388,
+          "median_ae": 3.72,
+          "closer_pct": 53.7,
+          "train_mae": 4.771,
+          "mae_US": 7.34,
+          "mae_Europe": 4.85,
+          "mae_Switzerland": 6.39,
+          "rows": 9473
         },
         "Similarity peers + gradient boosting": {
-          "mae": 6.42,
-          "mae_log": 0.4122,
-          "median_ae": 3.84,
-          "closer_pct": 55.6,
-          "train_mae": 3.69,
-          "mae_US": 6.94,
-          "mae_Europe": 4.49,
-          "mae_Switzerland": 6.71,
-          "rows": 7003
+          "mae": 6.15,
+          "mae_log": 0.4283,
+          "median_ae": 3.55,
+          "closer_pct": 54.5,
+          "train_mae": 3.722,
+          "mae_US": 7.16,
+          "mae_Europe": 4.73,
+          "mae_Switzerland": 6.5,
+          "rows": 9473
         },
         "Industry peers + Ridge": {
-          "mae": 6.86,
-          "mae_log": 0.4342,
-          "median_ae": 4.16,
-          "closer_pct": 54.7,
-          "train_mae": 4.888,
-          "mae_US": 7.43,
-          "mae_Europe": 4.63,
-          "mae_Switzerland": 7.48,
-          "rows": 7003
+          "mae": 6.63,
+          "mae_log": 0.454,
+          "median_ae": 3.93,
+          "closer_pct": 54.6,
+          "train_mae": 4.894,
+          "mae_US": 7.6,
+          "mae_Europe": 5.28,
+          "mae_Switzerland": 6.91,
+          "rows": 9473
         },
         "Industry peers + gradient boosting": {
-          "mae": 6.47,
-          "mae_log": 0.4074,
-          "median_ae": 3.89,
-          "closer_pct": 58.4,
-          "train_mae": 3.484,
-          "mae_US": 7.04,
-          "mae_Europe": 4.31,
-          "mae_Switzerland": 6.95,
-          "rows": 7003
+          "mae": 6.26,
+          "mae_log": 0.4261,
+          "median_ae": 3.72,
+          "closer_pct": 57.0,
+          "train_mae": 3.54,
+          "mae_US": 7.2,
+          "mae_Europe": 4.91,
+          "mae_Switzerland": 6.7,
+          "rows": 9473
         }
       },
       "company_time_split_settings": {
         "similarity_settings": [
           {
-            "text_weight": 0.25,
-            "sector_penalty": 0.25,
+            "text_weight": 0.5,
+            "sector_penalty": 0.1,
             "k": 12,
-            "mae": 0.36189202607148485
+            "mae": 0.35480343520664587
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.1,
             "k": 12,
-            "mae": 0.36110947355183504
-          },
-          {
-            "text_weight": 0.0,
-            "sector_penalty": 0.25,
-            "k": 15,
-            "mae": 0.3572002723455676
-          },
-          {
-            "text_weight": 0.0,
-            "sector_penalty": 0.25,
-            "k": 15,
-            "mae": 0.36060541519778566
+            "mae": 0.3611807680023226
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.1,
             "k": 12,
-            "mae": 0.35984913977921223
+            "mae": 0.3630993052044047
+          },
+          {
+            "text_weight": 0.5,
+            "sector_penalty": 0.1,
+            "k": 15,
+            "mae": 0.3608740749118169
+          },
+          {
+            "text_weight": 0.5,
+            "sector_penalty": 0.1,
+            "k": 12,
+            "mae": 0.36192308707661636
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
-              "alpha": 1000.0
+              "alpha": 3000.0
             },
             {
               "alpha": 3000.0
@@ -1940,91 +1940,91 @@
       },
       "company_time_split_rows": {
         "train_rows_per_part": [
-          5876,
-          5903,
-          5864,
-          5787,
-          5870
+          6059,
+          5896,
+          5927,
+          5987,
+          5891
         ],
-        "test_rows": 7003
+        "test_rows": 9473
       },
       "cv": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 6.52,
-          "mae_log": 0.4353,
-          "median_ae": 3.82,
-          "closer_pct": 28.6,
+          "mae": 6.48,
+          "mae_log": 0.449,
+          "median_ae": 3.81,
+          "closer_pct": 32.4,
           "train_mae": null,
-          "mae_US": 6.59,
-          "mae_Europe": 5.68,
-          "mae_Switzerland": 7.17,
-          "rows": 16057
+          "mae_US": 6.66,
+          "mae_Europe": 5.71,
+          "mae_Switzerland": 7.01,
+          "rows": 18674
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 6.41,
-          "mae_log": 0.4261,
-          "median_ae": 3.77,
+          "mae": 6.35,
+          "mae_log": 0.4377,
+          "median_ae": 3.72,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 6.48,
-          "mae_Europe": 5.44,
-          "mae_Switzerland": 7.21,
-          "rows": 16057
+          "mae_US": 6.53,
+          "mae_Europe": 5.6,
+          "mae_Switzerland": 6.88,
+          "rows": 18674
         },
         "Similarity peer median (no ML)": {
-          "mae": 6.0,
-          "mae_log": 0.3994,
-          "median_ae": 3.45,
-          "closer_pct": 53.6,
+          "mae": 5.94,
+          "mae_log": 0.4115,
+          "median_ae": 3.39,
+          "closer_pct": 53.5,
           "train_mae": null,
-          "mae_US": 6.11,
-          "mae_Europe": 4.82,
-          "mae_Switzerland": 6.53,
-          "rows": 16057
+          "mae_US": 6.2,
+          "mae_Europe": 4.89,
+          "mae_Switzerland": 6.39,
+          "rows": 18674
         },
         "Similarity peers + Ridge": {
-          "mae": 5.85,
-          "mae_log": 0.3871,
-          "median_ae": 3.36,
-          "closer_pct": 55.2,
-          "train_mae": 5.809,
-          "mae_US": 5.96,
-          "mae_Europe": 4.53,
-          "mae_Switzerland": 6.71,
-          "rows": 16057
+          "mae": 5.77,
+          "mae_log": 0.3967,
+          "median_ae": 3.31,
+          "closer_pct": 55.1,
+          "train_mae": 5.704,
+          "mae_US": 6.06,
+          "mae_Europe": 4.63,
+          "mae_Switzerland": 6.29,
+          "rows": 18674
         },
         "Similarity peers + gradient boosting": {
-          "mae": 5.59,
-          "mae_log": 0.3706,
-          "median_ae": 3.22,
-          "closer_pct": 56.4,
-          "train_mae": 4.974,
-          "mae_US": 5.69,
-          "mae_Europe": 4.33,
-          "mae_Switzerland": 6.24,
-          "rows": 16057
+          "mae": 5.5,
+          "mae_log": 0.378,
+          "median_ae": 3.16,
+          "closer_pct": 57.0,
+          "train_mae": 4.96,
+          "mae_US": 5.76,
+          "mae_Europe": 4.41,
+          "mae_Switzerland": 6.1,
+          "rows": 18674
         },
         "Industry peers + Ridge": {
-          "mae": 5.99,
-          "mae_log": 0.3935,
-          "median_ae": 3.47,
+          "mae": 5.94,
+          "mae_log": 0.4035,
+          "median_ae": 3.42,
           "closer_pct": 56.6,
-          "train_mae": 5.955,
-          "mae_US": 6.1,
-          "mae_Europe": 4.47,
-          "mae_Switzerland": 7.45,
-          "rows": 16057
+          "train_mae": 5.902,
+          "mae_US": 6.18,
+          "mae_Europe": 4.93,
+          "mae_Switzerland": 6.77,
+          "rows": 18674
         },
         "Industry peers + gradient boosting": {
-          "mae": 5.48,
-          "mae_log": 0.3614,
-          "median_ae": 3.18,
-          "closer_pct": 59.0,
-          "train_mae": 4.762,
-          "mae_US": 5.6,
-          "mae_Europe": 4.09,
-          "mae_Switzerland": 6.28,
-          "rows": 16057
+          "mae": 5.41,
+          "mae_log": 0.3688,
+          "median_ae": 3.12,
+          "closer_pct": 60.2,
+          "train_mae": 4.816,
+          "mae_US": 5.65,
+          "mae_Europe": 4.39,
+          "mae_Switzerland": 6.26,
+          "rows": 18674
         }
       },
       "cv_settings": {
@@ -2033,37 +2033,37 @@
             "text_weight": 0.25,
             "sector_penalty": 0.25,
             "k": 12,
-            "mae": 0.3994760164160912
+            "mae": 0.40860223322442846
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.25,
+            "k": 15,
+            "mae": 0.4095384229322759
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.1,
             "k": 12,
-            "mae": 0.39971340001897604
+            "mae": 0.4114589341508954
           },
           {
             "text_weight": 0.25,
             "sector_penalty": 0.25,
-            "k": 12,
-            "mae": 0.3964214164802112
+            "k": 15,
+            "mae": 0.40763799063070033
           },
           {
-            "text_weight": 0.25,
+            "text_weight": 0.0,
             "sector_penalty": 0.25,
             "k": 12,
-            "mae": 0.39917005467476424
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.25,
-            "k": 12,
-            "mae": 0.39896973255252616
+            "mae": 0.41109828886605077
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 3000.0
+              "alpha": 300.0
             },
             {
               "alpha": 1000.0
@@ -2075,21 +2075,21 @@
               "alpha": 1000.0
             },
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             }
           ],
           "industry": [
             {
-              "alpha": 1000.0
+              "alpha": 100.0
+            },
+            {
+              "alpha": 300.0
             },
             {
               "alpha": 1000.0
             },
             {
-              "alpha": 1000.0
-            },
-            {
-              "alpha": 1000.0
+              "alpha": 300.0
             },
             {
               "alpha": 300.0
@@ -2155,99 +2155,99 @@
       },
       "cv_rows": {
         "train_rows_per_part": [
-          12857,
-          12923,
-          12868,
-          12740,
-          12856
+          15124,
+          14788,
+          14978,
+          14997,
+          14825
         ],
-        "test_rows": 16061
+        "test_rows": 18678
       },
       "similarity_settings": {
         "text_weight": 0.25,
         "sector_penalty": 0.25,
-        "k": 12,
-        "mae": 0.39878895017221777
+        "k": 15,
+        "mae": 0.4098907705291709
       }
     },
     "ev_ebitda_tfidf_svd": {
       "company_time_split": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 7.37,
-          "mae_log": 0.4756,
-          "median_ae": 4.6,
-          "closer_pct": 33.9,
+          "mae": 7.07,
+          "mae_log": 0.4929,
+          "median_ae": 4.32,
+          "closer_pct": 39.6,
           "train_mae": null,
-          "mae_US": 7.86,
-          "mae_Europe": 5.68,
-          "mae_Switzerland": 7.17,
-          "rows": 7003
+          "mae_US": 8.06,
+          "mae_Europe": 5.71,
+          "mae_Switzerland": 7.01,
+          "rows": 9473
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 7.2,
-          "mae_log": 0.4604,
-          "median_ae": 4.46,
+          "mae": 6.89,
+          "mae_log": 0.4752,
+          "median_ae": 4.16,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 7.69,
-          "mae_Europe": 5.44,
-          "mae_Switzerland": 7.21,
-          "rows": 7003
+          "mae_US": 7.83,
+          "mae_Europe": 5.6,
+          "mae_Switzerland": 6.88,
+          "rows": 9473
         },
         "Similarity peer median (no ML)": {
-          "mae": 6.48,
-          "mae_log": 0.4107,
-          "median_ae": 3.73,
-          "closer_pct": 56.2,
+          "mae": 6.11,
+          "mae_log": 0.4176,
+          "median_ae": 3.47,
+          "closer_pct": 57.1,
           "train_mae": null,
-          "mae_US": 6.96,
-          "mae_Europe": 4.67,
-          "mae_Switzerland": 6.78,
-          "rows": 7003
+          "mae_US": 7.09,
+          "mae_Europe": 4.71,
+          "mae_Switzerland": 6.5,
+          "rows": 9473
         },
         "Similarity peers + Ridge": {
-          "mae": 6.33,
-          "mae_log": 0.4013,
-          "median_ae": 3.64,
-          "closer_pct": 57.2,
-          "train_mae": 4.526,
-          "mae_US": 6.82,
-          "mae_Europe": 4.47,
-          "mae_Switzerland": 6.73,
-          "rows": 7003
+          "mae": 5.99,
+          "mae_log": 0.4086,
+          "median_ae": 3.37,
+          "closer_pct": 57.8,
+          "train_mae": 4.554,
+          "mae_US": 6.96,
+          "mae_Europe": 4.61,
+          "mae_Switzerland": 6.43,
+          "rows": 9473
         },
         "Similarity peers + gradient boosting": {
-          "mae": 6.27,
-          "mae_log": 0.3961,
-          "median_ae": 3.58,
-          "closer_pct": 56.9,
-          "train_mae": 3.351,
-          "mae_US": 6.75,
-          "mae_Europe": 4.38,
-          "mae_Switzerland": 6.81,
-          "rows": 7003
+          "mae": 5.97,
+          "mae_log": 0.4069,
+          "median_ae": 3.41,
+          "closer_pct": 57.6,
+          "train_mae": 3.379,
+          "mae_US": 6.91,
+          "mae_Europe": 4.61,
+          "mae_Switzerland": 6.65,
+          "rows": 9473
         },
         "Industry peers + Ridge": {
-          "mae": 6.86,
-          "mae_log": 0.4354,
-          "median_ae": 4.21,
-          "closer_pct": 54.4,
-          "train_mae": 4.834,
-          "mae_US": 7.41,
-          "mae_Europe": 4.66,
-          "mae_Switzerland": 7.66,
-          "rows": 7003
+          "mae": 6.65,
+          "mae_log": 0.4562,
+          "median_ae": 3.97,
+          "closer_pct": 53.7,
+          "train_mae": 4.863,
+          "mae_US": 7.6,
+          "mae_Europe": 5.31,
+          "mae_Switzerland": 6.98,
+          "rows": 9473
         },
         "Industry peers + gradient boosting": {
-          "mae": 6.56,
-          "mae_log": 0.4156,
-          "median_ae": 4.01,
-          "closer_pct": 56.8,
-          "train_mae": 3.16,
-          "mae_US": 7.07,
-          "mae_Europe": 4.43,
-          "mae_Switzerland": 7.66,
-          "rows": 7003
+          "mae": 6.35,
+          "mae_log": 0.4352,
+          "median_ae": 3.8,
+          "closer_pct": 55.1,
+          "train_mae": 3.199,
+          "mae_US": 7.24,
+          "mae_Europe": 5.04,
+          "mae_Switzerland": 6.91,
+          "rows": 9473
         }
       },
       "company_time_split_settings": {
@@ -2256,37 +2256,37 @@
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.3466573924864932
+            "mae": 0.34042949828876945
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.3440495096200806
+            "mae": 0.34534608905829584
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.34166958501922046
+            "mae": 0.35014850170299094
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.34483539261099666
+            "mae": 0.34626309730328947
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.3429663764861367
+            "mae": 0.3499143007771632
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
               "alpha": 3000.0
@@ -2298,7 +2298,7 @@
               "alpha": 1000.0
             },
             {
-              "alpha": 1000.0
+              "alpha": 3000.0
             }
           ],
           "industry": [
@@ -2378,91 +2378,91 @@
       },
       "company_time_split_rows": {
         "train_rows_per_part": [
-          5876,
-          5903,
-          5864,
-          5787,
-          5870
+          6059,
+          5896,
+          5927,
+          5987,
+          5891
         ],
-        "test_rows": 7003
+        "test_rows": 9473
       },
       "cv": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 6.52,
-          "mae_log": 0.4353,
-          "median_ae": 3.82,
-          "closer_pct": 28.6,
+          "mae": 6.48,
+          "mae_log": 0.449,
+          "median_ae": 3.81,
+          "closer_pct": 32.4,
           "train_mae": null,
-          "mae_US": 6.59,
-          "mae_Europe": 5.68,
-          "mae_Switzerland": 7.17,
-          "rows": 16057
+          "mae_US": 6.66,
+          "mae_Europe": 5.71,
+          "mae_Switzerland": 7.01,
+          "rows": 18674
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 6.41,
-          "mae_log": 0.4261,
-          "median_ae": 3.77,
+          "mae": 6.35,
+          "mae_log": 0.4377,
+          "median_ae": 3.72,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 6.48,
-          "mae_Europe": 5.44,
-          "mae_Switzerland": 7.21,
-          "rows": 16057
+          "mae_US": 6.53,
+          "mae_Europe": 5.6,
+          "mae_Switzerland": 6.88,
+          "rows": 18674
         },
         "Similarity peer median (no ML)": {
-          "mae": 5.71,
-          "mae_log": 0.3767,
-          "median_ae": 3.15,
+          "mae": 5.63,
+          "mae_log": 0.3856,
+          "median_ae": 3.12,
           "closer_pct": 57.2,
           "train_mae": null,
-          "mae_US": 5.79,
-          "mae_Europe": 4.63,
-          "mae_Switzerland": 6.66,
-          "rows": 16057
+          "mae_US": 5.86,
+          "mae_Europe": 4.66,
+          "mae_Switzerland": 6.31,
+          "rows": 18674
         },
         "Similarity peers + Ridge": {
-          "mae": 5.49,
-          "mae_log": 0.3612,
-          "median_ae": 3.08,
-          "closer_pct": 58.4,
-          "train_mae": 5.438,
-          "mae_US": 5.57,
-          "mae_Europe": 4.37,
-          "mae_Switzerland": 6.56,
-          "rows": 16057
+          "mae": 5.42,
+          "mae_log": 0.3689,
+          "median_ae": 3.04,
+          "closer_pct": 58.6,
+          "train_mae": 5.37,
+          "mae_US": 5.64,
+          "mae_Europe": 4.48,
+          "mae_Switzerland": 6.19,
+          "rows": 18674
         },
         "Similarity peers + gradient boosting": {
-          "mae": 5.36,
-          "mae_log": 0.3526,
-          "median_ae": 3.01,
-          "closer_pct": 58.5,
-          "train_mae": 4.592,
-          "mae_US": 5.45,
-          "mae_Europe": 4.22,
-          "mae_Switzerland": 6.4,
-          "rows": 16057
+          "mae": 5.26,
+          "mae_log": 0.357,
+          "median_ae": 2.92,
+          "closer_pct": 59.4,
+          "train_mae": 4.596,
+          "mae_US": 5.48,
+          "mae_Europe": 4.32,
+          "mae_Switzerland": 5.94,
+          "rows": 18674
         },
         "Industry peers + Ridge": {
-          "mae": 5.95,
-          "mae_log": 0.3914,
-          "median_ae": 3.45,
-          "closer_pct": 56.1,
-          "train_mae": 5.886,
-          "mae_US": 6.06,
-          "mae_Europe": 4.43,
-          "mae_Switzerland": 7.44,
-          "rows": 16057
+          "mae": 5.89,
+          "mae_log": 0.3997,
+          "median_ae": 3.42,
+          "closer_pct": 56.2,
+          "train_mae": 5.818,
+          "mae_US": 6.12,
+          "mae_Europe": 4.88,
+          "mae_Switzerland": 6.74,
+          "rows": 18674
         },
         "Industry peers + gradient boosting": {
-          "mae": 5.46,
-          "mae_log": 0.3611,
-          "median_ae": 3.18,
-          "closer_pct": 59.7,
-          "train_mae": 4.444,
-          "mae_US": 5.57,
-          "mae_Europe": 4.09,
-          "mae_Switzerland": 6.41,
-          "rows": 16057
+          "mae": 5.42,
+          "mae_log": 0.3701,
+          "median_ae": 3.12,
+          "closer_pct": 60.1,
+          "train_mae": 4.533,
+          "mae_US": 5.65,
+          "mae_Europe": 4.43,
+          "mae_Switzerland": 6.36,
+          "rows": 18674
         }
       },
       "cv_settings": {
@@ -2470,50 +2470,50 @@
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.3764199533755798
+            "k": 10,
+            "mae": 0.3847273594681157
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 10,
-            "mae": 0.37801718538810186
+            "mae": 0.3848230094210458
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.3731958769649493
+            "k": 10,
+            "mae": 0.3866344322590922
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.37686223956369397
+            "k": 10,
+            "mae": 0.3845164665170885
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.3778660411224625
+            "k": 10,
+            "mae": 0.3872982307707928
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 1000.0
+              "alpha": 100.0
             },
             {
               "alpha": 3000.0
             },
             {
-              "alpha": 3000.0
-            },
-            {
               "alpha": 1000.0
             },
             {
               "alpha": 1000.0
+            },
+            {
+              "alpha": 300.0
             }
           ],
           "industry": [
@@ -2593,138 +2593,138 @@
       },
       "cv_rows": {
         "train_rows_per_part": [
-          12857,
-          12923,
-          12868,
-          12740,
-          12856
+          15124,
+          14788,
+          14978,
+          14997,
+          14825
         ],
-        "test_rows": 16061
+        "test_rows": 18678
       },
       "similarity_settings": {
         "text_weight": 0.5,
         "sector_penalty": 0.0,
-        "k": 8,
-        "mae": 0.3764857342399865
+        "k": 10,
+        "mae": 0.3855964168249367
       }
     },
     "ev_ebitda_sentence_embeddings": {
       "company_time_split": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 7.37,
-          "mae_log": 0.4756,
-          "median_ae": 4.6,
-          "closer_pct": 33.9,
+          "mae": 7.07,
+          "mae_log": 0.4929,
+          "median_ae": 4.32,
+          "closer_pct": 39.6,
           "train_mae": null,
-          "mae_US": 7.86,
-          "mae_Europe": 5.68,
-          "mae_Switzerland": 7.17,
-          "rows": 7003
+          "mae_US": 8.06,
+          "mae_Europe": 5.71,
+          "mae_Switzerland": 7.01,
+          "rows": 9473
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 7.2,
-          "mae_log": 0.4604,
-          "median_ae": 4.46,
+          "mae": 6.89,
+          "mae_log": 0.4752,
+          "median_ae": 4.16,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 7.69,
-          "mae_Europe": 5.44,
-          "mae_Switzerland": 7.21,
-          "rows": 7003
+          "mae_US": 7.83,
+          "mae_Europe": 5.6,
+          "mae_Switzerland": 6.88,
+          "rows": 9473
         },
         "Similarity peer median (no ML)": {
-          "mae": 6.5,
-          "mae_log": 0.4151,
-          "median_ae": 3.81,
-          "closer_pct": 55.8,
+          "mae": 6.13,
+          "mae_log": 0.4211,
+          "median_ae": 3.55,
+          "closer_pct": 56.5,
           "train_mae": null,
-          "mae_US": 7.01,
-          "mae_Europe": 4.64,
-          "mae_Switzerland": 6.56,
-          "rows": 7003
+          "mae_US": 7.2,
+          "mae_Europe": 4.65,
+          "mae_Switzerland": 6.29,
+          "rows": 9473
         },
         "Similarity peers + Ridge": {
-          "mae": 6.37,
-          "mae_log": 0.4068,
-          "median_ae": 3.78,
-          "closer_pct": 57.1,
-          "train_mae": 4.626,
-          "mae_US": 6.89,
-          "mae_Europe": 4.47,
-          "mae_Switzerland": 6.54,
-          "rows": 7003
+          "mae": 6.04,
+          "mae_log": 0.4142,
+          "median_ae": 3.47,
+          "closer_pct": 57.2,
+          "train_mae": 4.643,
+          "mae_US": 7.1,
+          "mae_Europe": 4.55,
+          "mae_Switzerland": 6.25,
+          "rows": 9473
         },
         "Similarity peers + gradient boosting": {
-          "mae": 6.24,
-          "mae_log": 0.3983,
-          "median_ae": 3.67,
-          "closer_pct": 57.4,
-          "train_mae": 3.369,
-          "mae_US": 6.75,
-          "mae_Europe": 4.32,
-          "mae_Switzerland": 6.63,
-          "rows": 7003
+          "mae": 5.91,
+          "mae_log": 0.4051,
+          "median_ae": 3.38,
+          "closer_pct": 58.1,
+          "train_mae": 3.382,
+          "mae_US": 6.9,
+          "mae_Europe": 4.5,
+          "mae_Switzerland": 6.33,
+          "rows": 9473
         },
         "Industry peers + Ridge": {
-          "mae": 6.89,
-          "mae_log": 0.4379,
-          "median_ae": 4.23,
-          "closer_pct": 54.0,
-          "train_mae": 4.839,
-          "mae_US": 7.44,
-          "mae_Europe": 4.71,
-          "mae_Switzerland": 7.54,
-          "rows": 7003
+          "mae": 6.69,
+          "mae_log": 0.459,
+          "median_ae": 4.05,
+          "closer_pct": 52.7,
+          "train_mae": 4.847,
+          "mae_US": 7.63,
+          "mae_Europe": 5.36,
+          "mae_Switzerland": 7.07,
+          "rows": 9473
         },
         "Industry peers + gradient boosting": {
-          "mae": 6.61,
-          "mae_log": 0.4188,
-          "median_ae": 4.06,
-          "closer_pct": 56.1,
-          "train_mae": 3.151,
-          "mae_US": 7.15,
-          "mae_Europe": 4.41,
-          "mae_Switzerland": 7.37,
-          "rows": 7003
+          "mae": 6.43,
+          "mae_log": 0.4411,
+          "median_ae": 3.88,
+          "closer_pct": 54.8,
+          "train_mae": 3.201,
+          "mae_US": 7.32,
+          "mae_Europe": 5.14,
+          "mae_Switzerland": 6.96,
+          "rows": 9473
         }
       },
       "company_time_split_settings": {
         "similarity_settings": [
           {
             "text_weight": 0.5,
-            "sector_penalty": 0.1,
-            "k": 10,
-            "mae": 0.3503155737488879
-          },
-          {
-            "text_weight": 0.5,
-            "sector_penalty": 0.1,
-            "k": 10,
-            "mae": 0.34684607079837354
+            "sector_penalty": 0.0,
+            "k": 12,
+            "mae": 0.34298815820718276
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 12,
-            "mae": 0.3445286112774093
+            "mae": 0.3505670867638037
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 12,
-            "mae": 0.3480913589185568
+            "mae": 0.35149966931410703
+          },
+          {
+            "text_weight": 0.5,
+            "sector_penalty": 0.0,
+            "k": 12,
+            "mae": 0.34851081795792105
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.3479082733837931
+            "k": 10,
+            "mae": 0.3517457461672912
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
               "alpha": 3000.0
@@ -2733,7 +2733,7 @@
               "alpha": 3000.0
             },
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
               "alpha": 3000.0
@@ -2750,7 +2750,7 @@
               "alpha": 1000.0
             },
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
               "alpha": 1000.0
@@ -2816,91 +2816,91 @@
       },
       "company_time_split_rows": {
         "train_rows_per_part": [
-          5876,
-          5903,
-          5864,
-          5787,
-          5870
+          6059,
+          5896,
+          5927,
+          5987,
+          5891
         ],
-        "test_rows": 7003
+        "test_rows": 9473
       },
       "cv": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 6.52,
-          "mae_log": 0.4353,
-          "median_ae": 3.82,
-          "closer_pct": 28.6,
+          "mae": 6.48,
+          "mae_log": 0.449,
+          "median_ae": 3.81,
+          "closer_pct": 32.4,
           "train_mae": null,
-          "mae_US": 6.59,
-          "mae_Europe": 5.68,
-          "mae_Switzerland": 7.17,
-          "rows": 16057
+          "mae_US": 6.66,
+          "mae_Europe": 5.71,
+          "mae_Switzerland": 7.01,
+          "rows": 18674
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 6.41,
-          "mae_log": 0.4261,
-          "median_ae": 3.77,
+          "mae": 6.35,
+          "mae_log": 0.4377,
+          "median_ae": 3.72,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 6.48,
-          "mae_Europe": 5.44,
-          "mae_Switzerland": 7.21,
-          "rows": 16057
+          "mae_US": 6.53,
+          "mae_Europe": 5.6,
+          "mae_Switzerland": 6.88,
+          "rows": 18674
         },
         "Similarity peer median (no ML)": {
-          "mae": 5.79,
-          "mae_log": 0.3827,
-          "median_ae": 3.26,
-          "closer_pct": 56.3,
+          "mae": 5.71,
+          "mae_log": 0.3916,
+          "median_ae": 3.2,
+          "closer_pct": 57.0,
           "train_mae": null,
-          "mae_US": 5.88,
-          "mae_Europe": 4.65,
-          "mae_Switzerland": 6.59,
-          "rows": 16057
+          "mae_US": 5.94,
+          "mae_Europe": 4.73,
+          "mae_Switzerland": 6.43,
+          "rows": 18674
         },
         "Similarity peers + Ridge": {
-          "mae": 5.64,
-          "mae_log": 0.3712,
-          "median_ae": 3.21,
-          "closer_pct": 57.6,
-          "train_mae": 5.598,
-          "mae_US": 5.74,
-          "mae_Europe": 4.37,
-          "mae_Switzerland": 6.62,
-          "rows": 16057
+          "mae": 5.54,
+          "mae_log": 0.3777,
+          "median_ae": 3.15,
+          "closer_pct": 58.1,
+          "train_mae": 5.478,
+          "mae_US": 5.79,
+          "mae_Europe": 4.47,
+          "mae_Switzerland": 6.42,
+          "rows": 18674
         },
         "Similarity peers + gradient boosting": {
-          "mae": 5.47,
-          "mae_log": 0.3602,
-          "median_ae": 3.13,
-          "closer_pct": 58.1,
-          "train_mae": 4.7,
-          "mae_US": 5.56,
-          "mae_Europe": 4.25,
-          "mae_Switzerland": 6.45,
-          "rows": 16057
+          "mae": 5.31,
+          "mae_log": 0.3618,
+          "median_ae": 2.98,
+          "closer_pct": 59.3,
+          "train_mae": 4.652,
+          "mae_US": 5.54,
+          "mae_Europe": 4.31,
+          "mae_Switzerland": 6.21,
+          "rows": 18674
         },
         "Industry peers + Ridge": {
-          "mae": 5.99,
-          "mae_log": 0.3935,
-          "median_ae": 3.47,
-          "closer_pct": 56.0,
-          "train_mae": 5.913,
-          "mae_US": 6.09,
-          "mae_Europe": 4.45,
-          "mae_Switzerland": 7.62,
-          "rows": 16057
+          "mae": 5.92,
+          "mae_log": 0.4014,
+          "median_ae": 3.41,
+          "closer_pct": 56.2,
+          "train_mae": 5.848,
+          "mae_US": 6.16,
+          "mae_Europe": 4.88,
+          "mae_Switzerland": 6.87,
+          "rows": 18674
         },
         "Industry peers + gradient boosting": {
-          "mae": 5.55,
-          "mae_log": 0.3676,
-          "median_ae": 3.24,
-          "closer_pct": 58.9,
-          "train_mae": 4.473,
-          "mae_US": 5.66,
-          "mae_Europe": 4.13,
-          "mae_Switzerland": 6.48,
-          "rows": 16057
+          "mae": 5.46,
+          "mae_log": 0.3715,
+          "median_ae": 3.17,
+          "closer_pct": 59.6,
+          "train_mae": 4.583,
+          "mae_US": 5.7,
+          "mae_Europe": 4.44,
+          "mae_Switzerland": 6.37,
+          "rows": 18674
         }
       },
       "cv_settings": {
@@ -2908,55 +2908,55 @@
           {
             "text_weight": 0.5,
             "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.38510489047740065
+            "k": 12,
+            "mae": 0.3900472936237523
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.38227585824793975
+            "k": 10,
+            "mae": 0.3914796161546954
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.37961849356061655
+            "k": 10,
+            "mae": 0.3924683984704514
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.3841900205906229
+            "k": 12,
+            "mae": 0.3887735730527607
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.3826241045707358
+            "k": 10,
+            "mae": 0.39282139553724194
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 3000.0
+              "alpha": 100.0
             },
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             }
           ],
           "industry": [
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             },
             {
               "alpha": 1000.0
@@ -2965,10 +2965,10 @@
               "alpha": 1000.0
             },
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             },
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             }
           ]
         },
@@ -3031,99 +3031,99 @@
       },
       "cv_rows": {
         "train_rows_per_part": [
-          12857,
-          12923,
-          12868,
-          12740,
-          12856
+          15124,
+          14788,
+          14978,
+          14997,
+          14825
         ],
-        "test_rows": 16061
+        "test_rows": 18678
       },
       "similarity_settings": {
         "text_weight": 0.5,
         "sector_penalty": 0.1,
-        "k": 8,
-        "mae": 0.38275903771293807
+        "k": 10,
+        "mae": 0.3911618663605404
       }
     },
     "ev_revenue_no_text": {
       "company_time_split": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 2.33,
-          "mae_log": 0.7197,
-          "median_ae": 1.28,
-          "closer_pct": 34.4,
+          "mae": 2.38,
+          "mae_log": 0.7408,
+          "median_ae": 1.21,
+          "closer_pct": 37.1,
           "train_mae": null,
-          "mae_US": 2.36,
-          "mae_Europe": 2.04,
-          "mae_Switzerland": 2.84,
-          "rows": 7845
+          "mae_US": 2.55,
+          "mae_Europe": 2.07,
+          "mae_Switzerland": 2.74,
+          "rows": 10629
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 2.18,
-          "mae_log": 0.6591,
-          "median_ae": 1.21,
+          "mae": 2.19,
+          "mae_log": 0.6637,
+          "median_ae": 1.13,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 2.23,
-          "mae_Europe": 1.87,
-          "mae_Switzerland": 2.62,
-          "rows": 7845
+          "mae_US": 2.32,
+          "mae_Europe": 1.94,
+          "mae_Switzerland": 2.64,
+          "rows": 10629
         },
         "Similarity peer median (no ML)": {
-          "mae": 1.84,
-          "mae_log": 0.526,
-          "median_ae": 0.9,
-          "closer_pct": 58.0,
+          "mae": 1.85,
+          "mae_log": 0.5349,
+          "median_ae": 0.85,
+          "closer_pct": 57.9,
           "train_mae": null,
-          "mae_US": 1.9,
-          "mae_Europe": 1.48,
-          "mae_Switzerland": 2.2,
-          "rows": 7845
+          "mae_US": 2.02,
+          "mae_Europe": 1.55,
+          "mae_Switzerland": 2.28,
+          "rows": 10629
         },
         "Similarity peers + Ridge": {
-          "mae": 1.85,
-          "mae_log": 0.5098,
-          "median_ae": 0.89,
-          "closer_pct": 59.0,
-          "train_mae": 1.232,
-          "mae_US": 1.91,
-          "mae_Europe": 1.45,
-          "mae_Switzerland": 2.47,
-          "rows": 7845
+          "mae": 1.87,
+          "mae_log": 0.5185,
+          "median_ae": 0.83,
+          "closer_pct": 58.8,
+          "train_mae": 1.253,
+          "mae_US": 2.04,
+          "mae_Europe": 1.55,
+          "mae_Switzerland": 2.43,
+          "rows": 10629
         },
         "Similarity peers + gradient boosting": {
-          "mae": 1.78,
-          "mae_log": 0.4825,
-          "median_ae": 0.83,
-          "closer_pct": 60.4,
-          "train_mae": 0.951,
-          "mae_US": 1.86,
-          "mae_Europe": 1.4,
-          "mae_Switzerland": 2.12,
-          "rows": 7845
+          "mae": 1.81,
+          "mae_log": 0.4964,
+          "median_ae": 0.8,
+          "closer_pct": 60.2,
+          "train_mae": 0.961,
+          "mae_US": 1.97,
+          "mae_Europe": 1.53,
+          "mae_Switzerland": 2.2,
+          "rows": 10629
         },
         "Industry peers + Ridge": {
-          "mae": 1.99,
-          "mae_log": 0.5422,
-          "median_ae": 0.91,
-          "closer_pct": 62.7,
-          "train_mae": 1.434,
-          "mae_US": 1.96,
-          "mae_Europe": 1.67,
-          "mae_Switzerland": 3.31,
-          "rows": 7845
+          "mae": 2.1,
+          "mae_log": 0.5605,
+          "median_ae": 0.87,
+          "closer_pct": 61.4,
+          "train_mae": 1.46,
+          "mae_US": 2.19,
+          "mae_Europe": 1.88,
+          "mae_Switzerland": 2.67,
+          "rows": 10629
         },
         "Industry peers + gradient boosting": {
-          "mae": 1.72,
-          "mae_log": 0.4781,
-          "median_ae": 0.81,
-          "closer_pct": 65.5,
-          "train_mae": 0.881,
-          "mae_US": 1.78,
-          "mae_Europe": 1.41,
-          "mae_Switzerland": 1.98,
-          "rows": 7845
+          "mae": 1.82,
+          "mae_log": 0.5002,
+          "median_ae": 0.79,
+          "closer_pct": 64.4,
+          "train_mae": 0.899,
+          "mae_US": 1.93,
+          "mae_Europe": 1.64,
+          "mae_Switzerland": 2.04,
+          "rows": 10629
         }
       },
       "company_time_split_settings": {
@@ -3132,55 +3132,52 @@
             "text_weight": 0.0,
             "sector_penalty": 0.1,
             "k": 8,
-            "mae": 0.4614248755175951
+            "mae": 0.47088931844547205
+          },
+          {
+            "text_weight": 0.0,
+            "sector_penalty": 0.1,
+            "k": 10,
+            "mae": 0.46513545079558605
           },
           {
             "text_weight": 0.0,
             "sector_penalty": 0.1,
             "k": 8,
-            "mae": 0.46693572535950656
+            "mae": 0.4718905494446621
+          },
+          {
+            "text_weight": 0.0,
+            "sector_penalty": 0.1,
+            "k": 10,
+            "mae": 0.4589120192805578
           },
           {
             "text_weight": 0.0,
             "sector_penalty": 0.1,
             "k": 8,
-            "mae": 0.4635478514840887
-          },
-          {
-            "text_weight": 0.0,
-            "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.4660691236722345
-          },
-          {
-            "text_weight": 0.0,
-            "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.4681770517557022
+            "mae": 0.46729826315888917
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             },
             {
               "alpha": 300.0
             },
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             },
             {
-              "alpha": 30.0
+              "alpha": 300.0
             },
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             }
           ],
           "industry": [
-            {
-              "alpha": 10.0
-            },
             {
               "alpha": 30.0
             },
@@ -3188,7 +3185,10 @@
               "alpha": 100.0
             },
             {
-              "alpha": 10.0
+              "alpha": 100.0
+            },
+            {
+              "alpha": 100.0
             },
             {
               "alpha": 100.0
@@ -3254,967 +3254,91 @@
       },
       "company_time_split_rows": {
         "train_rows_per_part": [
-          6510,
-          6538,
-          6520,
-          6411,
-          6485
+          6758,
+          6558,
+          6570,
+          6596,
+          6522
         ],
-        "test_rows": 7845
+        "test_rows": 10629
       },
       "cv": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 2.08,
-          "mae_log": 0.6942,
+          "mae": 2.15,
+          "mae_log": 0.7108,
           "median_ae": 1.14,
-          "closer_pct": 28.9,
+          "closer_pct": 31.4,
           "train_mae": null,
-          "mae_US": 2.06,
-          "mae_Europe": 2.04,
-          "mae_Switzerland": 2.84,
-          "rows": 18027
+          "mae_US": 2.15,
+          "mae_Europe": 2.07,
+          "mae_Switzerland": 2.74,
+          "rows": 20991
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 1.95,
-          "mae_log": 0.6464,
-          "median_ae": 1.09,
+          "mae": 2.0,
+          "mae_log": 0.6518,
+          "median_ae": 1.07,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 1.94,
-          "mae_Europe": 1.87,
-          "mae_Switzerland": 2.62,
-          "rows": 18027
+          "mae_US": 1.99,
+          "mae_Europe": 1.94,
+          "mae_Switzerland": 2.64,
+          "rows": 20991
         },
         "Similarity peer median (no ML)": {
-          "mae": 1.6,
-          "mae_log": 0.5,
-          "median_ae": 0.75,
-          "closer_pct": 60.9,
-          "train_mae": null,
-          "mae_US": 1.6,
-          "mae_Europe": 1.44,
-          "mae_Switzerland": 2.18,
-          "rows": 18027
-        },
-        "Similarity peers + Ridge": {
-          "mae": 1.58,
-          "mae_log": 0.4706,
-          "median_ae": 0.69,
-          "closer_pct": 62.5,
-          "train_mae": 1.56,
-          "mae_US": 1.57,
-          "mae_Europe": 1.37,
-          "mae_Switzerland": 2.36,
-          "rows": 18027
-        },
-        "Similarity peers + gradient boosting": {
-          "mae": 1.47,
-          "mae_log": 0.4323,
-          "median_ae": 0.65,
-          "closer_pct": 63.6,
-          "train_mae": 1.305,
-          "mae_US": 1.48,
-          "mae_Europe": 1.31,
-          "mae_Switzerland": 1.87,
-          "rows": 18027
-        },
-        "Industry peers + Ridge": {
-          "mae": 1.78,
-          "mae_log": 0.5174,
-          "median_ae": 0.8,
-          "closer_pct": 64.2,
-          "train_mae": 1.743,
-          "mae_US": 1.76,
-          "mae_Europe": 1.6,
-          "mae_Switzerland": 2.93,
-          "rows": 18027
-        },
-        "Industry peers + gradient boosting": {
-          "mae": 1.45,
-          "mae_log": 0.4332,
-          "median_ae": 0.65,
-          "closer_pct": 68.0,
-          "train_mae": 1.253,
-          "mae_US": 1.45,
-          "mae_Europe": 1.3,
-          "mae_Switzerland": 1.83,
-          "rows": 18027
-        }
-      },
-      "cv_settings": {
-        "similarity_settings": [
-          {
-            "text_weight": 0.0,
-            "sector_penalty": 0.1,
-            "k": 10,
-            "mae": 0.4988797044154042
-          },
-          {
-            "text_weight": 0.0,
-            "sector_penalty": 0.1,
-            "k": 10,
-            "mae": 0.497468287909892
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 12,
-            "mae": 0.4994748615252365
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 12,
-            "mae": 0.49697939408691477
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 12,
-            "mae": 0.5017917571738758
-          }
-        ],
-        "ridge_settings": {
-          "similarity": [
-            {
-              "alpha": 300.0
-            },
-            {
-              "alpha": 300.0
-            },
-            {
-              "alpha": 300.0
-            },
-            {
-              "alpha": 100.0
-            },
-            {
-              "alpha": 300.0
-            }
-          ],
-          "industry": [
-            {
-              "alpha": 1.0
-            },
-            {
-              "alpha": 1.0
-            },
-            {
-              "alpha": 10.0
-            },
-            {
-              "alpha": 1.0
-            },
-            {
-              "alpha": 1.0
-            }
-          ]
-        },
-        "boosting_settings": {
-          "similarity": [
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            }
-          ],
-          "industry": [
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            }
-          ]
-        }
-      },
-      "cv_rows": {
-        "train_rows_per_part": [
-          14446,
-          14491,
-          14495,
-          14274,
-          14414
-        ],
-        "test_rows": 18030
-      },
-      "similarity_settings": {
-        "text_weight": 0.25,
-        "sector_penalty": 0.1,
-        "k": 12,
-        "mae": 0.49898363567103504
-      }
-    },
-    "ev_revenue_tfidf_svd": {
-      "company_time_split": {
-        "Baseline: sector median (LOO, same year)": {
-          "mae": 2.33,
-          "mae_log": 0.7197,
-          "median_ae": 1.28,
-          "closer_pct": 34.4,
-          "train_mae": null,
-          "mae_US": 2.36,
-          "mae_Europe": 2.04,
-          "mae_Switzerland": 2.84,
-          "rows": 7845
-        },
-        "Baseline: industry peer median (LOO, same year)": {
-          "mae": 2.18,
-          "mae_log": 0.6591,
-          "median_ae": 1.21,
-          "closer_pct": 0.0,
-          "train_mae": null,
-          "mae_US": 2.23,
-          "mae_Europe": 1.87,
-          "mae_Switzerland": 2.62,
-          "rows": 7845
-        },
-        "Similarity peer median (no ML)": {
-          "mae": 1.76,
-          "mae_log": 0.5041,
-          "median_ae": 0.88,
+          "mae": 1.64,
+          "mae_log": 0.5078,
+          "median_ae": 0.74,
           "closer_pct": 60.3,
           "train_mae": null,
-          "mae_US": 1.81,
-          "mae_Europe": 1.42,
-          "mae_Switzerland": 2.15,
-          "rows": 7845
+          "mae_US": 1.65,
+          "mae_Europe": 1.53,
+          "mae_Switzerland": 2.23,
+          "rows": 20991
         },
         "Similarity peers + Ridge": {
-          "mae": 1.76,
-          "mae_log": 0.4864,
-          "median_ae": 0.83,
-          "closer_pct": 61.1,
-          "train_mae": 1.173,
-          "mae_US": 1.81,
-          "mae_Europe": 1.4,
-          "mae_Switzerland": 2.35,
-          "rows": 7845
+          "mae": 1.62,
+          "mae_log": 0.4778,
+          "median_ae": 0.69,
+          "closer_pct": 61.7,
+          "train_mae": 1.607,
+          "mae_US": 1.64,
+          "mae_Europe": 1.46,
+          "mae_Switzerland": 2.33,
+          "rows": 20991
         },
         "Similarity peers + gradient boosting": {
-          "mae": 1.67,
-          "mae_log": 0.4603,
-          "median_ae": 0.79,
-          "closer_pct": 62.4,
-          "train_mae": 0.854,
-          "mae_US": 1.72,
-          "mae_Europe": 1.35,
-          "mae_Switzerland": 2.1,
-          "rows": 7845
-        },
-        "Industry peers + Ridge": {
-          "mae": 1.99,
-          "mae_log": 0.5459,
-          "median_ae": 0.94,
-          "closer_pct": 62.1,
-          "train_mae": 1.409,
-          "mae_US": 1.95,
-          "mae_Europe": 1.7,
-          "mae_Switzerland": 3.35,
-          "rows": 7845
-        },
-        "Industry peers + gradient boosting": {
-          "mae": 1.71,
-          "mae_log": 0.4822,
-          "median_ae": 0.82,
-          "closer_pct": 66.2,
-          "train_mae": 0.8,
-          "mae_US": 1.76,
-          "mae_Europe": 1.42,
-          "mae_Switzerland": 2.1,
-          "rows": 7845
-        }
-      },
-      "company_time_split_settings": {
-        "similarity_settings": [
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.4493049523067556
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.45179503314816677
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.4511821576567673
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.4551175901862932
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.45305354103387935
-          }
-        ],
-        "ridge_settings": {
-          "similarity": [
-            {
-              "alpha": 1000.0
-            },
-            {
-              "alpha": 1000.0
-            },
-            {
-              "alpha": 1000.0
-            },
-            {
-              "alpha": 100.0
-            },
-            {
-              "alpha": 1000.0
-            }
-          ],
-          "industry": [
-            {
-              "alpha": 10.0
-            },
-            {
-              "alpha": 10.0
-            },
-            {
-              "alpha": 100.0
-            },
-            {
-              "alpha": 10.0
-            },
-            {
-              "alpha": 100.0
-            }
-          ]
-        },
-        "boosting_settings": {
-          "similarity": [
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            }
-          ],
-          "industry": [
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            }
-          ]
-        }
-      },
-      "company_time_split_rows": {
-        "train_rows_per_part": [
-          6510,
-          6538,
-          6520,
-          6411,
-          6485
-        ],
-        "test_rows": 7845
-      },
-      "cv": {
-        "Baseline: sector median (LOO, same year)": {
-          "mae": 2.08,
-          "mae_log": 0.6942,
-          "median_ae": 1.14,
-          "closer_pct": 28.9,
-          "train_mae": null,
-          "mae_US": 2.06,
-          "mae_Europe": 2.04,
-          "mae_Switzerland": 2.84,
-          "rows": 18027
-        },
-        "Baseline: industry peer median (LOO, same year)": {
-          "mae": 1.95,
-          "mae_log": 0.6464,
-          "median_ae": 1.09,
-          "closer_pct": 0.0,
-          "train_mae": null,
-          "mae_US": 1.94,
-          "mae_Europe": 1.87,
-          "mae_Switzerland": 2.62,
-          "rows": 18027
-        },
-        "Similarity peer median (no ML)": {
-          "mae": 1.54,
-          "mae_log": 0.4831,
-          "median_ae": 0.73,
-          "closer_pct": 62.5,
-          "train_mae": null,
-          "mae_US": 1.54,
-          "mae_Europe": 1.38,
-          "mae_Switzerland": 2.1,
-          "rows": 18027
-        },
-        "Similarity peers + Ridge": {
-          "mae": 1.5,
-          "mae_log": 0.4471,
-          "median_ae": 0.66,
-          "closer_pct": 64.3,
-          "train_mae": 1.475,
-          "mae_US": 1.5,
-          "mae_Europe": 1.34,
-          "mae_Switzerland": 2.22,
-          "rows": 18027
-        },
-        "Similarity peers + gradient boosting": {
-          "mae": 1.41,
-          "mae_log": 0.4181,
-          "median_ae": 0.62,
-          "closer_pct": 65.3,
-          "train_mae": 1.21,
-          "mae_US": 1.4,
-          "mae_Europe": 1.27,
-          "mae_Switzerland": 1.97,
-          "rows": 18027
-        },
-        "Industry peers + Ridge": {
-          "mae": 1.77,
-          "mae_log": 0.5143,
-          "median_ae": 0.79,
-          "closer_pct": 64.1,
-          "train_mae": 1.73,
-          "mae_US": 1.75,
-          "mae_Europe": 1.6,
-          "mae_Switzerland": 2.9,
-          "rows": 18027
-        },
-        "Industry peers + gradient boosting": {
-          "mae": 1.45,
-          "mae_log": 0.437,
-          "median_ae": 0.65,
-          "closer_pct": 68.2,
-          "train_mae": 1.171,
-          "mae_US": 1.45,
-          "mae_Europe": 1.34,
-          "mae_Switzerland": 1.85,
-          "rows": 18027
-        }
-      },
-      "cv_settings": {
-        "similarity_settings": [
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.4806661861414137
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.48040439961640724
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.48068093573582626
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.48097753408558247
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.1,
-            "k": 8,
-            "mae": 0.4838541955650403
-          }
-        ],
-        "ridge_settings": {
-          "similarity": [
-            {
-              "alpha": 300.0
-            },
-            {
-              "alpha": 1000.0
-            },
-            {
-              "alpha": 300.0
-            },
-            {
-              "alpha": 300.0
-            },
-            {
-              "alpha": 300.0
-            }
-          ],
-          "industry": [
-            {
-              "alpha": 1.0
-            },
-            {
-              "alpha": 1.0
-            },
-            {
-              "alpha": 30.0
-            },
-            {
-              "alpha": 10.0
-            },
-            {
-              "alpha": 1.0
-            }
-          ]
-        },
-        "boosting_settings": {
-          "similarity": [
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            }
-          ],
-          "industry": [
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            }
-          ]
-        }
-      },
-      "cv_rows": {
-        "train_rows_per_part": [
-          14446,
-          14491,
-          14495,
-          14274,
-          14414
-        ],
-        "test_rows": 18030
-      },
-      "similarity_settings": {
-        "text_weight": 0.25,
-        "sector_penalty": 0.1,
-        "k": 8,
-        "mae": 0.4814774733029711
-      }
-    },
-    "ev_revenue_sentence_embeddings": {
-      "company_time_split": {
-        "Baseline: sector median (LOO, same year)": {
-          "mae": 2.33,
-          "mae_log": 0.7197,
-          "median_ae": 1.28,
-          "closer_pct": 34.4,
-          "train_mae": null,
-          "mae_US": 2.36,
-          "mae_Europe": 2.04,
-          "mae_Switzerland": 2.84,
-          "rows": 7845
-        },
-        "Baseline: industry peer median (LOO, same year)": {
-          "mae": 2.18,
-          "mae_log": 0.6591,
-          "median_ae": 1.21,
-          "closer_pct": 0.0,
-          "train_mae": null,
-          "mae_US": 2.23,
-          "mae_Europe": 1.87,
-          "mae_Switzerland": 2.62,
-          "rows": 7845
-        },
-        "Similarity peer median (no ML)": {
-          "mae": 1.8,
-          "mae_log": 0.5177,
-          "median_ae": 0.9,
-          "closer_pct": 59.3,
-          "train_mae": null,
-          "mae_US": 1.87,
-          "mae_Europe": 1.43,
-          "mae_Switzerland": 2.2,
-          "rows": 7845
-        },
-        "Similarity peers + Ridge": {
-          "mae": 1.81,
-          "mae_log": 0.5038,
-          "median_ae": 0.86,
-          "closer_pct": 59.8,
-          "train_mae": 1.194,
-          "mae_US": 1.87,
-          "mae_Europe": 1.43,
-          "mae_Switzerland": 2.36,
-          "rows": 7845
-        },
-        "Similarity peers + gradient boosting": {
-          "mae": 1.73,
-          "mae_log": 0.4764,
-          "median_ae": 0.81,
-          "closer_pct": 61.2,
-          "train_mae": 0.877,
-          "mae_US": 1.8,
-          "mae_Europe": 1.36,
-          "mae_Switzerland": 2.06,
-          "rows": 7845
-        },
-        "Industry peers + Ridge": {
-          "mae": 2.01,
-          "mae_log": 0.5471,
-          "median_ae": 0.92,
-          "closer_pct": 61.9,
-          "train_mae": 1.421,
-          "mae_US": 1.98,
-          "mae_Europe": 1.69,
-          "mae_Switzerland": 3.48,
-          "rows": 7845
-        },
-        "Industry peers + gradient boosting": {
-          "mae": 1.76,
-          "mae_log": 0.4881,
-          "median_ae": 0.83,
-          "closer_pct": 65.6,
-          "train_mae": 0.812,
-          "mae_US": 1.82,
-          "mae_Europe": 1.45,
-          "mae_Switzerland": 2.03,
-          "rows": 7845
-        }
-      },
-      "company_time_split_settings": {
-        "similarity_settings": [
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.455700701665714
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.4578899013584758
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.4568247397143365
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.45792775848964545
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.4599745539510107
-          }
-        ],
-        "ridge_settings": {
-          "similarity": [
-            {
-              "alpha": 1000.0
-            },
-            {
-              "alpha": 1000.0
-            },
-            {
-              "alpha": 1000.0
-            },
-            {
-              "alpha": 300.0
-            },
-            {
-              "alpha": 1000.0
-            }
-          ],
-          "industry": [
-            {
-              "alpha": 30.0
-            },
-            {
-              "alpha": 30.0
-            },
-            {
-              "alpha": 100.0
-            },
-            {
-              "alpha": 30.0
-            },
-            {
-              "alpha": 100.0
-            }
-          ]
-        },
-        "boosting_settings": {
-          "similarity": [
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            }
-          ],
-          "industry": [
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            }
-          ]
-        }
-      },
-      "company_time_split_rows": {
-        "train_rows_per_part": [
-          6510,
-          6538,
-          6520,
-          6411,
-          6485
-        ],
-        "test_rows": 7845
-      },
-      "cv": {
-        "Baseline: sector median (LOO, same year)": {
-          "mae": 2.08,
-          "mae_log": 0.6942,
-          "median_ae": 1.14,
-          "closer_pct": 28.9,
-          "train_mae": null,
-          "mae_US": 2.06,
-          "mae_Europe": 2.04,
-          "mae_Switzerland": 2.84,
-          "rows": 18027
-        },
-        "Baseline: industry peer median (LOO, same year)": {
-          "mae": 1.95,
-          "mae_log": 0.6464,
-          "median_ae": 1.09,
-          "closer_pct": 0.0,
-          "train_mae": null,
-          "mae_US": 1.94,
-          "mae_Europe": 1.87,
-          "mae_Switzerland": 2.62,
-          "rows": 18027
-        },
-        "Similarity peer median (no ML)": {
-          "mae": 1.55,
-          "mae_log": 0.4894,
-          "median_ae": 0.74,
-          "closer_pct": 62.1,
-          "train_mae": null,
-          "mae_US": 1.55,
-          "mae_Europe": 1.38,
-          "mae_Switzerland": 2.08,
-          "rows": 18027
-        },
-        "Similarity peers + Ridge": {
           "mae": 1.53,
-          "mae_log": 0.4549,
-          "median_ae": 0.67,
-          "closer_pct": 63.5,
-          "train_mae": 1.505,
-          "mae_US": 1.53,
-          "mae_Europe": 1.31,
-          "mae_Switzerland": 2.22,
-          "rows": 18027
-        },
-        "Similarity peers + gradient boosting": {
-          "mae": 1.41,
-          "mae_log": 0.4196,
-          "median_ae": 0.62,
-          "closer_pct": 65.2,
-          "train_mae": 1.218,
-          "mae_US": 1.42,
-          "mae_Europe": 1.26,
-          "mae_Switzerland": 1.86,
-          "rows": 18027
+          "mae_log": 0.4436,
+          "median_ae": 0.65,
+          "closer_pct": 63.2,
+          "train_mae": 1.38,
+          "mae_US": 1.54,
+          "mae_Europe": 1.4,
+          "mae_Switzerland": 2.15,
+          "rows": 20991
         },
         "Industry peers + Ridge": {
-          "mae": 1.79,
-          "mae_log": 0.5166,
+          "mae": 1.84,
+          "mae_log": 0.529,
           "median_ae": 0.8,
-          "closer_pct": 63.6,
-          "train_mae": 1.742,
-          "mae_US": 1.77,
-          "mae_Europe": 1.59,
-          "mae_Switzerland": 3.03,
-          "rows": 18027
+          "closer_pct": 63.8,
+          "train_mae": 1.821,
+          "mae_US": 1.85,
+          "mae_Europe": 1.73,
+          "mae_Switzerland": 2.56,
+          "rows": 20991
         },
         "Industry peers + gradient boosting": {
-          "mae": 1.47,
-          "mae_log": 0.4398,
-          "median_ae": 0.67,
-          "closer_pct": 67.4,
-          "train_mae": 1.194,
-          "mae_US": 1.47,
-          "mae_Europe": 1.34,
-          "mae_Switzerland": 1.88,
-          "rows": 18027
+          "mae": 1.51,
+          "mae_log": 0.4423,
+          "median_ae": 0.66,
+          "closer_pct": 67.5,
+          "train_mae": 1.342,
+          "mae_US": 1.51,
+          "mae_Europe": 1.45,
+          "mae_Switzerland": 1.97,
+          "rows": 20991
         }
       },
       "cv_settings": {
@@ -4223,31 +3347,31 @@
             "text_weight": 0.25,
             "sector_penalty": 0.1,
             "k": 10,
-            "mae": 0.4902844807451083
+            "mae": 0.5100323692920832
           },
           {
             "text_weight": 0.25,
             "sector_penalty": 0.1,
             "k": 10,
-            "mae": 0.4890772418401799
+            "mae": 0.5076054739442232
           },
           {
             "text_weight": 0.25,
             "sector_penalty": 0.1,
             "k": 10,
-            "mae": 0.4868826147709078
+            "mae": 0.50904828147004
           },
           {
             "text_weight": 0.25,
             "sector_penalty": 0.1,
             "k": 10,
-            "mae": 0.4885856821460516
+            "mae": 0.4988697481367304
           },
           {
-            "text_weight": 0.25,
+            "text_weight": 0.0,
             "sector_penalty": 0.1,
             "k": 10,
-            "mae": 0.49187049246563935
+            "mae": 0.5084986814366924
           }
         ],
         "ridge_settings": {
@@ -4256,7 +3380,7 @@
               "alpha": 300.0
             },
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             },
             {
               "alpha": 300.0
@@ -4270,16 +3394,16 @@
           ],
           "industry": [
             {
-              "alpha": 10.0
-            },
-            {
-              "alpha": 10.0
+              "alpha": 1.0
             },
             {
               "alpha": 1.0
             },
             {
-              "alpha": 10.0
+              "alpha": 1.0
+            },
+            {
+              "alpha": 1.0
             },
             {
               "alpha": 1.0
@@ -4345,138 +3469,1014 @@
       },
       "cv_rows": {
         "train_rows_per_part": [
-          14446,
-          14491,
-          14495,
-          14274,
-          14414
+          17080,
+          16663,
+          16818,
+          16759,
+          16656
         ],
-        "test_rows": 18030
+        "test_rows": 20994
       },
       "similarity_settings": {
         "text_weight": 0.25,
         "sector_penalty": 0.1,
         "k": 10,
-        "mae": 0.48933894518589366
+        "mae": 0.5069763212323934
+      }
+    },
+    "ev_revenue_tfidf_svd": {
+      "company_time_split": {
+        "Baseline: sector median (LOO, same year)": {
+          "mae": 2.38,
+          "mae_log": 0.7408,
+          "median_ae": 1.21,
+          "closer_pct": 37.1,
+          "train_mae": null,
+          "mae_US": 2.55,
+          "mae_Europe": 2.07,
+          "mae_Switzerland": 2.74,
+          "rows": 10629
+        },
+        "Baseline: industry peer median (LOO, same year)": {
+          "mae": 2.19,
+          "mae_log": 0.6637,
+          "median_ae": 1.13,
+          "closer_pct": 0.0,
+          "train_mae": null,
+          "mae_US": 2.32,
+          "mae_Europe": 1.94,
+          "mae_Switzerland": 2.64,
+          "rows": 10629
+        },
+        "Similarity peer median (no ML)": {
+          "mae": 1.77,
+          "mae_log": 0.5088,
+          "median_ae": 0.81,
+          "closer_pct": 60.4,
+          "train_mae": null,
+          "mae_US": 1.92,
+          "mae_Europe": 1.49,
+          "mae_Switzerland": 2.25,
+          "rows": 10629
+        },
+        "Similarity peers + Ridge": {
+          "mae": 1.77,
+          "mae_log": 0.4878,
+          "median_ae": 0.75,
+          "closer_pct": 61.8,
+          "train_mae": 1.187,
+          "mae_US": 1.91,
+          "mae_Europe": 1.48,
+          "mae_Switzerland": 2.35,
+          "rows": 10629
+        },
+        "Similarity peers + gradient boosting": {
+          "mae": 1.72,
+          "mae_log": 0.4707,
+          "median_ae": 0.73,
+          "closer_pct": 62.6,
+          "train_mae": 0.878,
+          "mae_US": 1.86,
+          "mae_Europe": 1.45,
+          "mae_Switzerland": 2.23,
+          "rows": 10629
+        },
+        "Industry peers + Ridge": {
+          "mae": 2.1,
+          "mae_log": 0.5617,
+          "median_ae": 0.88,
+          "closer_pct": 60.8,
+          "train_mae": 1.438,
+          "mae_US": 2.19,
+          "mae_Europe": 1.9,
+          "mae_Switzerland": 2.67,
+          "rows": 10629
+        },
+        "Industry peers + gradient boosting": {
+          "mae": 1.83,
+          "mae_log": 0.5062,
+          "median_ae": 0.8,
+          "closer_pct": 64.6,
+          "train_mae": 0.824,
+          "mae_US": 1.95,
+          "mae_Europe": 1.62,
+          "mae_Switzerland": 2.09,
+          "rows": 10629
+        }
+      },
+      "company_time_split_settings": {
+        "similarity_settings": [
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.4593630021491478
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.4486971345313103
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.4598512931352152
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.4477384621760894
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.455227496754892
+          }
+        ],
+        "ridge_settings": {
+          "similarity": [
+            {
+              "alpha": 300.0
+            },
+            {
+              "alpha": 1000.0
+            },
+            {
+              "alpha": 1000.0
+            },
+            {
+              "alpha": 1000.0
+            },
+            {
+              "alpha": 300.0
+            }
+          ],
+          "industry": [
+            {
+              "alpha": 30.0
+            },
+            {
+              "alpha": 100.0
+            },
+            {
+              "alpha": 100.0
+            },
+            {
+              "alpha": 100.0
+            },
+            {
+              "alpha": 100.0
+            }
+          ]
+        },
+        "boosting_settings": {
+          "similarity": [
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            }
+          ],
+          "industry": [
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            }
+          ]
+        }
+      },
+      "company_time_split_rows": {
+        "train_rows_per_part": [
+          6758,
+          6558,
+          6570,
+          6596,
+          6522
+        ],
+        "test_rows": 10629
+      },
+      "cv": {
+        "Baseline: sector median (LOO, same year)": {
+          "mae": 2.15,
+          "mae_log": 0.7108,
+          "median_ae": 1.14,
+          "closer_pct": 31.4,
+          "train_mae": null,
+          "mae_US": 2.15,
+          "mae_Europe": 2.07,
+          "mae_Switzerland": 2.74,
+          "rows": 20991
+        },
+        "Baseline: industry peer median (LOO, same year)": {
+          "mae": 2.0,
+          "mae_log": 0.6518,
+          "median_ae": 1.07,
+          "closer_pct": 0.0,
+          "train_mae": null,
+          "mae_US": 1.99,
+          "mae_Europe": 1.94,
+          "mae_Switzerland": 2.64,
+          "rows": 20991
+        },
+        "Similarity peer median (no ML)": {
+          "mae": 1.58,
+          "mae_log": 0.4881,
+          "median_ae": 0.71,
+          "closer_pct": 61.8,
+          "train_mae": null,
+          "mae_US": 1.59,
+          "mae_Europe": 1.46,
+          "mae_Switzerland": 2.18,
+          "rows": 20991
+        },
+        "Similarity peers + Ridge": {
+          "mae": 1.54,
+          "mae_log": 0.4533,
+          "median_ae": 0.65,
+          "closer_pct": 63.8,
+          "train_mae": 1.527,
+          "mae_US": 1.55,
+          "mae_Europe": 1.41,
+          "mae_Switzerland": 2.27,
+          "rows": 20991
+        },
+        "Similarity peers + gradient boosting": {
+          "mae": 1.44,
+          "mae_log": 0.4212,
+          "median_ae": 0.61,
+          "closer_pct": 65.0,
+          "train_mae": 1.278,
+          "mae_US": 1.45,
+          "mae_Europe": 1.34,
+          "mae_Switzerland": 2.04,
+          "rows": 20991
+        },
+        "Industry peers + Ridge": {
+          "mae": 1.83,
+          "mae_log": 0.5233,
+          "median_ae": 0.79,
+          "closer_pct": 63.7,
+          "train_mae": 1.802,
+          "mae_US": 1.84,
+          "mae_Europe": 1.73,
+          "mae_Switzerland": 2.53,
+          "rows": 20991
+        },
+        "Industry peers + gradient boosting": {
+          "mae": 1.5,
+          "mae_log": 0.4442,
+          "median_ae": 0.66,
+          "closer_pct": 67.8,
+          "train_mae": 1.268,
+          "mae_US": 1.5,
+          "mae_Europe": 1.45,
+          "mae_Switzerland": 1.97,
+          "rows": 20991
+        }
+      },
+      "cv_settings": {
+        "similarity_settings": [
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.4906934060843274
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.48738438420361
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.4914290823780915
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.4800877416120669
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.4914878430385599
+          }
+        ],
+        "ridge_settings": {
+          "similarity": [
+            {
+              "alpha": 300.0
+            },
+            {
+              "alpha": 1000.0
+            },
+            {
+              "alpha": 300.0
+            },
+            {
+              "alpha": 300.0
+            },
+            {
+              "alpha": 300.0
+            }
+          ],
+          "industry": [
+            {
+              "alpha": 1.0
+            },
+            {
+              "alpha": 30.0
+            },
+            {
+              "alpha": 1.0
+            },
+            {
+              "alpha": 1.0
+            },
+            {
+              "alpha": 1.0
+            }
+          ]
+        },
+        "boosting_settings": {
+          "similarity": [
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            }
+          ],
+          "industry": [
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            }
+          ]
+        }
+      },
+      "cv_rows": {
+        "train_rows_per_part": [
+          17080,
+          16663,
+          16818,
+          16759,
+          16656
+        ],
+        "test_rows": 20994
+      },
+      "similarity_settings": {
+        "text_weight": 0.25,
+        "sector_penalty": 0.0,
+        "k": 10,
+        "mae": 0.4882251554332987
+      }
+    },
+    "ev_revenue_sentence_embeddings": {
+      "company_time_split": {
+        "Baseline: sector median (LOO, same year)": {
+          "mae": 2.38,
+          "mae_log": 0.7408,
+          "median_ae": 1.21,
+          "closer_pct": 37.1,
+          "train_mae": null,
+          "mae_US": 2.55,
+          "mae_Europe": 2.07,
+          "mae_Switzerland": 2.74,
+          "rows": 10629
+        },
+        "Baseline: industry peer median (LOO, same year)": {
+          "mae": 2.19,
+          "mae_log": 0.6637,
+          "median_ae": 1.13,
+          "closer_pct": 0.0,
+          "train_mae": null,
+          "mae_US": 2.32,
+          "mae_Europe": 1.94,
+          "mae_Switzerland": 2.64,
+          "rows": 10629
+        },
+        "Similarity peer median (no ML)": {
+          "mae": 1.81,
+          "mae_log": 0.5198,
+          "median_ae": 0.82,
+          "closer_pct": 59.4,
+          "train_mae": null,
+          "mae_US": 1.97,
+          "mae_Europe": 1.51,
+          "mae_Switzerland": 2.21,
+          "rows": 10629
+        },
+        "Similarity peers + Ridge": {
+          "mae": 1.83,
+          "mae_log": 0.5068,
+          "median_ae": 0.8,
+          "closer_pct": 59.9,
+          "train_mae": 1.213,
+          "mae_US": 1.98,
+          "mae_Europe": 1.53,
+          "mae_Switzerland": 2.36,
+          "rows": 10629
+        },
+        "Similarity peers + gradient boosting": {
+          "mae": 1.76,
+          "mae_log": 0.4854,
+          "median_ae": 0.76,
+          "closer_pct": 61.3,
+          "train_mae": 0.893,
+          "mae_US": 1.93,
+          "mae_Europe": 1.47,
+          "mae_Switzerland": 2.08,
+          "rows": 10629
+        },
+        "Industry peers + Ridge": {
+          "mae": 2.11,
+          "mae_log": 0.5656,
+          "median_ae": 0.9,
+          "closer_pct": 59.9,
+          "train_mae": 1.443,
+          "mae_US": 2.2,
+          "mae_Europe": 1.91,
+          "mae_Switzerland": 2.65,
+          "rows": 10629
+        },
+        "Industry peers + gradient boosting": {
+          "mae": 1.85,
+          "mae_log": 0.5139,
+          "median_ae": 0.81,
+          "closer_pct": 63.9,
+          "train_mae": 0.828,
+          "mae_US": 1.97,
+          "mae_Europe": 1.64,
+          "mae_Switzerland": 2.09,
+          "rows": 10629
+        }
+      },
+      "company_time_split_settings": {
+        "similarity_settings": [
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.4615816487180721
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.45565819740867747
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.4647205030774367
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 10,
+            "mae": 0.45402270677120427
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.46273598702260105
+          }
+        ],
+        "ridge_settings": {
+          "similarity": [
+            {
+              "alpha": 1000.0
+            },
+            {
+              "alpha": 1000.0
+            },
+            {
+              "alpha": 1000.0
+            },
+            {
+              "alpha": 300.0
+            },
+            {
+              "alpha": 1000.0
+            }
+          ],
+          "industry": [
+            {
+              "alpha": 100.0
+            },
+            {
+              "alpha": 100.0
+            },
+            {
+              "alpha": 100.0
+            },
+            {
+              "alpha": 100.0
+            },
+            {
+              "alpha": 100.0
+            }
+          ]
+        },
+        "boosting_settings": {
+          "similarity": [
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            }
+          ],
+          "industry": [
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            }
+          ]
+        }
+      },
+      "company_time_split_rows": {
+        "train_rows_per_part": [
+          6758,
+          6558,
+          6570,
+          6596,
+          6522
+        ],
+        "test_rows": 10629
+      },
+      "cv": {
+        "Baseline: sector median (LOO, same year)": {
+          "mae": 2.15,
+          "mae_log": 0.7108,
+          "median_ae": 1.14,
+          "closer_pct": 31.4,
+          "train_mae": null,
+          "mae_US": 2.15,
+          "mae_Europe": 2.07,
+          "mae_Switzerland": 2.74,
+          "rows": 20991
+        },
+        "Baseline: industry peer median (LOO, same year)": {
+          "mae": 2.0,
+          "mae_log": 0.6518,
+          "median_ae": 1.07,
+          "closer_pct": 0.0,
+          "train_mae": null,
+          "mae_US": 1.99,
+          "mae_Europe": 1.94,
+          "mae_Switzerland": 2.64,
+          "rows": 20991
+        },
+        "Similarity peer median (no ML)": {
+          "mae": 1.61,
+          "mae_log": 0.497,
+          "median_ae": 0.72,
+          "closer_pct": 61.3,
+          "train_mae": null,
+          "mae_US": 1.62,
+          "mae_Europe": 1.49,
+          "mae_Switzerland": 2.15,
+          "rows": 20991
+        },
+        "Similarity peers + Ridge": {
+          "mae": 1.58,
+          "mae_log": 0.4645,
+          "median_ae": 0.67,
+          "closer_pct": 63.0,
+          "train_mae": 1.558,
+          "mae_US": 1.6,
+          "mae_Europe": 1.43,
+          "mae_Switzerland": 2.18,
+          "rows": 20991
+        },
+        "Similarity peers + gradient boosting": {
+          "mae": 1.48,
+          "mae_log": 0.4302,
+          "median_ae": 0.62,
+          "closer_pct": 64.6,
+          "train_mae": 1.301,
+          "mae_US": 1.49,
+          "mae_Europe": 1.37,
+          "mae_Switzerland": 2.0,
+          "rows": 20991
+        },
+        "Industry peers + Ridge": {
+          "mae": 1.84,
+          "mae_log": 0.525,
+          "median_ae": 0.79,
+          "closer_pct": 63.4,
+          "train_mae": 1.813,
+          "mae_US": 1.85,
+          "mae_Europe": 1.73,
+          "mae_Switzerland": 2.54,
+          "rows": 20991
+        },
+        "Industry peers + gradient boosting": {
+          "mae": 1.52,
+          "mae_log": 0.4468,
+          "median_ae": 0.66,
+          "closer_pct": 67.7,
+          "train_mae": 1.295,
+          "mae_US": 1.52,
+          "mae_Europe": 1.45,
+          "mae_Switzerland": 2.05,
+          "rows": 20991
+        }
+      },
+      "cv_settings": {
+        "similarity_settings": [
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.1,
+            "k": 10,
+            "mae": 0.4977996445868961
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.1,
+            "k": 10,
+            "mae": 0.4934671487328313
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 12,
+            "mae": 0.49741927418023574
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 12,
+            "mae": 0.4874021681287924
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 12,
+            "mae": 0.498619401824911
+          }
+        ],
+        "ridge_settings": {
+          "similarity": [
+            {
+              "alpha": 300.0
+            },
+            {
+              "alpha": 1000.0
+            },
+            {
+              "alpha": 300.0
+            },
+            {
+              "alpha": 300.0
+            },
+            {
+              "alpha": 300.0
+            }
+          ],
+          "industry": [
+            {
+              "alpha": 1.0
+            },
+            {
+              "alpha": 1.0
+            },
+            {
+              "alpha": 1.0
+            },
+            {
+              "alpha": 1.0
+            },
+            {
+              "alpha": 1.0
+            }
+          ]
+        },
+        "boosting_settings": {
+          "similarity": [
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            }
+          ],
+          "industry": [
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            }
+          ]
+        }
+      },
+      "cv_rows": {
+        "train_rows_per_part": [
+          17080,
+          16663,
+          16818,
+          16759,
+          16656
+        ],
+        "test_rows": 20994
+      },
+      "similarity_settings": {
+        "text_weight": 0.25,
+        "sector_penalty": 0.1,
+        "k": 10,
+        "mae": 0.49526236550016384
       }
     },
     "beta_no_text": {
       "cv": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 0.239,
+          "mae": 0.247,
           "mae_log": null,
-          "median_ae": 0.189,
-          "closer_pct": 36.7,
+          "median_ae": 0.196,
+          "closer_pct": 41.2,
           "train_mae": null,
-          "mae_US": 0.233,
-          "mae_Europe": 0.238,
-          "mae_Switzerland": 0.284,
-          "rows": 1908
+          "mae_US": 0.245,
+          "mae_Europe": 0.246,
+          "mae_Switzerland": 0.276,
+          "rows": 2711
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 0.209,
+          "mae": 0.224,
           "mae_log": null,
-          "median_ae": 0.165,
+          "median_ae": 0.168,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 0.201,
-          "mae_Europe": 0.206,
-          "mae_Switzerland": 0.284,
-          "rows": 1908
+          "mae_US": 0.214,
+          "mae_Europe": 0.228,
+          "mae_Switzerland": 0.283,
+          "rows": 2711
         },
         "Similarity peer median (no ML)": {
-          "mae": 0.227,
+          "mae": 0.238,
           "mae_log": null,
-          "median_ae": 0.171,
-          "closer_pct": 46.1,
+          "median_ae": 0.179,
+          "closer_pct": 46.7,
           "train_mae": null,
-          "mae_US": 0.223,
-          "mae_Europe": 0.221,
-          "mae_Switzerland": 0.277,
-          "rows": 1908
+          "mae_US": 0.235,
+          "mae_Europe": 0.236,
+          "mae_Switzerland": 0.272,
+          "rows": 2711
         },
         "Similarity peers + Ridge": {
-          "mae": 0.225,
+          "mae": 0.235,
           "mae_log": null,
-          "median_ae": 0.172,
-          "closer_pct": 46.5,
-          "train_mae": 0.222,
-          "mae_US": 0.221,
-          "mae_Europe": 0.221,
-          "mae_Switzerland": 0.274,
-          "rows": 1908
+          "median_ae": 0.181,
+          "closer_pct": 47.4,
+          "train_mae": 0.233,
+          "mae_US": 0.231,
+          "mae_Europe": 0.235,
+          "mae_Switzerland": 0.273,
+          "rows": 2711
         },
         "Similarity peers + gradient boosting": {
-          "mae": 0.222,
+          "mae": 0.232,
           "mae_log": null,
-          "median_ae": 0.175,
-          "closer_pct": 47.1,
-          "train_mae": 0.138,
-          "mae_US": 0.215,
-          "mae_Europe": 0.225,
-          "mae_Switzerland": 0.266,
-          "rows": 1908
+          "median_ae": 0.182,
+          "closer_pct": 49.8,
+          "train_mae": 0.162,
+          "mae_US": 0.226,
+          "mae_Europe": 0.236,
+          "mae_Switzerland": 0.252,
+          "rows": 2711
         },
         "Industry peers + Ridge": {
-          "mae": 0.2,
+          "mae": 0.216,
           "mae_log": null,
-          "median_ae": 0.157,
-          "closer_pct": 55.6,
-          "train_mae": 0.196,
-          "mae_US": 0.189,
-          "mae_Europe": 0.2,
-          "mae_Switzerland": 0.285,
-          "rows": 1908
+          "median_ae": 0.163,
+          "closer_pct": 54.7,
+          "train_mae": 0.214,
+          "mae_US": 0.202,
+          "mae_Europe": 0.222,
+          "mae_Switzerland": 0.287,
+          "rows": 2711
         },
         "Industry peers + gradient boosting": {
-          "mae": 0.202,
+          "mae": 0.212,
           "mae_log": null,
-          "median_ae": 0.159,
-          "closer_pct": 52.4,
-          "train_mae": 0.127,
-          "mae_US": 0.193,
-          "mae_Europe": 0.201,
-          "mae_Switzerland": 0.272,
-          "rows": 1908
+          "median_ae": 0.16,
+          "closer_pct": 53.0,
+          "train_mae": 0.15,
+          "mae_US": 0.201,
+          "mae_Europe": 0.219,
+          "mae_Switzerland": 0.262,
+          "rows": 2711
         }
       },
       "cv_settings": {
         "similarity_settings": [
           {
+            "text_weight": 0.0,
+            "sector_penalty": 1.0,
+            "k": 15,
+            "mae": 0.23974422263774936
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 1.0,
+            "k": 15,
+            "mae": 0.2373736998319021
+          },
+          {
             "text_weight": 0.5,
-            "sector_penalty": 1.0,
-            "k": 12,
-            "mae": 0.22633338756558177
+            "sector_penalty": 0.25,
+            "k": 15,
+            "mae": 0.2399029008255204
           },
           {
-            "text_weight": 0.25,
+            "text_weight": 0.0,
             "sector_penalty": 1.0,
             "k": 15,
-            "mae": 0.22463498146954716
+            "mae": 0.2355726945114548
           },
           {
-            "text_weight": 0.25,
+            "text_weight": 0.0,
             "sector_penalty": 1.0,
             "k": 15,
-            "mae": 0.2288782348211859
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 1.0,
-            "k": 12,
-            "mae": 0.22338134629952153
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 1.0,
-            "k": 15,
-            "mae": 0.22627507438156613
+            "mae": 0.23479071833799198
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
               "alpha": 300.0
@@ -4488,7 +4488,7 @@
               "alpha": 1000.0
             },
             {
-              "alpha": 300.0
+              "alpha": 1000.0
             }
           ],
           "industry": [
@@ -4496,16 +4496,16 @@
               "alpha": 300.0
             },
             {
-              "alpha": 100.0
+              "alpha": 300.0
             },
             {
-              "alpha": 100.0
+              "alpha": 300.0
             },
             {
-              "alpha": 100.0
+              "alpha": 300.0
             },
             {
-              "alpha": 100.0
+              "alpha": 300.0
             }
           ]
         },
@@ -4568,99 +4568,99 @@
       },
       "cv_rows": {
         "train_rows_per_part": [
-          1529,
-          1521,
-          1538,
-          1516,
-          1528
+          2179,
+          2158,
+          2179,
+          2174,
+          2154
         ],
-        "test_rows": 1908
+        "test_rows": 2711
       },
       "similarity_settings": {
-        "text_weight": 0.25,
+        "text_weight": 0.0,
         "sector_penalty": 1.0,
         "k": 15,
-        "mae": 0.22601203068522138
+        "mae": 0.23749456449559903
       }
     },
     "beta_tfidf_svd": {
       "cv": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 0.239,
+          "mae": 0.247,
           "mae_log": null,
-          "median_ae": 0.189,
-          "closer_pct": 36.7,
+          "median_ae": 0.196,
+          "closer_pct": 41.2,
           "train_mae": null,
-          "mae_US": 0.233,
-          "mae_Europe": 0.238,
-          "mae_Switzerland": 0.284,
-          "rows": 1908
+          "mae_US": 0.245,
+          "mae_Europe": 0.246,
+          "mae_Switzerland": 0.276,
+          "rows": 2711
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 0.209,
+          "mae": 0.224,
           "mae_log": null,
-          "median_ae": 0.165,
+          "median_ae": 0.168,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 0.201,
-          "mae_Europe": 0.206,
-          "mae_Switzerland": 0.284,
-          "rows": 1908
+          "mae_US": 0.214,
+          "mae_Europe": 0.228,
+          "mae_Switzerland": 0.283,
+          "rows": 2711
         },
         "Similarity peer median (no ML)": {
-          "mae": 0.196,
+          "mae": 0.209,
           "mae_log": null,
-          "median_ae": 0.147,
-          "closer_pct": 52.9,
+          "median_ae": 0.155,
+          "closer_pct": 55.2,
           "train_mae": null,
-          "mae_US": 0.19,
-          "mae_Europe": 0.188,
-          "mae_Switzerland": 0.268,
-          "rows": 1908
+          "mae_US": 0.2,
+          "mae_Europe": 0.214,
+          "mae_Switzerland": 0.259,
+          "rows": 2711
         },
         "Similarity peers + Ridge": {
-          "mae": 0.194,
+          "mae": 0.207,
           "mae_log": null,
-          "median_ae": 0.145,
+          "median_ae": 0.158,
           "closer_pct": 54.6,
-          "train_mae": 0.188,
-          "mae_US": 0.186,
-          "mae_Europe": 0.187,
-          "mae_Switzerland": 0.271,
-          "rows": 1908
+          "train_mae": 0.201,
+          "mae_US": 0.195,
+          "mae_Europe": 0.213,
+          "mae_Switzerland": 0.26,
+          "rows": 2711
         },
         "Similarity peers + gradient boosting": {
-          "mae": 0.197,
+          "mae": 0.21,
           "mae_log": null,
-          "median_ae": 0.15,
-          "closer_pct": 54.0,
-          "train_mae": 0.107,
-          "mae_US": 0.19,
-          "mae_Europe": 0.187,
-          "mae_Switzerland": 0.274,
-          "rows": 1908
+          "median_ae": 0.159,
+          "closer_pct": 53.7,
+          "train_mae": 0.132,
+          "mae_US": 0.197,
+          "mae_Europe": 0.218,
+          "mae_Switzerland": 0.265,
+          "rows": 2711
         },
         "Industry peers + Ridge": {
-          "mae": 0.197,
+          "mae": 0.213,
           "mae_log": null,
-          "median_ae": 0.153,
-          "closer_pct": 56.2,
-          "train_mae": 0.192,
-          "mae_US": 0.186,
-          "mae_Europe": 0.197,
-          "mae_Switzerland": 0.284,
-          "rows": 1908
+          "median_ae": 0.162,
+          "closer_pct": 54.6,
+          "train_mae": 0.21,
+          "mae_US": 0.198,
+          "mae_Europe": 0.221,
+          "mae_Switzerland": 0.283,
+          "rows": 2711
         },
         "Industry peers + gradient boosting": {
-          "mae": 0.197,
+          "mae": 0.212,
           "mae_log": null,
-          "median_ae": 0.152,
-          "closer_pct": 55.0,
-          "train_mae": 0.107,
-          "mae_US": 0.189,
-          "mae_Europe": 0.191,
-          "mae_Switzerland": 0.272,
-          "rows": 1908
+          "median_ae": 0.162,
+          "closer_pct": 54.1,
+          "train_mae": 0.135,
+          "mae_US": 0.198,
+          "mae_Europe": 0.221,
+          "mae_Switzerland": 0.271,
+          "rows": 2711
         }
       },
       "cv_settings": {
@@ -4668,36 +4668,39 @@
           {
             "text_weight": 0.75,
             "sector_penalty": 0.0,
-            "k": 12,
-            "mae": 0.19507297366018111
-          },
-          {
-            "text_weight": 0.75,
-            "sector_penalty": 0.25,
-            "k": 8,
-            "mae": 0.1929624716375323
+            "k": 10,
+            "mae": 0.20645020271320497
           },
           {
             "text_weight": 0.75,
             "sector_penalty": 0.0,
-            "k": 12,
-            "mae": 0.19741506272353282
+            "k": 10,
+            "mae": 0.20474648488812014
           },
           {
             "text_weight": 0.5,
-            "sector_penalty": 0.0,
-            "k": 8,
-            "mae": 0.19118211416480493
+            "sector_penalty": 0.1,
+            "k": 12,
+            "mae": 0.20929201911938156
+          },
+          {
+            "text_weight": 0.75,
+            "sector_penalty": 0.1,
+            "k": 10,
+            "mae": 0.20557192057938853
           },
           {
             "text_weight": 0.75,
             "sector_penalty": 0.0,
             "k": 12,
-            "mae": 0.1922703560256275
+            "mae": 0.2042217323973861
           }
         ],
         "ridge_settings": {
           "similarity": [
+            {
+              "alpha": 1000.0
+            },
             {
               "alpha": 1000.0
             },
@@ -4709,16 +4712,10 @@
             },
             {
               "alpha": 3000.0
-            },
-            {
-              "alpha": 300.0
             }
           ],
           "industry": [
             {
-              "alpha": 100.0
-            },
-            {
               "alpha": 300.0
             },
             {
@@ -4728,7 +4725,10 @@
               "alpha": 300.0
             },
             {
-              "alpha": 100.0
+              "alpha": 300.0
+            },
+            {
+              "alpha": 300.0
             }
           ]
         },
@@ -4791,99 +4791,99 @@
       },
       "cv_rows": {
         "train_rows_per_part": [
-          1529,
-          1521,
-          1538,
-          1516,
-          1528
+          2179,
+          2158,
+          2179,
+          2174,
+          2154
         ],
-        "test_rows": 1908
+        "test_rows": 2711
       },
       "similarity_settings": {
         "text_weight": 0.75,
         "sector_penalty": 0.0,
-        "k": 12,
-        "mae": 0.19393682580454968
+        "k": 10,
+        "mae": 0.20637672930790035
       }
     },
     "beta_sentence_embeddings": {
       "cv": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 0.239,
+          "mae": 0.247,
           "mae_log": null,
-          "median_ae": 0.189,
-          "closer_pct": 36.7,
+          "median_ae": 0.196,
+          "closer_pct": 41.2,
           "train_mae": null,
-          "mae_US": 0.233,
-          "mae_Europe": 0.238,
-          "mae_Switzerland": 0.284,
-          "rows": 1908
+          "mae_US": 0.245,
+          "mae_Europe": 0.246,
+          "mae_Switzerland": 0.276,
+          "rows": 2711
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 0.209,
+          "mae": 0.224,
           "mae_log": null,
-          "median_ae": 0.165,
+          "median_ae": 0.168,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 0.201,
-          "mae_Europe": 0.206,
-          "mae_Switzerland": 0.284,
-          "rows": 1908
+          "mae_US": 0.214,
+          "mae_Europe": 0.228,
+          "mae_Switzerland": 0.283,
+          "rows": 2711
         },
         "Similarity peer median (no ML)": {
-          "mae": 0.202,
+          "mae": 0.213,
           "mae_log": null,
-          "median_ae": 0.154,
-          "closer_pct": 51.9,
+          "median_ae": 0.159,
+          "closer_pct": 53.1,
           "train_mae": null,
-          "mae_US": 0.194,
-          "mae_Europe": 0.199,
-          "mae_Switzerland": 0.274,
-          "rows": 1908
+          "mae_US": 0.207,
+          "mae_Europe": 0.214,
+          "mae_Switzerland": 0.261,
+          "rows": 2711
         },
         "Similarity peers + Ridge": {
-          "mae": 0.198,
+          "mae": 0.209,
           "mae_log": null,
-          "median_ae": 0.154,
-          "closer_pct": 52.8,
-          "train_mae": 0.192,
-          "mae_US": 0.189,
-          "mae_Europe": 0.196,
-          "mae_Switzerland": 0.276,
-          "rows": 1908
+          "median_ae": 0.158,
+          "closer_pct": 54.5,
+          "train_mae": 0.205,
+          "mae_US": 0.199,
+          "mae_Europe": 0.212,
+          "mae_Switzerland": 0.264,
+          "rows": 2711
         },
         "Similarity peers + gradient boosting": {
-          "mae": 0.199,
+          "mae": 0.212,
           "mae_log": null,
-          "median_ae": 0.155,
-          "closer_pct": 52.6,
-          "train_mae": 0.107,
-          "mae_US": 0.189,
-          "mae_Europe": 0.199,
+          "median_ae": 0.165,
+          "closer_pct": 52.8,
+          "train_mae": 0.134,
+          "mae_US": 0.198,
+          "mae_Europe": 0.219,
           "mae_Switzerland": 0.28,
-          "rows": 1908
+          "rows": 2711
         },
         "Industry peers + Ridge": {
-          "mae": 0.199,
+          "mae": 0.212,
           "mae_log": null,
-          "median_ae": 0.155,
-          "closer_pct": 54.7,
-          "train_mae": 0.193,
-          "mae_US": 0.187,
-          "mae_Europe": 0.201,
-          "mae_Switzerland": 0.283,
-          "rows": 1908
+          "median_ae": 0.16,
+          "closer_pct": 54.0,
+          "train_mae": 0.209,
+          "mae_US": 0.199,
+          "mae_Europe": 0.218,
+          "mae_Switzerland": 0.284,
+          "rows": 2711
         },
         "Industry peers + gradient boosting": {
-          "mae": 0.198,
+          "mae": 0.211,
           "mae_log": null,
-          "median_ae": 0.151,
-          "closer_pct": 53.4,
-          "train_mae": 0.108,
-          "mae_US": 0.187,
-          "mae_Europe": 0.198,
-          "mae_Switzerland": 0.28,
-          "rows": 1908
+          "median_ae": 0.161,
+          "closer_pct": 54.3,
+          "train_mae": 0.135,
+          "mae_US": 0.198,
+          "mae_Europe": 0.218,
+          "mae_Switzerland": 0.277,
+          "rows": 2711
         }
       },
       "cv_settings": {
@@ -4892,49 +4892,49 @@
             "text_weight": 0.75,
             "sector_penalty": 0.1,
             "k": 12,
-            "mae": 0.20118539548767894
-          },
-          {
-            "text_weight": 0.75,
-            "sector_penalty": 0.1,
-            "k": 15,
-            "mae": 0.19949541538719356
-          },
-          {
-            "text_weight": 0.75,
-            "sector_penalty": 0.1,
-            "k": 15,
-            "mae": 0.20306363744791045
+            "mae": 0.2121967583913884
           },
           {
             "text_weight": 0.75,
             "sector_penalty": 0.1,
             "k": 12,
-            "mae": 0.19701637740745923
+            "mae": 0.2123266846846498
           },
           {
             "text_weight": 0.75,
             "sector_penalty": 0.1,
-            "k": 10,
-            "mae": 0.20046049352949263
+            "k": 15,
+            "mae": 0.21359453610809356
+          },
+          {
+            "text_weight": 0.75,
+            "sector_penalty": 0.1,
+            "k": 12,
+            "mae": 0.2101832506647332
+          },
+          {
+            "text_weight": 0.75,
+            "sector_penalty": 0.1,
+            "k": 15,
+            "mae": 0.212240984304436
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 1000.0
-            },
-            {
-              "alpha": 300.0
-            },
-            {
               "alpha": 300.0
             },
             {
               "alpha": 1000.0
             },
             {
-              "alpha": 300.0
+              "alpha": 1000.0
+            },
+            {
+              "alpha": 1000.0
+            },
+            {
+              "alpha": 1000.0
             }
           ],
           "industry": [
@@ -4951,7 +4951,7 @@
               "alpha": 300.0
             },
             {
-              "alpha": 100.0
+              "alpha": 300.0
             }
           ]
         },
@@ -5014,19 +5014,19 @@
       },
       "cv_rows": {
         "train_rows_per_part": [
-          1529,
-          1521,
-          1538,
-          1516,
-          1528
+          2179,
+          2158,
+          2179,
+          2174,
+          2154
         ],
-        "test_rows": 1908
+        "test_rows": 2711
       },
       "similarity_settings": {
         "text_weight": 0.75,
         "sector_penalty": 0.1,
-        "k": 15,
-        "mae": 0.2005202683227252
+        "k": 12,
+        "mae": 0.21218845036897677
       }
     }
   },
@@ -5034,103 +5034,103 @@
     "ev_ebitda": {
       "company_time_split": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 7.37,
-          "mae_log": 0.4756,
-          "median_ae": 4.6,
-          "closer_pct": 33.9,
+          "mae": 7.07,
+          "mae_log": 0.4929,
+          "median_ae": 4.32,
+          "closer_pct": 39.6,
           "train_mae": null,
-          "mae_US": 7.86,
-          "mae_Europe": 5.68,
-          "mae_Switzerland": 7.17,
-          "rows": 7003
+          "mae_US": 8.06,
+          "mae_Europe": 5.71,
+          "mae_Switzerland": 7.01,
+          "rows": 9473
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 7.2,
-          "mae_log": 0.4604,
-          "median_ae": 4.46,
+          "mae": 6.89,
+          "mae_log": 0.4752,
+          "median_ae": 4.16,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 7.69,
-          "mae_Europe": 5.44,
-          "mae_Switzerland": 7.21,
-          "rows": 7003
+          "mae_US": 7.83,
+          "mae_Europe": 5.6,
+          "mae_Switzerland": 6.88,
+          "rows": 9473
         },
         "Similarity peer median (no ML)": {
-          "mae": 6.48,
-          "mae_log": 0.4107,
-          "median_ae": 3.73,
-          "closer_pct": 56.2,
+          "mae": 6.11,
+          "mae_log": 0.4176,
+          "median_ae": 3.47,
+          "closer_pct": 57.1,
           "train_mae": null,
-          "mae_US": 6.96,
-          "mae_Europe": 4.67,
-          "mae_Switzerland": 6.78,
-          "rows": 7003
+          "mae_US": 7.09,
+          "mae_Europe": 4.71,
+          "mae_Switzerland": 6.5,
+          "rows": 9473
         },
         "Similarity peers + Ridge": {
-          "mae": 6.33,
-          "mae_log": 0.4008,
-          "median_ae": 3.64,
-          "closer_pct": 57.4,
-          "train_mae": 4.525,
-          "mae_US": 6.82,
-          "mae_Europe": 4.46,
-          "mae_Switzerland": 6.72,
-          "rows": 7003
+          "mae": 5.98,
+          "mae_log": 0.4081,
+          "median_ae": 3.35,
+          "closer_pct": 58.2,
+          "train_mae": 4.548,
+          "mae_US": 6.95,
+          "mae_Europe": 4.59,
+          "mae_Switzerland": 6.47,
+          "rows": 9473
         },
         "Similarity peers + gradient boosting": {
-          "mae": 6.22,
-          "mae_log": 0.3929,
-          "median_ae": 3.59,
-          "closer_pct": 57.5,
-          "train_mae": 3.449,
-          "mae_US": 6.71,
-          "mae_Europe": 4.32,
-          "mae_Switzerland": 6.82,
-          "rows": 7003
+          "mae": 5.94,
+          "mae_log": 0.4046,
+          "median_ae": 3.39,
+          "closer_pct": 58.4,
+          "train_mae": 3.807,
+          "mae_US": 6.86,
+          "mae_Europe": 4.59,
+          "mae_Switzerland": 6.59,
+          "rows": 9473
         },
         "Similarity peers + neural network (MLP)": {
-          "mae": 6.51,
-          "mae_log": 0.4113,
-          "median_ae": 3.84,
-          "closer_pct": 55.2,
-          "train_mae": 3.874,
-          "mae_US": 6.95,
-          "mae_Europe": 4.7,
-          "mae_Switzerland": 7.38,
-          "rows": 7003
+          "mae": 6.18,
+          "mae_log": 0.421,
+          "median_ae": 3.52,
+          "closer_pct": 56.2,
+          "train_mae": 3.906,
+          "mae_US": 7.07,
+          "mae_Europe": 4.88,
+          "mae_Switzerland": 6.77,
+          "rows": 9473
         },
         "Industry peers + Ridge": {
-          "mae": 6.8,
-          "mae_log": 0.4319,
-          "median_ae": 4.12,
-          "closer_pct": 55.2,
-          "train_mae": 4.807,
-          "mae_US": 7.36,
-          "mae_Europe": 4.61,
-          "mae_Switzerland": 7.38,
-          "rows": 7003
+          "mae": 6.59,
+          "mae_log": 0.4512,
+          "median_ae": 3.88,
+          "closer_pct": 54.5,
+          "train_mae": 4.84,
+          "mae_US": 7.58,
+          "mae_Europe": 5.18,
+          "mae_Switzerland": 6.94,
+          "rows": 9473
         },
         "Industry peers + gradient boosting": {
-          "mae": 6.52,
-          "mae_log": 0.4137,
-          "median_ae": 3.97,
-          "closer_pct": 56.8,
-          "train_mae": 2.838,
-          "mae_US": 7.04,
-          "mae_Europe": 4.42,
-          "mae_Switzerland": 7.28,
-          "rows": 7003
+          "mae": 6.27,
+          "mae_log": 0.4291,
+          "median_ae": 3.75,
+          "closer_pct": 56.3,
+          "train_mae": 3.171,
+          "mae_US": 7.19,
+          "mae_Europe": 4.93,
+          "mae_Switzerland": 6.8,
+          "rows": 9473
         },
         "Industry peers + neural network (MLP)": {
-          "mae": 6.72,
-          "mae_log": 0.4302,
-          "median_ae": 4.02,
-          "closer_pct": 54.2,
-          "train_mae": 3.755,
-          "mae_US": 7.06,
-          "mae_Europe": 4.8,
-          "mae_Switzerland": 8.86,
-          "rows": 7003
+          "mae": 6.49,
+          "mae_log": 0.4492,
+          "median_ae": 3.98,
+          "closer_pct": 53.0,
+          "train_mae": 3.696,
+          "mae_US": 7.24,
+          "mae_Europe": 5.37,
+          "mae_Switzerland": 7.22,
+          "rows": 9473
         }
       },
       "company_time_split_settings": {
@@ -5139,43 +5139,43 @@
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.3466573924864932
+            "mae": 0.34042949828876945
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.3440495096200806
+            "mae": 0.34534608905829584
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.34166958501922046
+            "mae": 0.35014850170299094
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.34483539261099666
+            "mae": 0.34626309730328947
           },
           {
             "text_weight": 0.5,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.3429663764861367
+            "mae": 0.3499143007771632
           }
         ],
         "ridge_settings": {
           "similarity": [
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
               "alpha": 3000.0
             },
             {
-              "alpha": 3000.0
+              "alpha": 1000.0
             },
             {
               "alpha": 1000.0
@@ -5205,18 +5205,13 @@
         "boosting_settings": {
           "similarity": [
             {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
+              "max_leaf_nodes": 7,
+              "min_samples_leaf": 50,
               "learning_rate": 0.05
             },
             {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
+              "max_leaf_nodes": 7,
+              "min_samples_leaf": 50,
               "learning_rate": 0.05
             },
             {
@@ -5228,13 +5223,18 @@
               "max_leaf_nodes": 7,
               "min_samples_leaf": 50,
               "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 7,
+              "min_samples_leaf": 50,
+              "learning_rate": 0.05
             }
           ],
           "industry": [
             {
-              "max_leaf_nodes": 31,
-              "min_samples_leaf": 20,
-              "learning_rate": 0.1
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
             },
             {
               "max_leaf_nodes": 15,
@@ -5268,25 +5268,25 @@
             },
             {
               "hidden_layer_sizes": [
+                32
+              ],
+              "alpha": 1.0
+            },
+            {
+              "hidden_layer_sizes": [
+                32
+              ],
+              "alpha": 1.0
+            },
+            {
+              "hidden_layer_sizes": [
+                32
+              ],
+              "alpha": 1.0
+            },
+            {
+              "hidden_layer_sizes": [
                 64,
-                32
-              ],
-              "alpha": 1.0
-            },
-            {
-              "hidden_layer_sizes": [
-                32
-              ],
-              "alpha": 1.0
-            },
-            {
-              "hidden_layer_sizes": [
-                32
-              ],
-              "alpha": 1.0
-            },
-            {
-              "hidden_layer_sizes": [
                 32
               ],
               "alpha": 1.0
@@ -5328,115 +5328,115 @@
       },
       "company_time_split_rows": {
         "train_rows_per_part": [
-          5876,
-          5903,
-          5864,
-          5787,
-          5870
+          6059,
+          5896,
+          5927,
+          5987,
+          5891
         ],
-        "test_rows": 7003
+        "test_rows": 9473
       }
     },
     "ev_revenue": {
       "company_time_split": {
         "Baseline: sector median (LOO, same year)": {
-          "mae": 2.33,
-          "mae_log": 0.7197,
-          "median_ae": 1.28,
-          "closer_pct": 34.4,
+          "mae": 2.38,
+          "mae_log": 0.7408,
+          "median_ae": 1.21,
+          "closer_pct": 37.1,
           "train_mae": null,
-          "mae_US": 2.36,
-          "mae_Europe": 2.04,
-          "mae_Switzerland": 2.84,
-          "rows": 7845
+          "mae_US": 2.55,
+          "mae_Europe": 2.07,
+          "mae_Switzerland": 2.74,
+          "rows": 10629
         },
         "Baseline: industry peer median (LOO, same year)": {
-          "mae": 2.18,
-          "mae_log": 0.6591,
-          "median_ae": 1.21,
+          "mae": 2.19,
+          "mae_log": 0.6637,
+          "median_ae": 1.13,
           "closer_pct": 0.0,
           "train_mae": null,
-          "mae_US": 2.23,
-          "mae_Europe": 1.87,
-          "mae_Switzerland": 2.62,
-          "rows": 7845
+          "mae_US": 2.32,
+          "mae_Europe": 1.94,
+          "mae_Switzerland": 2.64,
+          "rows": 10629
         },
         "Similarity peer median (no ML)": {
-          "mae": 1.76,
-          "mae_log": 0.5041,
-          "median_ae": 0.88,
-          "closer_pct": 60.3,
+          "mae": 1.77,
+          "mae_log": 0.5088,
+          "median_ae": 0.81,
+          "closer_pct": 60.4,
           "train_mae": null,
-          "mae_US": 1.81,
-          "mae_Europe": 1.42,
-          "mae_Switzerland": 2.15,
-          "rows": 7845
+          "mae_US": 1.92,
+          "mae_Europe": 1.49,
+          "mae_Switzerland": 2.25,
+          "rows": 10629
         },
         "Similarity peers + Ridge": {
           "mae": 1.76,
           "mae_log": 0.4866,
-          "median_ae": 0.83,
-          "closer_pct": 61.1,
-          "train_mae": 1.169,
-          "mae_US": 1.8,
-          "mae_Europe": 1.41,
+          "median_ae": 0.74,
+          "closer_pct": 61.8,
+          "train_mae": 1.181,
+          "mae_US": 1.91,
+          "mae_Europe": 1.46,
           "mae_Switzerland": 2.38,
-          "rows": 7845
+          "rows": 10629
         },
         "Similarity peers + gradient boosting": {
-          "mae": 1.65,
-          "mae_log": 0.4548,
-          "median_ae": 0.77,
-          "closer_pct": 63.3,
-          "train_mae": 0.836,
-          "mae_US": 1.69,
-          "mae_Europe": 1.36,
-          "mae_Switzerland": 2.05,
-          "rows": 7845
+          "mae": 1.68,
+          "mae_log": 0.4631,
+          "median_ae": 0.72,
+          "closer_pct": 63.6,
+          "train_mae": 0.858,
+          "mae_US": 1.83,
+          "mae_Europe": 1.42,
+          "mae_Switzerland": 2.14,
+          "rows": 10629
         },
         "Similarity peers + neural network (MLP)": {
-          "mae": 1.71,
-          "mae_log": 0.4703,
-          "median_ae": 0.78,
-          "closer_pct": 62.4,
-          "train_mae": 0.929,
-          "mae_US": 1.72,
-          "mae_Europe": 1.42,
-          "mae_Switzerland": 2.45,
-          "rows": 7845
+          "mae": 1.77,
+          "mae_log": 0.4812,
+          "median_ae": 0.74,
+          "closer_pct": 62.3,
+          "train_mae": 0.939,
+          "mae_US": 1.88,
+          "mae_Europe": 1.53,
+          "mae_Switzerland": 2.41,
+          "rows": 10629
         },
         "Industry peers + Ridge": {
-          "mae": 1.97,
-          "mae_log": 0.5449,
-          "median_ae": 0.9,
-          "closer_pct": 61.0,
-          "train_mae": 1.364,
-          "mae_US": 1.95,
-          "mae_Europe": 1.7,
-          "mae_Switzerland": 3.14,
-          "rows": 7845
+          "mae": 2.07,
+          "mae_log": 0.556,
+          "median_ae": 0.83,
+          "closer_pct": 60.8,
+          "train_mae": 1.399,
+          "mae_US": 2.19,
+          "mae_Europe": 1.84,
+          "mae_Switzerland": 2.58,
+          "rows": 10629
         },
         "Industry peers + gradient boosting": {
-          "mae": 1.72,
-          "mae_log": 0.4793,
+          "mae": 1.8,
+          "mae_log": 0.5,
           "median_ae": 0.79,
-          "closer_pct": 66.6,
-          "train_mae": 0.761,
-          "mae_US": 1.76,
-          "mae_Europe": 1.41,
-          "mae_Switzerland": 2.11,
-          "rows": 7845
+          "closer_pct": 65.1,
+          "train_mae": 0.783,
+          "mae_US": 1.94,
+          "mae_Europe": 1.55,
+          "mae_Switzerland": 2.08,
+          "rows": 10629
         },
         "Industry peers + neural network (MLP)": {
-          "mae": 1.82,
-          "mae_log": 0.5074,
-          "median_ae": 0.85,
-          "closer_pct": 62.6,
-          "train_mae": 0.863,
-          "mae_US": 1.82,
-          "mae_Europe": 1.58,
-          "mae_Switzerland": 2.51,
-          "rows": 7845
+          "mae": 1.89,
+          "mae_log": 0.52,
+          "median_ae": 0.81,
+          "closer_pct": 61.1,
+          "train_mae": 0.822,
+          "mae_US": 1.97,
+          "mae_Europe": 1.7,
+          "mae_Switzerland": 2.39,
+          "rows": 10629
         }
       },
       "company_time_split_settings": {
@@ -5445,31 +5445,31 @@
             "text_weight": 0.25,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.4493049523067556
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.45179503314816677
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.4511821576567673
-          },
-          {
-            "text_weight": 0.25,
-            "sector_penalty": 0.0,
-            "k": 10,
-            "mae": 0.4551175901862932
+            "mae": 0.4593630021491478
           },
           {
             "text_weight": 0.25,
             "sector_penalty": 0.0,
             "k": 8,
-            "mae": 0.45305354103387935
+            "mae": 0.4486971345313103
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.4598512931352152
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.4477384621760894
+          },
+          {
+            "text_weight": 0.25,
+            "sector_penalty": 0.0,
+            "k": 8,
+            "mae": 0.455227496754892
           }
         ],
         "ridge_settings": {
@@ -5484,10 +5484,10 @@
               "alpha": 1000.0
             },
             {
-              "alpha": 100.0
+              "alpha": 1000.0
             },
             {
-              "alpha": 1000.0
+              "alpha": 300.0
             }
           ],
           "industry": [
@@ -5495,16 +5495,16 @@
               "alpha": 1.0
             },
             {
-              "alpha": 1.0
+              "alpha": 30.0
             },
             {
               "alpha": 30.0
             },
             {
-              "alpha": 1.0
+              "alpha": 30.0
             },
             {
-              "alpha": 100.0
+              "alpha": 30.0
             }
           ]
         },
@@ -5537,6 +5537,16 @@
             }
           ],
           "industry": [
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
+            {
+              "max_leaf_nodes": 15,
+              "min_samples_leaf": 30,
+              "learning_rate": 0.05
+            },
             {
               "max_leaf_nodes": 15,
               "min_samples_leaf": 100,
@@ -5551,16 +5561,6 @@
               "max_leaf_nodes": 15,
               "min_samples_leaf": 30,
               "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
-            },
-            {
-              "max_leaf_nodes": 15,
-              "min_samples_leaf": 30,
-              "learning_rate": 0.05
             }
           ]
         },
@@ -5568,26 +5568,25 @@
           "similarity": [
             {
               "hidden_layer_sizes": [
+                32
+              ],
+              "alpha": 1.0
+            },
+            {
+              "hidden_layer_sizes": [
+                32
+              ],
+              "alpha": 1.0
+            },
+            {
+              "hidden_layer_sizes": [
+                32
+              ],
+              "alpha": 1.0
+            },
+            {
+              "hidden_layer_sizes": [
                 64,
-                32
-              ],
-              "alpha": 1.0
-            },
-            {
-              "hidden_layer_sizes": [
-                32
-              ],
-              "alpha": 1.0
-            },
-            {
-              "hidden_layer_sizes": [
-                64,
-                32
-              ],
-              "alpha": 1.0
-            },
-            {
-              "hidden_layer_sizes": [
                 32
               ],
               "alpha": 1.0
@@ -5602,18 +5601,21 @@
           "industry": [
             {
               "hidden_layer_sizes": [
+                64,
                 32
               ],
               "alpha": 1.0
             },
             {
               "hidden_layer_sizes": [
+                64,
                 32
               ],
               "alpha": 1.0
             },
             {
               "hidden_layer_sizes": [
+                64,
                 32
               ],
               "alpha": 1.0
@@ -5636,13 +5638,13 @@
       },
       "company_time_split_rows": {
         "train_rows_per_part": [
-          6510,
-          6538,
-          6520,
-          6411,
-          6485
+          6758,
+          6558,
+          6570,
+          6596,
+          6522
         ],
-        "test_rows": 7845
+        "test_rows": 10629
       }
     }
   }

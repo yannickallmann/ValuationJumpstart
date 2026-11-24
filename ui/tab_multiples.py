@@ -539,7 +539,7 @@ the company we value. "Same industry" is the classic choice: all companies of
 the same industry.
 
 **The adjustment.** We trained a Ridge regression (a linear formula) on about
-16,000 company-years. It learned how far a company's multiple usually sits
+18,700 company-years. It learned how far a company's multiple usually sits
 above or below its peer median, depending on how the company differs from its
 peers: the growth forecast of our growth model, past growth, profitability,
 size, debt, investment, risk and the business description. It does not use the

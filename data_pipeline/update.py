@@ -24,7 +24,7 @@ none, their Yahoo rows are used. Both cases are reported as warnings.
 The Streamlit app calls run_update() from its "Update data" button.
 From the command line (in the project folder):
 
-    python -m data_pipeline.update                       # full update (~1.5 hours)
+    python -m data_pipeline.update                       # full update (~2.5 hours)
     python -m data_pipeline.update --limit 30            # small test sample
     python -m data_pipeline.update --regions US,Switzerland
     python -m data_pipeline.update --tickers AAPL,NESN.SW,ULVR.L
@@ -38,6 +38,8 @@ HOW TO READ THIS FILE
                              sure that a crash never damages the database
     - select_tickers()       step 1: apply --regions, --limit and --tickers
       (with add_explicit_tickers())
+    - drop_foreign_listings() step 2: after the download, remove foreign
+                             companies and repeats from the Yahoo screeners
     - download_sec_history() step 3: the SEC download with all its fallbacks
     - collect_currencies()   step 4: which FX rates do we need?
     - write_metadata()       step 7: metadata.json
@@ -130,6 +132,47 @@ def add_explicit_tickers(selection, universe, explicit_tickers):
             }])
         rows.append(match)
     return pd.concat(rows, ignore_index=True)
+
+
+def drop_foreign_listings(universe):
+    """Remove screener shares we do not want (needs the downloaded company data).
+
+    The Yahoo screener lists everything traded on an exchange, also foreign
+    companies (e.g. Apple on the German Xetra, TSMC in New York). A share that
+    comes ONLY from a screener is removed if
+      1. Yahoo's home country of the company does not fit its region
+         (Europe: a European country, US: the United States), or
+      2. the same company is already in our list through an index, e.g.
+         Fresenius on the Vienna exchange while FRE.DE is in the STOXX 600.
+    Shares that are also in an index (e.g. "STOXX 600; Yahoo screener") always stay.
+    """
+    allowed_home_countries = {
+        tickers.SCREENER_NAME: tickers.EUROPEAN_HOME_COUNTRIES,
+        tickers.US_SCREENER_NAME: tickers.US_HOME_COUNTRIES,
+    }
+
+    # Yahoo's company names and home countries of all downloaded shares.
+    yahoo_names = []
+    for ticker in universe["ticker"]:
+        raw = download.load_cached_ticker(ticker)
+        info = {}
+        if raw is not None and raw.get("info"):
+            info = raw["info"]
+        yahoo_names.append((info.get("longName"), info.get("country")))
+    index_names = set()
+    for (name, _), source in zip(yahoo_names, universe["source_index"]):
+        if source not in allowed_home_countries and name:
+            index_names.add(name)
+
+    keep = []
+    for (name, home_country), source in zip(yahoo_names, universe["source_index"]):
+        if source not in allowed_home_countries or name is None:
+            keep.append(True)  # index member, or download failed (counted as failed later)
+        else:
+            keep.append(home_country in allowed_home_countries[source] and name not in index_names)
+    result = universe[keep].reset_index(drop=True)
+    logger.info("%d foreign shares from the screeners removed", len(universe) - len(result))
+    return result
 
 
 def select_tickers(universe, limit=None, regions=None, explicit_tickers=None):
@@ -329,6 +372,8 @@ def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_
             f"({len(download_result['not_attempted'])} tickers not yet downloaded.) The current data was not changed."
         )
         return UpdateResult(False, message, {"errors": [message], "warnings": [], "stats": {}})
+    # Foreign companies from the Yahoo screener are not part of our universe.
+    universe = drop_foreign_listings(universe)
     # Monthly prices (20 years) and stock splits of all tickers.
     progress_range["start"] = 0.70
     progress_range["end"] = 0.78

@@ -4,8 +4,15 @@ tickers.py - STEP 1 of the data pipeline: build the company "universe".
 The universe is the list of all companies we want data for. We take the
 members of five stock indices from Wikipedia:
     US:          S&P 500 (large), S&P 400 (mid) and S&P 600 (small companies)
-    Europe:      STOXX Europe 600
+    Europe:      STOXX Europe 600 (large companies)
     Switzerland: SPI (Swiss Performance Index)
+plus two lists from Yahoo's stock screener:
+    "Yahoo screener":    European mid and small caps (all shares above 500
+                         million euros on the main exchanges of Europe), so
+                         that Europe is covered like the US,
+    "Yahoo screener US": large US companies above 5 billion dollars that are
+                         in no S&P index (recent IPOs like SpaceX, companies
+                         without profits, partnerships).
 
 For each company we build the "Yahoo ticker", i.e. the symbol Yahoo Finance
 uses (e.g. "NESN.SW" for Nestle on the Swiss exchange).
@@ -21,6 +28,10 @@ HOW TO READ THIS FILE
                              parse_stoxx_table() (uses make_stoxx_ticker()) or
                              parse_spi_table(). If anything fails:
                              snapshot_rows_for_index() (the fallback file)
+       get_screener_rows()   the European mid and small caps from Yahoo
+                             (uses screener_rows_for_exchange()), also with
+                             the snapshot as fallback
+       get_us_screener_rows()  the large US companies outside the S&P indices
     2. remove_duplicates()   one row per ticker (some Swiss companies are in
                              two indices)
     guess_region_from_ticker() is a small helper for update.py.
@@ -34,6 +45,7 @@ import logging
 
 import pandas as pd
 import requests
+import yfinance as yf
 
 import config
 
@@ -108,6 +120,189 @@ def parse_spi_table(table, index_name):
     rows["source_index"] = index_name
     rows["index_sector"] = None  # the SPI table has no sector column
     return rows
+
+
+# ---------------------------------------------------------------------------
+# Yahoo screener: European mid and small caps
+# ---------------------------------------------------------------------------
+
+# The STOXX 600 has only the large European companies, while the US side also
+# has mid and small caps (S&P 400 and 600). There is no Wikipedia list of
+# European mid and small caps, so we ask Yahoo's stock screener (part of
+# yfinance) for all shares on the main exchange of each country above a
+# minimum market value.
+SCREENER_NAME = "Yahoo screener"
+SCREENER_MIN_MARKET_CAP_EUR = 500e6
+SCREENER_MIN_ROWS = 500          # far fewer rows = something went wrong -> snapshot
+
+# Yahoo exchange code -> (country of the exchange, local currency units per euro).
+# The euro rates are rough on purpose: they only set the size limit.
+# London is in PENCE (GBp): Yahoo's size filter counts British shares in pence.
+# Xetra (GER) and Vienna (VIE) are last because they also trade many foreign
+# companies: if a company is on its home exchange too, we keep that listing.
+# Switzerland is missing on purpose: the SPI already has its small companies.
+SCREENER_EXCHANGES = {
+    "LSE": ("United Kingdom", 86.0),
+    "PAR": ("France", 1.0),
+    "AMS": ("Netherlands", 1.0),
+    "BRU": ("Belgium", 1.0),
+    "MIL": ("Italy", 1.0),
+    "MCE": ("Spain", 1.0),
+    "LIS": ("Portugal", 1.0),
+    "ISE": ("Ireland", 1.0),
+    "ATH": ("Greece", 1.0),
+    "HEL": ("Finland", 1.0),
+    "STO": ("Sweden", 11.0),
+    "CPH": ("Denmark", 7.46),
+    "OSL": ("Norway", 11.7),
+    "WSE": ("Poland", 4.25),
+    "GER": ("Germany", 1.0),
+    "VIE": ("Austria", 1.0),
+}
+
+# A share is kept only if the company reports in a European currency. This
+# removes most foreign companies (Apple on Xetra reports in US dollars).
+# In London and Oslo many local companies report in dollars (mining, shipping,
+# oil), so there dollars are allowed too.
+EUROPEAN_CURRENCIES = ["EUR", "GBP", "SEK", "DKK", "NOK", "PLN"]
+DOLLAR_EXCHANGES = ["LSE", "OSL"]
+
+# Home countries we accept after the download (see drop_foreign_listings() in
+# update.py): the countries of the exchanges plus typical legal homes of
+# European companies.
+EUROPEAN_HOME_COUNTRIES = [country for country, _ in SCREENER_EXCHANGES.values()] + [
+    "Luxembourg", "Jersey", "Guernsey", "Isle of Man", "Cyprus", "Malta",
+]
+
+
+def screener_rows_for_exchange(exchange, country, local_per_eur):
+    """All shares of one exchange above the size limit, as universe rows.
+
+    Yahoo gives at most 250 results per request, so we ask page by page.
+    """
+    query = yf.EquityQuery("and", [
+        yf.EquityQuery("eq", ["exchange", exchange]),
+        yf.EquityQuery("gt", ["intradaymarketcap", SCREENER_MIN_MARKET_CAP_EUR * local_per_eur]),
+    ])
+    rows = []
+    offset = 0
+    while True:
+        result = yf.screen(query, size=250, offset=offset, sortField="intradaymarketcap", sortAsc=False)
+        quotes = result.get("quotes", [])
+        for quote in quotes:
+            symbol = quote["symbol"]
+            # London lines starting with "0" are foreign shares (e.g. 0JPN.L = KBR from the US).
+            if exchange == "LSE" and symbol.startswith("0"):
+                continue
+            currency = quote.get("financialCurrency")
+            dollars_allowed = exchange in DOLLAR_EXCHANGES and currency == "USD"
+            if currency not in EUROPEAN_CURRENCIES and not dollars_allowed:
+                continue
+            rows.append({
+                "ticker": symbol,
+                "name": quote.get("longName") or quote.get("shortName"),
+                "region": "Europe",
+                "country": country,
+                "source_index": SCREENER_NAME,
+                "index_sector": None,  # Yahoo gives the sector later with the company data
+            })
+        offset = offset + len(quotes)
+        if len(quotes) < 250 or offset >= result.get("total", 0):
+            break
+    return rows
+
+
+def get_screener_rows(snapshot):
+    """European mid and small caps from the Yahoo screener; if that fails use the snapshot.
+
+    One row per company name: a second share class (e.g. Volvo A and B) or a
+    second listing on another exchange is dropped. The first one is kept, i.e.
+    the larger share class and the home exchange (see the order above).
+    Foreign companies that are left are removed after the download, when we
+    know each company's home country (drop_foreign_listings() in update.py).
+    Returns (rows, True) if the screener worked and (snapshot rows, False) if not.
+    """
+    try:
+        rows = []
+        for exchange, (country, local_per_eur) in SCREENER_EXCHANGES.items():
+            rows.extend(screener_rows_for_exchange(exchange, country, local_per_eur))
+        rows = pd.DataFrame(rows, columns=UNIVERSE_COLUMNS)
+        rows = rows.dropna(subset=["name"]).drop_duplicates(subset=["name"], keep="first")
+        if len(rows) < SCREENER_MIN_ROWS:
+            raise ValueError(f"only {len(rows)} rows, expected at least {SCREENER_MIN_ROWS}")
+        logger.info("%s: %d shares from Yahoo", SCREENER_NAME, len(rows))
+        return rows, True
+    except Exception as error:
+        rows = snapshot_rows_for_index(snapshot, SCREENER_NAME)
+        logger.warning("%s: failed (%s) -> using %d rows from snapshot", SCREENER_NAME, error, len(rows))
+        return rows, False
+
+
+# ---------------------------------------------------------------------------
+# Yahoo screener: large US companies that are in no S&P index
+# ---------------------------------------------------------------------------
+
+# The S&P indices leave out some large US companies: recent IPOs (e.g. SpaceX,
+# listed in June 2026), companies without profits (e.g. Cloudflare),
+# partnerships and companies with few freely traded shares. We add every US
+# share above US_SCREENER_MIN_MARKET_CAP_USD from the screener. The S&P
+# members among them are merged with their index row (remove_duplicates).
+US_SCREENER_NAME = "Yahoo screener US"
+US_SCREENER_MIN_MARKET_CAP_USD = 5e9
+US_SCREENER_MIN_ROWS = 500       # far fewer rows = something went wrong -> snapshot
+
+# Yahoo exchange codes: NYSE, Nasdaq (three market tiers), NYSE American.
+US_SCREENER_EXCHANGES = ["NYQ", "NMS", "NGM", "NCM", "ASE"]
+
+# Home country we accept after the download (drop_foreign_listings() in
+# update.py): foreign companies listed in New York (e.g. TSMC) are removed.
+US_HOME_COUNTRIES = ["United States"]
+
+
+def get_us_screener_rows(snapshot):
+    """Large US shares from the Yahoo screener; if that fails use the snapshot.
+
+    Left out right away: companies that do not report in US dollars (most
+    foreign companies), and tickers with "-" (second share classes and
+    preferred shares, e.g. BRK-A next to BRK-B). One row per company name.
+    Returns (rows, True) if the screener worked and (snapshot rows, False) if not.
+    """
+    try:
+        rows = []
+        for exchange in US_SCREENER_EXCHANGES:
+            query = yf.EquityQuery("and", [
+                yf.EquityQuery("eq", ["exchange", exchange]),
+                yf.EquityQuery("gt", ["intradaymarketcap", US_SCREENER_MIN_MARKET_CAP_USD]),
+            ])
+            offset = 0
+            while True:
+                result = yf.screen(query, size=250, offset=offset, sortField="intradaymarketcap", sortAsc=False)
+                quotes = result.get("quotes", [])
+                for quote in quotes:
+                    symbol = quote["symbol"]
+                    if "-" in symbol or quote.get("financialCurrency") != "USD":
+                        continue
+                    rows.append({
+                        "ticker": symbol,
+                        "name": quote.get("longName") or quote.get("shortName"),
+                        "region": "US",
+                        "country": "United States",
+                        "source_index": US_SCREENER_NAME,
+                        "index_sector": None,
+                    })
+                offset = offset + len(quotes)
+                if len(quotes) < 250 or offset >= result.get("total", 0):
+                    break
+        rows = pd.DataFrame(rows, columns=UNIVERSE_COLUMNS)
+        rows = rows.dropna(subset=["name"]).drop_duplicates(subset=["name"], keep="first")
+        if len(rows) < US_SCREENER_MIN_ROWS:
+            raise ValueError(f"only {len(rows)} rows, expected at least {US_SCREENER_MIN_ROWS}")
+        logger.info("%s: %d shares from Yahoo", US_SCREENER_NAME, len(rows))
+        return rows, True
+    except Exception as error:
+        rows = snapshot_rows_for_index(snapshot, US_SCREENER_NAME)
+        logger.warning("%s: failed (%s) -> using %d rows from snapshot", US_SCREENER_NAME, error, len(rows))
+        return rows, False
 
 
 # ---------------------------------------------------------------------------
@@ -229,6 +424,16 @@ def build_universe():
         if not from_wikipedia:
             used_snapshot_for.append(index_name)
         all_rows.append(rows)
+    # European mid and small caps from the Yahoo screener (see above).
+    rows, from_screener = get_screener_rows(snapshot)
+    if not from_screener:
+        used_snapshot_for.append(SCREENER_NAME)
+    all_rows.append(rows)
+    # Large US companies that are in no S&P index (see above).
+    rows, from_screener = get_us_screener_rows(snapshot)
+    if not from_screener:
+        used_snapshot_for.append(US_SCREENER_NAME)
+    all_rows.append(rows)
 
     # Step 2: put all indices together, one row per ticker.
     universe = pd.concat(all_rows, ignore_index=True)

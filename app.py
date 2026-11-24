@@ -198,7 +198,7 @@ if screen == "home":
     # The three choices: (screen to open, title, description, button text).
     choices = [
         ("listed", "Value a listed company",
-         "Pick one of about 2,250 US, European and Swiss companies from our database "
+         "Pick one of about 3,200 US, European and Swiss companies from our database "
          "and we value it.",
          "Choose a company"),
         ("private", "Value a private company",

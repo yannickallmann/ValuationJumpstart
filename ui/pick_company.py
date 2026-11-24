@@ -28,7 +28,7 @@ def pick_company():
     companies = load_companies()
     col_region, col_company = st.columns([1, 3])
 
-    # 1. Optional region filter: makes the list of about 2,250 companies shorter.
+    # 1. Optional region filter: makes the list of about 3,200 companies shorter.
     #    key=...: Streamlit keeps the choice in st.session_state under this
     #    name, and the screener can set it ("Open the valuation" button).
     region = col_region.selectbox("Region", REGIONS, key="region_filter",

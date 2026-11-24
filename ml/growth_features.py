@@ -66,18 +66,45 @@ FEATURE_LIMITS = {
 }
 NUMERIC_FEATURES = list(FEATURE_LIMITS)
 
-# All columns make_feature_row() returns.
+# The columns of one feature row, in a fixed order: the 11 numbers above plus
+# two texts, "sector" and "region". make_feature_row() fills exactly these
+# columns, and features_to_table() / build_training_table() put them in this
+# order, so the training table and a prediction always look the same.
+# Not every column is used for learning: see MODEL_FEATURES below.
 FEATURE_COLUMNS = NUMERIC_FEATURES + ["sector", "region"]
 
-# The columns the model really learns from. "region" is NOT one of them: all
-# European and Swiss training rows are from 2021-2022 (Yahoo only has 4-5
-# years), so a region feature would learn "post-COVID years" instead of
-# geography. We only use region to report the errors per region.
+# The columns the model really learns from: the 11 numbers and the sector,
+# but NOT the region. Why: a training row needs the revenue 3 years after the
+# base year. For the US we have SEC data back to 2006, but for Europe and
+# Switzerland Yahoo only has 4-5 years, so their base years are almost all
+# 2022 (a few 2021 and 2023). A region feature could not tell "Europe" apart
+# from "the years 2022-2023", so it would learn a time effect and call it
+# geography. Without it, the model learns ONE set of rules (how past growth,
+# margins, size, debt, sector and interest rates relate to future growth)
+# from all rows, about 92% of them US, and applies these rules to every
+# company. The assumption behind this: the rules are similar in all regions.
+# We still keep the region to report the error per region, which shows
+# whether the rules also work for Europe and Switzerland.
 MODEL_CATEGORICAL_FEATURES = ["sector"]
 MODEL_FEATURES = NUMERIC_FEATURES + MODEL_CATEGORICAL_FEATURES
 
 # Which 10-year government bond yield (from macro.csv / FRED) is the
-# "risk-free rate" of a region. Germany is used for all of Europe (EUR proxy).
+# "risk-free rate" of a currency. The rate must match the currency of the
+# numbers: a Polish company reporting in zloty gets the Polish yield, not
+# the German one. Used here (feature "risk_free_rate") and in the DCF
+# (valuation/inputs.py).
+RATE_SERIES_PER_CURRENCY = {
+    "USD": "DGS10",
+    "CHF": "IRLTLT01CHM156N",
+    "EUR": "IRLTLT01DEM156N",      # German Bund = the usual risk-free rate for euros
+    "GBP": "IRLTLT01GBM156N",
+    "SEK": "IRLTLT01SEM156N",
+    "DKK": "IRLTLT01DKM156N",
+    "NOK": "IRLTLT01NOM156N",
+    "PLN": "IRLTLT01PLM156N",
+}
+
+# Fallback if the currency has no series of its own (e.g. a rare currency).
 RATE_SERIES_PER_REGION = {
     "US": "DGS10",
     "Switzerland": "IRLTLT01CHM156N",
@@ -234,13 +261,21 @@ def yearly_risk_free_rates(macro):
     return averages.to_dict()
 
 
-def risk_free_rate_for(rates, region, year, use_latest_if_missing=False):
-    """Risk-free rate of a region in a calendar year (NaN if not available).
+def rate_series_for(currency, region):
+    """FRED series of the risk-free rate: the one of the currency, else the one of the region."""
+    series = RATE_SERIES_PER_CURRENCY.get(currency)
+    if series is None:
+        series = RATE_SERIES_PER_REGION.get(region)
+    return series
+
+
+def risk_free_rate_for(rates, currency, region, year, use_latest_if_missing=False):
+    """Risk-free rate of a currency (else region) in a calendar year (NaN if not available).
 
     With use_latest_if_missing=True, a year after the last year in macro.csv
     gets the rate of the latest year (used for predictions of the newest year).
     """
-    series = RATE_SERIES_PER_REGION.get(region)
+    series = rate_series_for(currency, region)
     if series is None:
         return np.nan
     if (series, year) in rates:
@@ -324,7 +359,7 @@ def inputs_from_rows(company_rows, position, company, fx, rates, use_latest_rate
         "sector": company.get("sector"),
         "region": region,
         "fx_to_usd": fx_to_usd,
-        "risk_free_rate": risk_free_rate_for(rates, region, year, use_latest_if_missing=use_latest_rate),
+        "risk_free_rate": risk_free_rate_for(rates, currency, region, year, use_latest_if_missing=use_latest_rate),
         # Extra information (not used by the model):
         "ticker": base.get("ticker"),
         "base_fiscal_year": year,

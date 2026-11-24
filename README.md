@@ -16,7 +16,7 @@ Planned bars (all as Enterprise Value):
 
 ## Status
 
-- [x] Data pipeline: about 2,250 listed companies (S&P 500/400/600, STOXX Europe 600, SPI), see [docs/data_pipeline.md](docs/data_pipeline.md)
+- [x] Data pipeline: about 3,200 listed companies (S&P 500/400/600 plus large US companies outside the S&P from Yahoo's screener, STOXX Europe 600 plus European mid and small caps from the screener, SPI), see [docs/data_pipeline.md](docs/data_pipeline.md)
 - [x] Long annual history (10-15+ years) of the US companies from SEC EDGAR for ML training
 - [x] Historic multiples (EV/EBITDA, EV/Revenue per company and fiscal year, split-adjusted) for ML training: `multiples_history.csv`
 - [x] ML models: revenue growth forecast ([docs/ml_growth_model.md](docs/ml_growth_model.md)) and peer-adjusted EV/EBITDA, EV/Revenue and beta with similarity peers (business description + financials) trained on the multiples panel ([docs/ml_peer_adjustment.md](docs/ml_peer_adjustment.md)); retrain with `python -m ml.train_all`. How the models evolved: [docs/ml_learning_log.md](docs/ml_learning_log.md)
@@ -41,7 +41,7 @@ group did not write the code by hand. What we did:
 
 We do not think it makes sense to type this code ourselves: with Claude we
 could build much more in the same time than we could have alone (a data
-pipeline for 2,250 companies, two groups of ML models, five valuation methods
+pipeline for about 3,200 companies, two groups of ML models, five valuation methods
 and the app). Using AI efficiently and checking its work is the way we expect
 to work in the future, so this is the skill we practised in this project.
 

@@ -8,7 +8,7 @@ Builds two tables:
                            cap, enterprise value (EV), EV/EBITDA and EV/Revenue
                            AT THE END OF THAT FISCAL YEAR
 
-Why? companies.csv has only TODAY's multiple of each company (~2,250 rows).
+Why? companies.csv has only TODAY's multiple of each company (~3,200 rows).
 To train the multiple models we want many more examples: Apple's EV/EBITDA
 at the end of 2012, 2013, ... 2025 are 14 extra rows, and the US companies
 have up to 17 years of SEC statements (financials_history.csv).

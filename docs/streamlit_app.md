@@ -21,6 +21,8 @@ by step, is in [app_development_log.md](app_development_log.md).
 * Screener: only reported figures, no scores. Each criterion has a switch and
   "at least" / "at most" boxes (`ui/tab_screener.py`). The old score screener
   (`valuation/screener.py`, `data/screener.csv`) was deleted.
+* Multiples tab: two charts show why each peer was chosen (description
+  part and figures part of the distance, and a map of all companies).
 * Sidebar: a "Data" box with the date of the data and a button that starts
   the data pipeline as a separate process (`ui/data_update.py`).
 * Private company: a Multiples tab (peers from the typed-in description and
@@ -183,7 +185,7 @@ terminal value) or a market standard (equity risk premium, LBO debt).
 | One file or several | `app.py` for the frame + one file per tab in `ui/` | Each file stays short and easy to follow; a new method (e.g. DCF) only needs its own tab file, so team members do not edit the same file |
 | Folder name `ui/` (not `app/`) | `ui/` | A folder `app/` next to the file `app.py` can confuse Python imports |
 | AI notice | A comment at the top of every new file | Course rule: AI-generated code must be cited in the source code (wording may still change) |
-| Company selection | One list with search (`st.selectbox`), entries "Name (TICKER)" | With about 2,250 companies, typing a few letters is the fastest way to find one |
+| Company selection | One list with search (`st.selectbox`), entries "Name (TICKER)" | With about 3,200 companies, typing a few letters is the fastest way to find one |
 | Region filter | Optional filter All / US / Europe / Switzerland above the list | Shorter list; shows that the database covers three regions |
 | Company at start | None (the box starts empty) | The user decides what to value; nothing is computed before a company is chosen |
 | Banks and insurers | In the list, with a warning | Hiding them would confuse a user who searches for e.g. UBS; the warning explains that EV multiples and a cash flow DCF do not fit them |

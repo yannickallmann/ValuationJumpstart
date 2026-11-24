@@ -2,7 +2,7 @@
 
 The DCF needs a forecast of how fast a company's revenue will grow. Instead of
 guessing, we let a machine learning (ML) model learn this from the history of
-about 2,000 listed companies. The model only uses numbers that can also be typed
+about 3,200 listed companies. The model only uses numbers that can also be typed
 in for a **private company** (no share price, no market cap, no multiples).
 
 Files:
@@ -46,7 +46,7 @@ All at base year t. Missing values are allowed.
 | `capex_pct_revenue`, `da_pct_revenue` | Investment (capex) and depreciation & amortization as share of revenue |
 | `net_debt_to_ebitda` | (debt - cash) / EBITDA, only if EBITDA > 0, clipped to -5 ... 15 |
 | `ebitda_negative` | 1 if EBITDA <= 0 |
-| `risk_free_rate` | Average 10-year government bond yield of the calendar year t in the company's region (US: DGS10, Switzerland: CH, Europe: Germany) |
+| `risk_free_rate` | Average 10-year government bond yield of the calendar year t in the currency of the company's numbers (USD, CHF, GBP, SEK, DKK, NOK, PLN: their own yield; EUR: Germany; any other currency: the yield of the region). Until 23 Nov 2026 it was the yield of the region, so all European companies got the German one |
 | `sector` | Yahoo sector |
 
 `region` (US / Europe / Switzerland) is also computed, but **not used by the
@@ -66,21 +66,22 @@ companies, Yahoo for the others) + `companies.csv` (sector, region, FX) +
 (`is_primary_listing = False`, e.g. GOOG next to GOOGL) are left out, so no
 company is counted twice.
 
-Numbers of the final training run of 4 Nov 2026 (`models/growth_model_report.json`):
+Numbers of the training run of 24 Nov 2026 on the database of 23 Nov 2026
+(3,233 companies, `models/growth_model_report.json`); in brackets the run of
+4 Nov 2026 on the old database (2,245 companies):
 
 | | Rows | Companies |
 |---|---:|---:|
-| All | 16,362 | 1,925 |
-| US | 15,763 | 1,326 |
-| Europe | 436 | 436 |
-| Switzerland | 163 | 163 |
-| Source SEC | 15,737 | 1,300 |
-| Source Yahoo | 625 | 625 |
+| All | 17,727 (16,362) | 2,762 (1,925) |
+| US | 16,401 (15,763) | 1,436 (1,326) |
+| Europe | 1,163 (436) | 1,163 (436) |
+| Switzerland | 163 (163) | 163 (163) |
 
 Base years 2006-2023. US companies have 10-15+ years from the SEC, so they
 give many rows each. European and Swiss companies only have 4 Yahoo years:
-that gives exactly **one** row per company (base year 2021-2022) and **no past
-growth** for these rows (growth_1y etc. are missing).
+that gives exactly **one** row per company (base year almost always 2022) and
+**no past growth** for these rows (growth_1y etc. are missing). 92.5% of the
+rows are US.
 
 ## How we test the model (split)
 
@@ -88,21 +89,21 @@ growth** for these rows (growth_1y etc. are missing).
   rows of a company are either in the training set or in the test set. If we
   split by rows, the model could see Apple 2015 in training and be tested on
   Apple 2016, which would look better than it really is.
-  Train: 13,107 rows / 1,540 companies; test: 3,255 rows / 385 companies
-  (3,139 US, 82 Europe, 34 Switzerland).
+  Train: 13,958 rows / 2,209 companies; test: 3,769 rows / 553 companies
+  (3,523 US, 222 Europe, 24 Switzerland).
 * **Extra check: split by time.** Train on base years <= 2016 (their targets
   end in 2019 at the latest), test on base years >= 2019. This is like a
   forecaster standing at the end of 2019 who must predict the COVID years and
   the inflation years after it. 2017 and 2018 are left out, because their
-  targets would overlap with the test years. Train: 8,221 rows (only US, the
-  Yahoo rows are all recent); test: 5,827 rows.
+  targets would overlap with the test years. Train: 8,449 rows (only US, the
+  Yahoo rows are all recent); test: 6,878 rows.
 * **Strictest check: split by company AND time** (added later as "growth model v2", see
   below and [ml_learning_log.md](ml_learning_log.md)). Each of the two splits above leaks one thing: the
   company split lets the model see other companies' later years (the same
   market phase as the test rows), the time split lets it see the same
   companies before and after. Here the model learns from the training
   companies' base years <= 2016 and is tested on the OTHER (test) companies'
-  base years >= 2019. Train: 6,595 rows; test: 1,168 rows (the training
+  base years >= 2019. Train: 6,611 rows; test: 1,426 rows (the training
   companies' recent years and the test companies' early years are not used).
 * Settings of the models (light tuning) are chosen with a 3-fold
   cross-validation **inside** the training set, grouped by company; the test
@@ -130,11 +131,12 @@ ML is only worth it if it beats simple rules of thumb:
 * The final model is the one with the smallest test MAE: **Gradient boosting
   (absolute error)**.
 * **Range**: two more boosting models with loss = quantile predict the 10% and
-  90% quantile. Out of the box their range was too narrow (only 72.6% of the
-  test cases inside), so it is **calibrated**: in a cross-validation on the
-  training set we measure how far the real values lie outside the range, and
-  widen it by that margin (1.9 pp on each side) so that 80% are inside
-  ("conformalized quantile regression").
+  90% quantile. Out of the box their range was too narrow (only 76.2% of the
+  test cases inside; 72.6% on the old database), so it is **calibrated**: in
+  a cross-validation on the training set we measure how far the real values
+  lie outside the range, and widen it by that margin (1.6-1.8 pp on each
+  side) so that at least 80% are inside ("conformalized quantile
+  regression").
 
 ## Feature variants: region and interest rate
 
@@ -193,7 +195,65 @@ So the regional rate still partly acts as a **region proxy**. Example: the
 same private industrial company gets 8.1% with the Swiss rate (0.5%) and 12.0%
 with the US rate (4.3%).
 
-## Results (test set, company split, final model = variant b)
+## Results with the database of 23 Nov 2026 (3,233 companies)
+
+The European mid and small caps and the large US companies outside the S&P
+(see [data_pipeline.md](data_pipeline.md)) were added, and the risk-free rate
+is now the one of the reporting currency. Same code, same split rules.
+
+| Method | Company split: overall | US | Europe | Switzerland | Strictest check: overall | US | Europe | Switzerland |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Gradient boosting (absolute error)** | **7.80** | 7.63 | 9.70 | 14.72 | **9.54** | 9.27 | 10.03 | 18.26 |
+| Ridge regression | 9.15 | 8.99 | 10.72 | 18.00 | 9.92 | 9.33 | 11.88 | 20.79 |
+| Baseline: sector median | 9.94 | 9.87 | 10.76 | 12.54 | 10.49 | 10.40 | 10.71 | 12.60 |
+| Baseline: past 3y CAGR continues | 12.03 | 12.11 | 10.76 | 12.54 | 13.05 | 13.50 | 10.71 | 12.60 |
+| Baseline: last year's growth continues | 15.01 | 15.29 | 10.76 | 12.54 | 17.75 | 19.18 | 10.71 | 12.60 |
+
+Test rows: company split 3,769 rows of 553 companies (US 3,523 / Europe 222
+/ Switzerland 24); strictest check 1,426 rows of 551 companies (US 1,180 /
+Europe 222 / Switzerland 24). Train MAE of boosting: 7.53 (company split),
+6.73 (strictest check). Time split: boosting 9.84 vs sector median 10.93.
+Range 10%-90%: 83.2% of the real values inside, average width 26.4 pp.
+
+**Per region, with every company tested once** (5-fold company
+cross-validation, because 24 Swiss test companies are too few to judge):
+
+| Region | Companies | Boosting MAE | Sector median MAE | Boosting median AE | Sector median median AE | Bias boosting |
+|---|---:|---:|---:|---:|---:|---:|
+| US | 1,436 | 8.59 | 10.59 | 5.18 | 6.09 | -0.7 pp |
+| Europe | 1,163 | 8.54 | 9.90 | 5.37 | 5.99 | +0.4 pp |
+| Switzerland | 163 | 12.21 | 11.95 | 6.60 | 7.50 | +5.4 pp |
+
+What changed against the old database:
+
+* **US and overall better** (company split 8.58 -> 7.80). More US companies
+  (recent IPOs, companies without profits) in training and test.
+* **Europe looks worse (6.39 -> 9.70), but the test companies changed**: the
+  new European mid and small caps grow less steadily than the large STOXX 600
+  companies, so even the sector median gets worse there (8.14 -> 10.76). The
+  model still beats it (9.70 vs 10.76; cross-validated 8.54 vs 9.90) and has
+  no offset (+0.4 pp).
+* **Switzerland is the weak spot**: in the cross-validation the model is
+  about as good as the sector median (12.2 vs 12.0 on average, 6.6 vs 7.5 in
+  the median). Both forecast about 5 pp too much: Swiss companies grew less
+  than their sectors in 2022-2025. The Swiss forecast should be read with
+  care (the app shows the wide range).
+* Strictest check: 9.54 vs 10.49 for the sector median (before: 9.43 vs
+  10.18). The gain over the baseline (0.95 pp) is even a bit larger.
+
+**What the model looks at** (database of 23 Nov 2026). Permutation importance
+of the final model (how much the test MAE gets worse, in pp, if one feature
+is shuffled randomly): size (`log_revenue_usd`) 1.41, `risk_free_rate` 0.59,
+`growth_1y` 0.58, `sector` 0.37, `ebitda_margin` 0.29, `growth_prev` 0.20;
+all others 0.15 or less. Ridge (coefficients in pp of yearly growth per
+standard deviation of a feature, or for belonging to a sector): bigger
+companies grow slower (-5.1 pp per std. dev. of log size), utilities grow
+slower (-4.3 pp), basic materials slower (-2.6 pp), high-margin companies
+slower (-2.6 pp), healthcare and financial services faster (+2.4 / +2.3 pp),
+higher past growth -> higher future growth (+1.5 pp). The same picture as on
+the old database.
+
+## Results with the old database (4-7 Nov 2026, 2,245 companies, final model = variant b)
 
 MAE = mean absolute error = average distance between forecast and real growth,
 in percentage points (pp). Forecast 5%, real 8% -> 3 pp. Lower is better.
@@ -245,7 +305,7 @@ is 5.42 pp vs 9.43 pp on the test rows, so it does learn part of the training
 rows by heart (overfitting); Ridge (8.94 vs 9.51) much less. We keep boosting
 because its TEST error is still the lowest, which is what counts.
 
-### What the models look at
+### What the models look at (old database)
 
 Permutation importance of the final model (how much the test MAE gets worse,
 in pp, if one feature is shuffled randomly): size (`log_revenue_usd`) 1.75,
@@ -261,10 +321,9 @@ higher past growth -> higher future growth (+1.5 pp).
 ## Honest assessment
 
 * **Yes, ML beats the simple rules, but not by a lot.** On new companies the
-  best model is 2.05 pp (19%) better than the best baseline (sector median)
-  and 8.2 pp better than "last year's growth continues". In the time split the
-  advantage shrinks to 0.7 pp (7%), and the median error is about the same as
-  the sector median.
+  best model is 2.1 pp (22%) better than the best baseline (sector median)
+  and 7.2 pp better than "last year's growth continues" (database of 23 Nov
+  2026). In the strictest check the advantage shrinks to 0.95 pp (9%).
 * "Last year's growth continues" is by far the worst rule: growth is very
   noisy and **mean-reverting** (high growth usually slows down, low growth
   recovers). The model learns this, which is the main reason it wins.
@@ -272,9 +331,10 @@ higher past growth -> higher future growth (+1.5 pp).
   average. Revenue growth over 3 years is simply hard to predict (acquisitions,
   crises, product cycles). The range (26 pp wide on average) shows this
   honestly and should be shown in the app.
-* For Switzerland the time split is worse than the sector median (15.5 vs
-  11.9 pp, but only 163 rows). For Swiss and European companies the forecast
-  should be read with care.
+* For Switzerland the model is not better than the sector median (cross-
+  validated 12.2 vs 12.0 pp, only 163 companies) and forecasts about 5 pp too
+  much. For Swiss companies the forecast should be read with care. For Europe
+  it now has 1,163 companies and beats the sector median clearly.
 
 ## How the app uses it
 
@@ -306,16 +366,23 @@ result["growth_3y"], result["growth_low"], result["growth_high"], result["path"]
   values are clipped to the training range -50% ... +100%.
 * Banks and insurers get a forecast, but with a `warning` (not in the training data).
 
-Example forecasts (final model of 4 Nov 2026, average yearly growth of the
+Example forecasts (final model of 23 Nov 2026, average yearly growth of the
 next 3 years, range 10%-90%):
 
 | Company | Forecast | Range | Base year / source |
 |---|---:|---|---|
-| Apple (AAPL) | 8.5% | 0.5% to 14.5% | 2026, SEC |
-| Nestlé (NESN.SW) | 0.4% | -7.2% to 7.9% | 2025, Yahoo |
-| Unilever (ULVR.L) | -1.1% | -7.8% to 6.1% | 2025, Yahoo |
-| UFP Technologies (UFPT, small cap) | 11.8% | 0.4% to 24.4% | 2025, SEC |
-| Private Swiss industrial firm (52m CHF revenue, +13%/year past) | 8.1% | -5.6% to 21.4% | manual input |
+| Apple (AAPL) | 6.9% | -1.1% to 16.1% | 2026, SEC |
+| Nestlé (NESN.SW) | -0.4% | -6.5% to 6.8% | 2025, Yahoo |
+| Unilever (ULVR.L) | 0.4% | -8.3% to 6.0% | 2025, Yahoo |
+| UFP Technologies (UFPT, small cap) | 11.3% | 0.1% to 26.7% | 2025, SEC |
+| SpaceX (SPCX, from the US screener) | 6.0% | -6.3% to 20.1% | 2025, Yahoo |
+| Private Swiss industrial firm (52m CHF revenue, +13%/year past) | 8.9% | -11.3% to 31.0% | manual input |
+
+(Old model of 4 Nov 2026: Apple 8.5%, Nestlé 0.4%, Unilever -1.1%, UFPT
+11.8%, private firm 8.1%.) SpaceX shows the model's main weakness for very
+large companies: size is its strongest feature and it expects mean
+reversion, so it forecasts only 6% for a company that grew much faster. In
+the app the user can overwrite the growth on the Assumptions page.
 
 Retraining: `python -m ml.train_growth_model` (about 2 minutes) or the
 "Retrain model" button (`train_and_save()`). The numbers above change a bit
@@ -328,11 +395,13 @@ when the database is updated.
   looks better than reality and the forecasts are probably a bit too
   optimistic.
 * **Europe and Switzerland have very little history** (4 Yahoo years -> one
-  training row per company, without past growth, all from base years
-  2021-2022). The model learns the effect of past growth almost only from US
+  training row per company, without past growth, almost all from the base
+  year 2022). The model learns the effect of past growth only from US
   companies. Geography and the post-COVID period cannot be separated with
-  this data; the regional interest rate partly acts as a region proxy (see
-  "Feature variants").
+  this data, so `region` is not a feature (see "Feature variants"): the model
+  applies one set of rules, learned mostly from US rows, to every company.
+  The per-region errors show how well these rules transfer. The interest
+  rate of the currency partly acts as a region proxy.
 * **Interest rates**: `macro.csv` starts in 2010, so base years 2006-2009 have
   no risk-free rate (the model treats it as missing). The rate partly acts as
   a "which period" signal, not only as an economic effect.
@@ -340,10 +409,26 @@ when the database is updated.
   years (only matters for the size feature).
 * Acquisitions are not separated from organic growth; the target is only
   winsorized to -50% ... +100%.
+* **Clipping and filling in instead of dropping rows**: we keep every
+  company-year with a revenue and a target, even if some numbers are extreme
+  or missing. Extreme features are clipped to the ranges in `FEATURE_LIMITS`
+  (1-3% of the rows per feature), the target to -50% ... +100% (about 1% of
+  the rows). Missing numbers stay in: boosting handles them itself (it learns
+  on which side of a split "missing" goes), Ridge fills them with the
+  training median plus a 0/1 "was missing" column. This has a cost: a clipped
+  value hides how extreme a company really was, a filled-in median pretends a
+  typical value, and a clipped target teaches a weaker effect than reality
+  (the test errors are also measured on the clipped target, so the rare
+  extreme cases look a bit better than they are). The textbook alternative
+  is to drop every row with a missing or implausible value. We do not,
+  because data is scarce: only about 57% of the rows have all 11 numbers,
+  and **no European or Swiss row does** (their only training year has no
+  past growth). Dropping incomplete rows would turn the model into a US-only
+  model and remove 38% of the US rows as well.
 * Very small companies with high past growth can get very high forecasts
   (e.g. 5m -> 8m USD revenue gives 61%); the wide range shows the uncertainty.
 * SEC and Yahoo define some items differently (e.g. debt with or without
   leases), see [data_pipeline.md](data_pipeline.md).
 * The rows of one company overlap (base year 2015 and 2016 share two target
-  years), so the 16,362 rows contain less independent information than the
+  years), so the 17,727 rows contain less independent information than the
   number suggests.

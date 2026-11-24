@@ -12,7 +12,7 @@ All settings (folders, waiting times, thresholds, URLs) are in `config.py`.
 From the project folder, with the virtual environment active:
 
 ```
-python -m data_pipeline.update                    # full update, ~2250 companies, about 1.5-2 hours (+15 min SEC without cache)
+python -m data_pipeline.update                    # full update, ~3,500 tickers (~3,230 companies), about 2.5-3 hours (+15 min SEC without cache)
 python -m data_pipeline.update --limit 30         # quick test with ~30 companies spread over the regions
 python -m data_pipeline.update --tickers AAPL,NESN.SW,ULVR.L    # only these tickers
 python -m data_pipeline.update --limit 30 --tickers AAPL        # sample + these tickers
@@ -40,8 +40,8 @@ cache, so the run continues where it stopped.
 
 | Step | File | What it does |
 |---|---|---|
-| 1 | `tickers.py` | Reads the member lists of S&P 500 / 400 / 600, STOXX Europe 600 and SPI from Wikipedia and builds the Yahoo ticker of each company (e.g. `NESN.SW`). If a Wikipedia page fails, the rows of that index from `data/tickers/universe_snapshot.csv` are used. Duplicates (Swiss companies in STOXX 600 and SPI) are merged. |
-| 2 | `download.py` | For each ticker downloads `info` and the three annual statements from Yahoo Finance and saves them in `data/raw_cache/<ticker>.json`. Pauses between tickers, waits longer when Yahoo says "too many requests". Also downloads 20 years of monthly prices and the stock splits (`actions=True`, same request) in batches of 100 tickers, and the monthly prices of the three market indices used for beta (one request). |
+| 1 | `tickers.py` | Reads the member lists of S&P 500 / 400 / 600, STOXX Europe 600 and SPI from Wikipedia and builds the Yahoo ticker of each company (e.g. `NESN.SW`). Adds the European mid and small caps from Yahoo's stock screener ("Yahoo screener") and the large US companies that are in no S&P index ("Yahoo screener US"), see below. If a page or the screener fails, the rows of that source from `data/tickers/universe_snapshot.csv` are used. Duplicates (e.g. Swiss companies in STOXX 600 and SPI) are merged. |
+| 2 | `download.py` | For each ticker downloads `info` and the three annual statements from Yahoo Finance and saves them in `data/raw_cache/<ticker>.json`. Pauses between tickers, waits longer when Yahoo says "too many requests". Also downloads 20 years of monthly prices and the stock splits (`actions=True`, same request) in batches of 100 tickers (tickers without prices are asked again one by one, because Yahoo's parallel request leaves out some tickers without an error), and the monthly prices of the three market indices used for beta (one request). |
 | 3 | `sec_edgar.py` | Long annual history (10-15+ years) of the **US** companies from SEC EDGAR, see below. Keeps a reduced copy per company in `data/sec_cache/CIK<number>.json`. If this step fails, the update still continues (see "SEC EDGAR step"). |
 | 4 | `macro.py` | Downloads 10-year government bond yields from FRED (risk-free rate for the DCF) and FX rates from Yahoo. If a FRED series fails, the old values from `data/current/macro.csv` are reused (with a warning). |
 | 5 | `process.py` | Builds the clean tables from the raw caches and writes them to `data/staging/`. Our own beta is calculated here (`beta.py`), the historic multiples in `history_multiples.py`. |
@@ -49,6 +49,56 @@ cache, so the run continues where it stopped.
 | 7 | `update.py` | Only if there are no errors: `data/current` is moved to `data/backups/<date_time>` (the newest 3 backups are kept) and `data/staging` becomes `data/current`. If there are errors, `data/current` is not touched and `data/staging` is kept so you can look at it. |
 
 Log files of each run are in `data/logs/`.
+
+## European mid and small caps (Yahoo screener)
+
+The US side has large, mid and small companies (S&P 500, 400 and 600), the
+STOXX Europe 600 only the large European ones. Wikipedia has no list of
+European mid and small caps (MDAX/SDAX have no tickers, France and the Nordics
+have no member tables), so `tickers.py` asks Yahoo's stock screener
+(`yf.screen`, same source as all other data) for every share above
+500 million euros on 16 main exchanges (London, Paris, Amsterdam, Brussels,
+Milan, Madrid, Lisbon, Dublin, Athens, Helsinki, Stockholm, Copenhagen, Oslo,
+Warsaw, Xetra, Vienna). Switzerland is left out: the SPI already has its small
+companies. Cleanup, because the exchanges also trade many foreign shares:
+
+1. London lines starting with "0" are foreign shares -> removed.
+2. Only companies that report in a European currency (in London and Oslo also
+   US dollars) -> removes Apple, Microsoft & co. on Xetra and Vienna.
+3. One row per company name: the larger share class and the home exchange
+   (Xetra and Vienna are asked last).
+4. After the download (`update.drop_foreign_listings`): a screener-only share
+   is removed if Yahoo's home country is not European (e.g. UK investment
+   funds without a country) or if the same company is already in an index
+   (e.g. Fresenius on Vienna while FRE.DE is in the STOXX 600).
+
+London's size limit is given in pence, because Yahoo's filter counts British
+shares in pence. Result of the update of 23 Nov 2026: about 1,470 screener
+shares (about 470 of them also STOXX 600 members), 170 foreign shares removed
+after the download (rule 4) -> Europe grew from 540 to 1,381 companies.
+
+## Large US companies outside the S&P indices (Yahoo screener US)
+
+The S&P indices do not take every large US company: recent IPOs (S&P wants
+about 12 months of trading; e.g. SpaceX, listed in June 2026, and
+Anthropic), companies without profits (e.g. Cloudflare, Snowflake),
+partnerships (e.g. Enterprise Products) and companies with few freely traded
+shares (e.g. Southern Copper). So `tickers.get_us_screener_rows()` asks the
+screener for every share above **5 billion US dollars** on NYSE, Nasdaq and
+NYSE American. Same cleanup as for Europe: only companies that report in US
+dollars, no tickers with "-" (second share classes and preferred shares such
+as BRK-A), one row per company name, and after the download only companies
+whose Yahoo home country is the United States (removes TSMC, Novartis, Shell
+& co., which are listed in New York as ADRs). S&P members found by the
+screener are merged with their index row ("S&P 500; Yahoo screener US").
+
+Result of the update of 23 Nov 2026: 147 more US companies, e.g. SpaceX,
+Anthropic, Cloudflare, Snowflake, Southern Copper, Enterprise Products.
+
+**The whole database after both screeners: 3,514 tickers in the universe,
+280 foreign shares removed after the download -> 3,233 companies: US 1,648,
+Europe 1,381, Switzerland 204** (before: 2,245 = US 1,501, Europe 540,
+Switzerland 204).
 
 ## SEC EDGAR step (sec_edgar.py)
 
@@ -268,7 +318,7 @@ and 10.0 (2024-06), GOOGL 20.0 (2022-07).
 The multiples of every company **at the end of each fiscal year** of
 `financials_history.csv`: up to 17 years for US companies (SEC), 4-5 years for
 the others (Yahoo). Many more training rows for the multiple models than the
-~2,250 rows of companies.csv. Built by `data_pipeline/history_multiples.py`.
+~3,200 rows of companies.csv. Built by `data_pipeline/history_multiples.py`.
 
 | Column | Meaning |
 |---|---|
@@ -517,12 +567,29 @@ How the pipeline grew, in order, and which problem each step solved:
   loops. Removed: the unused setting `MARKET_INDEX_NAMES` and fallbacks for
   cases that no longer occur. Checked by rebuilding all tables offline from
   the caches before and after: every table is identical cell by cell.
+* **v5 - European mid and small caps (23 Nov 2026).** Europe had only the
+  STOXX 600 (large companies) against S&P 500/400/600 in the US, so the data
+  was skewed towards large European companies. Added the Yahoo screener (see
+  "European mid and small caps"): Europe grew from about 540 to 1,381
+  companies, e.g. Redcare Pharmacy and Apotea. `macro.py`
+  also downloads the 10-year yields of Sweden, Denmark, Norway and Poland
+  (`MORE_BOND_YIELDS`), so these companies get the risk-free rate of their
+  own currency instead of the German one.
+  Also added: the large US companies outside the S&P indices ("Yahoo
+  screener US", above 5 billion dollars, +147 companies, e.g. SpaceX), so
+  recent IPOs and companies without profits are covered too. 3,233
+  companies in total. And two download fixes: Yahoo's parallel price
+  request silently skipped up to 25% of the tickers (in one run 441 US
+  companies had no price history, so no historic multiples and no beta);
+  missing tickers are now asked again one by one, and `validate.py`
+  stops the update if fewer than 90% of a region's companies have prices.
+  The FX rates and the market indices are now also asked one by one.
 
 ## Known limitations
 
 * Yahoo Finance is not an official data source: values can be missing, late or
   occasionally wrong (e.g. a wrong unit for some UK price months).
-* Yahoo blocks too many requests. A full run takes about 1.5-2 hours; it may
+* Yahoo blocks too many requests. A full run takes about 2.5-3 hours; it may
   need to be started several times (the cache makes this cheap).
 * Index members are taken from Wikipedia today, so the universe has
   survivorship bias (companies that left an index are not in the history).
