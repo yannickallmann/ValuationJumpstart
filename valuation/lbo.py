@@ -51,7 +51,7 @@ LEVERAGE_MULTIPLE = 5.0
 # all of it, nothing is paid out to the fund before the exit).
 CASH_SWEEP = 1.0
 
-# How many years the fund owns the company (at most dcf.FORECAST_YEARS).
+# How many years the fund owns the company (the user can choose 3 to 10).
 HOLDING_YEARS = 5
 
 # Target IRRs of the fund: 25% gives the low end of the bar, 20% the high end.
@@ -172,13 +172,19 @@ def lbo_bar(inputs, assumptions=None):
     if not entry_ebitda > 0:
         return market_bars.warning_bar(name, "The EBITDA of the last fiscal year is not positive, so no "
                                              "bank would lend against it and a buyout with debt is not possible.")
-    forecast = dcf.operating_forecast(inputs, assumptions)
+    # The forecast must cover the whole holding period, so it gets at least as many
+    # years as the fund holds the company (the DCF itself keeps its own forecast years).
+    holding_years = int(assumptions.get("holding_years", HOLDING_YEARS))
+    lbo_assumptions = dict(assumptions)
+    lbo_assumptions["forecast_years"] = max(int(assumptions.get("forecast_years", dcf.FORECAST_YEARS)),
+                                            holding_years)
+    forecast = dcf.operating_forecast(inputs, lbo_assumptions)
     rows = forecast["rows"]
     risk_free_rate = assumptions.get("risk_free_rate", inputs["risk_free_rate"])
     settings = {
         "leverage_multiple": assumptions.get("leverage_multiple", LEVERAGE_MULTIPLE),
         "cash_sweep": assumptions.get("cash_sweep", CASH_SWEEP),
-        "holding_years": min(int(assumptions.get("holding_years", HOLDING_YEARS)), len(rows)),
+        "holding_years": holding_years,
         "interest_rate": assumptions.get("lbo_interest_rate", risk_free_rate + DEBT_SPREAD),
         "tax_rate": forecast["drivers"]["tax_rate"],
         # None = the fund sells at the same multiple it paid (the usual cautious assumption).

@@ -19,17 +19,24 @@ st.session_state is a dict that survives the reruns. We keep in it:
     company_ticker   the listed company the user chose
     private_form     the numbers the user typed in for a private company
     assumptions      the user's own assumption values, per company
+    last_page       the (screen, step) of the last run, to notice a page change
 
 THE FLOW (one step after the other)
-    home       "What do you want to do?"
-    listed     1. choose a company   2. check the assumptions   3. the valuation
-    private    1. type in the numbers   2. check the assumptions   3. the valuation
-    screener   1. say what you look for   2. the companies that fit
-The valuation (step 3) shows one tab per method and, last, the football field
-that puts all methods together. Each method tab has sliders for its most
+    home       "What is a company worth?" and three choices
+    listed     choose a company  >  check the assumptions  >  the valuation
+    private    type in the numbers  >  check the assumptions  >  the valuation
+    screener   say what you look for, then the companies that fit
+The valuation (last step) shows one tab per method and, last, the football
+field that puts all methods together. Each method tab has sliders for its most
 important assumptions, so the user sees at once how the value reacts.
-The sidebar on the left (it can be folded away) is a map of all of this: the
-user can jump to any step that is already possible.
+
+HOW TO READ THIS FILE
+    1.-4. at the top: page settings, what is remembered, which page the user is on
+    the navigation functions (the buttons only change what is remembered)
+    show_sidebar(): the app name, the three parts, the steps of the open part,
+                    and the Data box at the bottom (ui/data_update.py)
+    show_valuation(): the tabs of the last step
+    5. at the bottom: the screens "home", "listed", "private" and "screener"
 
 This file only builds the frame. The content of each step and tab lives in
 its own small file in the folder ui/. See docs/streamlit_app.md.
@@ -51,95 +58,134 @@ from ui.data import forget_old_results, private_valuation_bars, valuation_bars
 from ui.data_update import show_data_update
 from ui.pick_company import company_of, pick_company
 from ui.private_company import private_company_form, show_inputs, stored_private_company
-from ui.style import apply_style, group_title, hint, step_line, top_line
+from ui.style import APP_NAME, apply_style, hint, top_line
 
-# Must be the first Streamlit command.
-st.set_page_config(page_title="Automatic Business Valuation", layout="wide",
-                   initial_sidebar_state="expanded")
-apply_style()
-forget_old_results()      # new data or models on disk -> load them again
+# 1. Must be the first Streamlit command.
+st.set_page_config(page_title=APP_NAME, layout="wide", initial_sidebar_state="expanded")
 
-# What the app remembers between two runs (see the top of the file).
+# 2. What the app remembers between two runs (see the top of the file).
 STARTING_VALUES = {"screen": "home", "listed_step": 1, "private_step": 1, "company_ticker": None,
-                   "assumptions": {}}
+                   "assumptions": {}, "last_page": None}
 for name, value in STARTING_VALUES.items():
     if name not in st.session_state:
         st.session_state[name] = value
 
-STEPS_LISTED = ["Company", "Assumptions", "Valuation"]
-STEPS_PRIVATE = ["Company figures", "Assumptions", "Valuation"]
+# 3. Which page is the user on? A step that is not possible yet (no company chosen,
+#    no figures typed in) falls back to the first step.
+screen = st.session_state["screen"]
+step = None
+if screen == "listed":
+    step = st.session_state["listed_step"]
+    if st.session_state["company_ticker"] is None:
+        step = 1
+if screen == "private":
+    step = st.session_state["private_step"]
+    if "private_form" not in st.session_state:
+        step = 1
+
+# 4. The look. If the page is not the same as in the last run (a link, a button, or
+#    "Value this company" in the screener), the old page is hidden at once instead of
+#    staying on screen greyed out while the new one loads (see HIDE_OLD_PAGE in ui/style.py).
+#    We compare the pages instead of setting a flag in every button, so this also works
+#    for the buttons in the other files.
+new_page = st.session_state["last_page"] != (screen, step)
+st.session_state["last_page"] = (screen, step)
+apply_style(new_page)
+forget_old_results()      # new data or models on disk -> load them again
+
+STEP_NAMES = {1: "Company", 2: "Assumptions", 3: "Valuation"}
 
 
 # ---------------------------------------------------------------------------
 # Navigation: small functions the buttons call (they only change what is remembered)
 # ---------------------------------------------------------------------------
 
-def go_to(screen):
-    """Show another part of the app on the next run."""
+def open_page(screen, step=None):
+    """Show this screen on the next run, and this step of it: open_page("listed", 2).
+    Without a step the screen opens at the step the user was on last time."""
     st.session_state["screen"] = screen
-
-
-def set_step(name, step):
-    """Go to a step: set_step("listed_step", 2)."""
-    st.session_state[name] = step
+    if step is not None:
+        st.session_state[screen + "_step"] = step
 
 
 def choose_company(ticker):
-    """Step 1 of "listed" is done: remember the company and go to the assumptions."""
+    """The first step of "listed" is done: remember the company and go to the assumptions."""
     st.session_state["company_ticker"] = ticker
     st.session_state["listed_step"] = 2
-
-
-def open_step(screen, step_name=None, step=None):
-    """A link in the sidebar: show this screen (and this step of it)."""
-    st.session_state["screen"] = screen
-    if step_name is not None:
-        st.session_state[step_name] = step
 
 
 # ---------------------------------------------------------------------------
 # The sidebar: a map of the app
 # ---------------------------------------------------------------------------
 
-def sidebar_link(label, screen, step_name=None, step=None, possible=True):
-    """One link. The page the user is on is highlighted; steps that are not possible yet are grey."""
-    here = st.session_state["screen"] == screen
-    if step_name is not None:
-        here = here and st.session_state[step_name] == step
-    st.button(label, key=f"nav_{screen}_{step}", on_click=open_step, args=(screen, step_name, step),
-              type="secondary" if here else "tertiary", disabled=not possible, width="stretch")
+def sidebar_link(label, key, screen, step=None, here=False, possible=True):
+    """One line of the sidebar. The page the user is on gets a grey background
+    (type "secondary"); steps that are not possible yet are dark (disabled)."""
+    button_type = "tertiary"
+    if here:
+        button_type = "secondary"
+    st.button(label, key=key, on_click=open_page, args=(screen, step), type=button_type,
+              disabled=not possible, width="stretch")
 
 
-def show_sidebar():
-    """Start, the three parts of the app and their steps. A step can only be opened once
-    the step before it is done (no valuation without a company)."""
-    company_chosen = st.session_state["company_ticker"] is not None
-    figures_typed = "private_form" in st.session_state
+def show_sidebar(screen, step):
+    """The app name, the three parts of the app, and the Data box at the bottom.
+    Only the part the user is in shows its steps. A step can only be opened once the
+    step before it is done (no valuation without a company)."""
     with st.sidebar:
-        st.markdown("**Automatic Business Valuation**")
-        sidebar_link("Start", "home")
+        # gap=None: no extra space between the lines. The CSS (ui/style.py) gives every
+        # line of a level the same height (parts 40 px, steps 36 px), so the distance
+        # between the lines is the same.
+        with st.container(key="nav", gap=None):
+            # 1. The app name, big, on the line of the grey line at the top of the page
+            #    (the CSS in ui/style.py puts it there). A click opens the start page.
+            st.button(APP_NAME, key="nav_logo", on_click=open_page, args=("home",), type="tertiary")
 
-        group_title("Listed company")
-        if company_chosen:
-            hint(company_of(st.session_state["company_ticker"])["name"])
-        sidebar_link("1. Company", "listed", "listed_step", 1)
-        sidebar_link("2. Assumptions", "listed", "listed_step", 2, possible=company_chosen)
-        sidebar_link("3. Valuation", "listed", "listed_step", 3, possible=company_chosen)
+            # 2. Listed company. The part the user is in gets a key that starts with "nav_open_",
+            #    so the CSS shows it in white. Once a company is chosen, its name replaces "Company".
+            if screen == "listed":
+                company_chosen = st.session_state["company_ticker"] is not None
+                first_step = "Company"
+                if company_chosen:
+                    first_step = company_of(st.session_state["company_ticker"])["name"]
+                sidebar_link("Listed company", "nav_open_listed", "listed")
+                with st.container(key="nav_steps", gap=None):
+                    sidebar_link(first_step, "nav_listed_1", "listed", 1, here=step == 1)
+                    sidebar_link("Assumptions", "nav_listed_2", "listed", 2, here=step == 2,
+                                 possible=company_chosen)
+                    sidebar_link("Valuation", "nav_listed_3", "listed", 3, here=step == 3,
+                                 possible=company_chosen)
+            else:
+                sidebar_link("Listed company", "nav_listed", "listed")
 
-        group_title("Private company")
-        sidebar_link("1. Company figures", "private", "private_step", 1)
-        sidebar_link("2. Assumptions", "private", "private_step", 2, possible=figures_typed)
-        sidebar_link("3. Valuation", "private", "private_step", 3, possible=figures_typed)
+            # 3. Private company, the same. Once the figures are stored, its name replaces "Company figures".
+            if screen == "private":
+                figures_typed = "private_form" in st.session_state
+                first_step = "Company figures"
+                if figures_typed:
+                    company, private_inputs = stored_private_company()
+                    first_step = company["name"]
+                sidebar_link("Private company", "nav_open_private", "private")
+                with st.container(key="nav_steps", gap=None):
+                    sidebar_link(first_step, "nav_private_1", "private", 1, here=step == 1)
+                    sidebar_link("Assumptions", "nav_private_2", "private", 2, here=step == 2,
+                                 possible=figures_typed)
+                    sidebar_link("Valuation", "nav_private_3", "private", 3, here=step == 3,
+                                 possible=figures_typed)
+            else:
+                sidebar_link("Private company", "nav_private", "private")
 
-        group_title("Screener")
-        sidebar_link("Screen companies", "screener")
+            # 4. The screener has no steps.
+            sidebar_link("Screener", "nav_screener", "screener", here=screen == "screener")
 
-        # How old the data is, and the button to download new data (ui/data_update.py).
-        show_data_update()
+        # 5. At the very bottom (the CSS pushes this box down): how old the data is,
+        #    and the menu that downloads new data (ui/data_update.py).
+        with st.container(key="data_box"):
+            show_data_update()
 
 
 # ---------------------------------------------------------------------------
-# Step 3 of both flows: the valuation
+# The last step of both flows: the valuation
 # ---------------------------------------------------------------------------
 
 def show_valuation(company, bars, error, private_inputs=None):
@@ -177,38 +223,37 @@ def show_valuation(company, bars, error, private_inputs=None):
             tab_football_field.render(company, bars, error)
 
 
-show_sidebar()
-screen = st.session_state["screen"]
+# 5. Draw the sidebar first (it is quick), then the page the user is on.
+show_sidebar(screen, step)
 
 # ---------------------------------------------------------------------------
 # Screen "home": what do you want to do?
 # ---------------------------------------------------------------------------
 
 if screen == "home":
-    top_line("Automatic Business Valuation")
+    top_line(APP_NAME)
     st.title("What is a company worth?")
     # The problem the app solves (course requirement 1: the problem is stated).
-    hint("In investment banking and private equity, a company is valued with several methods at once and "
-         "the results are shown side by side in a football field. In Excel that takes hours, so we built an "
-         "app that does it in seconds. Our machine-learning models forecast the revenue growth and adjust "
-         "the peer multiple to the company, and a DCF and an LBO turn the forecast into a value. You keep "
-         "control: every assumption can be changed along the way.")
-    st.write("")
-    st.write("")
+    hint("Analysts value a company with several methods and compare the results side by side in a "
+         "football field. A first draft of that takes hours in Excel. We jumpstart it: in a few seconds "
+         "we collect the figures, our machine-learning models suggest the revenue growth and the peer "
+         "multiple, and a DCF and an LBO turn them into a value. The draft is where your work starts, "
+         "not where it ends. You check every assumption and change it where you know better.")
+    st.space(32)
 
     # The three choices: (screen to open, title, description, button text).
     choices = [
         ("listed", "Value a listed company",
-         "Pick one of about 3,200 US, European and Swiss companies from our database "
-         "and we value it.",
+         "Pick one of about 3,200 US, European and Swiss companies. We prepare a first draft, "
+         "you check and adjust the assumptions.",
          "Choose a company"),
         ("private", "Value a private company",
-         "Type in the figures of the company. What you leave empty, we fill in "
-         "from listed companies of the same industry.",
+         "Type in the figures you have. We fill the gaps with figures of listed companies "
+         "of the same industry, and you can change each of them.",
          "Enter the figures"),
         ("screener", "Screen companies",
-         "Since we had all the data anyway, we added a screener: switch on the "
-         "criteria you care about and set your limits.",
+         "Look for ideas first: set limits on the figures you care about, then value any "
+         "company that fits with one click.",
          "Set up a search"),
     ]
     # Each choice is a block of the same height with its button below it, so
@@ -219,56 +264,58 @@ if screen == "home":
             with st.container(border=True, height=170):
                 st.subheader(title)
                 hint(description)
-            st.button(button_text, key=f"home_{target}", on_click=go_to, args=(target,),
-                      type="primary", width="stretch")
+            # Not indigo: none of the three is THE next step, so none gets the accent colour.
+            st.button(button_text, key=f"home_{target}", on_click=open_page, args=(target,),
+                      width="stretch")
 
-    st.write("")
-    st.write("")
-    hint("We collected the data from Yahoo Finance, SEC EDGAR and FRED and saved it in the project, so "
-         "nothing is downloaded while you use the app (unless you start an update at the bottom of the "
-         "sidebar). This is a university project: the results are "
-         "estimates for learning, not investment advice.")
+    st.space(32)
+    # Where the data comes from: see the tooltip of "Data as of ..." at the bottom of the sidebar.
+    hint("The data is saved in the project, so nothing is downloaded while you use the app (unless you "
+         "start an update at the bottom of the sidebar). This is a university project: the results are "
+         "a first draft for learning, not investment advice.")
 
 # ---------------------------------------------------------------------------
 # Screen "listed": company -> assumptions -> valuation
+# (step was worked out at the top: no company yet means step 1)
 # ---------------------------------------------------------------------------
 
 elif screen == "listed":
-    top_line("Listed company")
-    step = st.session_state["listed_step"]
-    if st.session_state["company_ticker"] is None:
-        step = 1                                # no company yet: always start with step 1
-    step_line(STEPS_LISTED, step)
+    top_line("Listed company", STEP_NAMES[step])
 
     # --- Step 1: which company? ------------------------------------------------------
     if step == 1:
         st.title("Which company do you want to value?")
         company = pick_company()
-        st.write("")
-        col_back, col_next, _ = st.columns([1, 1, 4])
-        col_back.button("Back", on_click=go_to, args=("home",), width="stretch")
+        st.space(16)
+        # "Continue" is always there, so the user sees what comes next. It stays grey
+        # (disabled) until a company is chosen, then it turns into the indigo main button.
+        chosen_ticker = None
         if company is not None:
-            col_next.button("Continue", type="primary", on_click=choose_company, args=(company["ticker"],),
-                            width="stretch")
+            chosen_ticker = company["ticker"]
+        col_back, col_next, _ = st.columns([1, 1, 4])
+        col_back.button("Back", on_click=open_page, args=("home",), width="stretch")
+        col_next.button("Continue", type="primary", on_click=choose_company, args=(chosen_ticker,),
+                        disabled=company is None, width="stretch")
 
     # --- Step 2: the assumptions ---------------------------------------------------------
     elif step == 2:
         company = company_of(st.session_state["company_ticker"])
         st.title(f"Assumptions for {company['name']}")
         assumptions_page(company)
-        st.write("")
+        st.space(16)
         col_back, col_next, _ = st.columns([1, 1, 4])
-        col_back.button("Back", on_click=set_step, args=("listed_step", 1), width="stretch")
-        col_next.button("Show the valuation", type="primary", on_click=set_step, args=("listed_step", 3),
+        col_back.button("Back", on_click=open_page, args=("listed", 1), width="stretch")
+        col_next.button("Show the valuation", type="primary", on_click=open_page, args=("listed", 3),
                         width="stretch")
 
     # --- Step 3: the valuation -----------------------------------------------------------
     else:
         company = company_of(st.session_state["company_ticker"])
-        col_title, col_company, col_assumptions = st.columns([4, 1, 1])
-        col_title.title(company["name"])
-        col_company.button("Other company", on_click=set_step, args=("listed_step", 1), width="stretch")
-        col_assumptions.button("All assumptions", on_click=set_step, args=("listed_step", 2), width="stretch")
+        # The title on the left, the two buttons on the right, each as wide as its text.
+        header = st.container(horizontal=True, vertical_alignment="center")
+        header.title(company["name"], width="stretch")
+        header.button("Other company", on_click=open_page, args=("listed", 1))
+        header.button("All assumptions", on_click=open_page, args=("listed", 2))
 
         # The user's own values for THIS company (empty dict = all baselines), and the
         # peers if the user picked their own in the Multiples tab.
@@ -290,38 +337,34 @@ elif screen == "listed":
 # ---------------------------------------------------------------------------
 
 elif screen == "private":
-    top_line("Private company")
-    step = st.session_state["private_step"]
-    if "private_form" not in st.session_state:
-        step = 1                                # no figures yet: always start with step 1
-    step_line(STEPS_PRIVATE, step)
+    step_name = STEP_NAMES[step]
+    if step == 1:
+        step_name = "Company figures"
+    top_line("Private company", step_name)
 
     # --- Step 1: the figures -----------------------------------------------------------
     if step == 1:
-        st.title("The company")
-        hint("Type in the figures of the company you want to value.")
-        st.write("")
-        private_company_form()                  # its "Continue" button stores the figures and goes to step 2
-        st.button("Back", on_click=go_to, args=("home",))
+        private_company_form()                  # with "Back" and "Continue"; "Continue" stores the figures, goes to step 2
 
     # --- Step 2: the assumptions ---------------------------------------------------------
     elif step == 2:
         company, private_inputs = stored_private_company()
         st.title(f"Assumptions for {company['name']}")
         assumptions_page(company)
-        st.write("")
+        st.space(16)
         col_back, col_next, _ = st.columns([1, 1, 4])
-        col_back.button("Back", on_click=set_step, args=("private_step", 1), width="stretch")
-        col_next.button("Show the valuation", type="primary", on_click=set_step, args=("private_step", 3),
+        col_back.button("Back", on_click=open_page, args=("private", 1), width="stretch")
+        col_next.button("Show the valuation", type="primary", on_click=open_page, args=("private", 3),
                         width="stretch")
 
     # --- Step 3: the valuation -----------------------------------------------------------
     else:
         company, private_inputs = stored_private_company()
-        col_title, col_company, col_assumptions = st.columns([4, 1, 1])
-        col_title.title(company["name"])
-        col_company.button("Change figures", on_click=set_step, args=("private_step", 1), width="stretch")
-        col_assumptions.button("All assumptions", on_click=set_step, args=("private_step", 2), width="stretch")
+        # The title on the left, the two buttons on the right, each as wide as its text.
+        header = st.container(horizontal=True, vertical_alignment="center")
+        header.title(company["name"], width="stretch")
+        header.button("Change figures", on_click=open_page, args=("private", 1))
+        header.button("All assumptions", on_click=open_page, args=("private", 2))
 
         # As for a listed company: the user's own values and own peers (Multiples tab).
         assumptions = dict(st.session_state["assumptions"].get(company["ticker"], {}))
@@ -340,5 +383,4 @@ elif screen == "private":
 
 else:
     top_line("Screener")
-    st.button("Back", on_click=go_to, args=("home",))
-    tab_screener.render()
+    tab_screener.render()                       # the sidebar leads back, so no "Back" button here

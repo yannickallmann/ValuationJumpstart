@@ -9,12 +9,47 @@ formatting.py - small helpers that turn numbers into readable text for the app.
     fmt_multiple(18.52)                 -> "18.5x"
     money_scale(478_834_000_000)        -> (1e9, "bn")   for chart axes
     is_number(float("nan"))             -> False
+    exchange_name("Swiss")              -> "SIX Swiss Exchange"
+    plain_markdown("Cost: $5")          -> the same text, shown as it is by st.markdown
 
 Missing values (None or NaN) are shown as "n/a" everywhere, so a missing
 number never appears as "nan" in the app.
 """
 
 import pandas as pd
+
+# Yahoo Finance stores short exchange codes (column "exchange" of companies.csv),
+# e.g. "Swiss" or "NasdaqGS". These are the names people know.
+EXCHANGE_NAMES = {
+    "Amsterdam": "Euronext Amsterdam",
+    "Athens": "Athens Stock Exchange",
+    "Brussels": "Euronext Brussels",
+    "Cboe US": "Cboe US",
+    "Copenhagen": "Nasdaq Copenhagen",
+    "EBS": "SIX Swiss Exchange",
+    "Helsinki": "Nasdaq Helsinki",
+    "Irish": "Euronext Dublin",
+    "LSE": "London Stock Exchange",
+    "Lisbon": "Euronext Lisbon",
+    "MCE": "Bolsa de Madrid",
+    "Milan": "Borsa Italiana",
+    "NCM": "Nasdaq",
+    "NMS": "Nasdaq",
+    "NYQ": "NYSE",
+    "NYSE": "NYSE",
+    "NYSE American": "NYSE American",
+    "NasdaqCM": "Nasdaq",
+    "NasdaqGM": "Nasdaq",
+    "NasdaqGS": "Nasdaq",
+    "Oslo": "Oslo Stock Exchange",
+    "Paris": "Euronext Paris",
+    "Stockholm": "Nasdaq Stockholm",
+    "Swiss": "SIX Swiss Exchange",
+    "TXSE": "Texas Stock Exchange",
+    "Vienna": "Vienna Stock Exchange",
+    "Warsaw": "Warsaw Stock Exchange",
+    "XETRA": "Xetra (Frankfurt)",
+}
 
 
 def is_number(value):
@@ -53,3 +88,25 @@ def money_scale(largest_value):
     if is_number(largest_value) and abs(largest_value) >= 1e9:
         return 1e9, "bn"
     return 1e6, "m"
+
+
+def exchange_name(code):
+    """The usual name of a stock exchange, e.g. 'Swiss' -> 'SIX Swiss Exchange' ('n/a' if missing).
+    A code that is not in EXCHANGE_NAMES (e.g. after a data update) is shown as it is."""
+    if not isinstance(code, str) or not code.strip():
+        return "n/a"
+    if code in EXCHANGE_NAMES:
+        return EXCHANGE_NAMES[code]
+    return code
+
+
+def plain_markdown(text):
+    """A text shown exactly as it is with st.markdown: characters that Markdown would
+    read as formatting (e.g. '*' for bold, '$' for formulas) get a backslash in front.
+    Used for texts from our database, such as the business description."""
+    if not isinstance(text, str):
+        return ""
+    result = text.replace("\\", "\\\\")
+    for character in "`*_[]#$<>|~":
+        result = result.replace(character, "\\" + character)
+    return result

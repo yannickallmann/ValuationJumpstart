@@ -8,30 +8,49 @@ a private-equity fund can pay for a 20-25% IRR, and the whole deal at the
 middle price (22.5% IRR) with the debt schedule. Nothing is computed here:
 everything comes from valuation/lbo.py (the "details" of the LBO bar).
 
+    sliders               the drivers of the deal (debt, interest, cash sweep, holding
+                          period), the target returns and the revenue growth
     1. key figures        the maximum price for each target IRR
     2. the deal           entry, exit, return (at the middle price)
     3. debt schedule      how the free cash flow repays the debt year by year
+
+Every section starts with section_heading(), so the space above each heading
+is the same everywhere on the tab (as on the DCF tab).
 """
 
 import pandas as pd
 import streamlit as st
 
 from ui.assumptions import assumption_sliders
-
 from ui.formatting import fmt_money, fmt_multiple, fmt_pct, money_scale
+from ui.style import hint
+
+# Extra space (in pixels) above every section heading of the tab.
+SECTION_GAP = 16
+
+# The sliders of the tab, in two rows of four: how the deal is financed and how long the
+# fund holds the company, then the returns the fund wants and the revenue growth
+# (the LBO uses the same operating forecast as the DCF).
+SLIDER_KEYS = ["leverage_multiple", "lbo_interest_rate", "cash_sweep", "holding_years",
+               "target_irr_low_value", "target_irr_high_value", "start_growth", "terminal_growth"]
+
+
+def section_heading(text, help_text=None):
+    """A bold heading above a section, always with the same space above it.
+    help_text: the explanation behind the "?" next to the heading."""
+    st.space(SECTION_GAP)
+    st.markdown(text, help=help_text)
 
 
 def render(company, bars, error):
     """Fill the LBO tab. company: the chosen company; bars, error: from ui/data.valuation_bars."""
-    st.subheader("Leveraged buyout (LBO)")
-    st.caption("Here we look at the company the way a private equity fund would: what is the highest "
-               "price it could pay, mostly with borrowed money, and still reach its target return? "
-               "Move a slider to see how the price reacts.")
+    st.subheader("Leveraged buyout (LBO)",
+                 help="The highest price a private equity fund could pay, mostly with borrowed money, and "
+                      "still reach its target return.")
     if error:
         st.error(f"Sorry, we can't value this company: {error}")
         return
-    assumption_sliders(company, ["leverage_multiple", "target_irr_low_value", "target_irr_high_value",
-                                 "holding_years"])
+    assumption_sliders(company, SLIDER_KEYS, "lbo")
     lbo_bar = bars[5]
     if lbo_bar["low"] is None:
         st.warning(lbo_bar["warning"])
@@ -42,9 +61,10 @@ def render(company, bars, error):
     details = lbo_bar["details"]
     currency = company["financial_currency"]
     show_key_figures(details, currency)
-    show_deal(details, currency)
+    show_deal(details, currency, company)
     show_debt_schedule(details, currency)
-    st.caption(lbo_bar["explanation"])
+    st.space(SECTION_GAP)
+    hint(lbo_bar["explanation"])
 
 
 # ---------------------------------------------------------------------------
@@ -53,6 +73,7 @@ def render(company, bars, error):
 
 def show_key_figures(details, currency):
     """The maximum entry price (EV) for each target IRR, with its EV/EBITDA multiple."""
+    st.space(SECTION_GAP)
     columns = st.columns(3)
     for column, label in zip(columns, ["low", "mid", "high"]):
         column.metric(
@@ -67,9 +88,13 @@ def show_key_figures(details, currency):
 # 2. The deal at the middle price
 # ---------------------------------------------------------------------------
 
-def show_deal(details, currency):
+def show_deal(details, currency, company):
     """Entry, exit and return of the fund at the middle price."""
     settings = details["settings"]
+    if settings["exit_multiple"] is None:
+        exit_text = "at the entry multiple"
+    else:
+        exit_text = f"at {fmt_multiple(settings['exit_multiple'])} EBITDA"
     money_multiple = details["equity_out"] / details["equity_in"]
     entry = [
         ("Entry price (enterprise value)", fmt_money(details["entry_value"], currency)),
@@ -80,16 +105,16 @@ def show_deal(details, currency):
         ("Cash sweep (share of FCF repaying debt)", fmt_pct(settings["cash_sweep"])),
     ]
     exit_lines = [
-        (f"Exit after {settings['holding_years']} years at the entry multiple", fmt_money(details["exit_value"], currency)),
+        (f"Exit after {settings['holding_years']} years {exit_text}", fmt_money(details["exit_value"], currency)),
         ("- Remaining debt", fmt_money(details["debt_at_exit"], currency)),
         ("+ Cash", fmt_money(details["cash_at_exit"], currency)),
         ("= Equity of the fund at exit", fmt_money(details["equity_out"], currency)),
         ("Money multiple (equity out / equity in)", f"{money_multiple:.2f}x"),
         ("IRR = money multiple ^ (1 / years) - 1", fmt_pct(details["irr"])),
     ]
-    st.markdown(f"**The deal at the middle price** ({fmt_pct(details['target_irrs']['mid'])} IRR)")
-    st.caption("This is how the deal works out if the fund pays the middle price: what it puts in "
-               "on the left, what it gets back when it sells on the right.")
+    section_heading(f"**The deal at the middle price** ({fmt_pct(details['target_irrs']['mid'])} IRR)",
+                    help_text="What the fund puts in (left) and what it gets back when it sells (right), if "
+                              "it pays the middle price.")
     columns = st.columns(2)
     columns[0].dataframe(pd.DataFrame(entry, columns=["Entry", "Value"]), hide_index=True, width="stretch")
     columns[1].dataframe(pd.DataFrame(exit_lines, columns=["Exit", "Value"]), hide_index=True, width="stretch")
@@ -117,7 +142,7 @@ def show_debt_schedule(details, currency):
         for label, key in items:
             column[f"{label} ({unit})"] = f"{year[key] / scale:,.1f}"
         table[f"Year {year['year']}"] = column
-    st.markdown(f"**Debt schedule** (in {currency} {unit})")
-    st.caption("Every year the company pays interest and taxes, and the share of the free cash flow "
-               "set by the cash sweep goes into paying back the debt.")
+    section_heading(f"**Debt schedule** (in {currency} {unit})",
+                    help_text="Every year the company pays interest and taxes, and the share of the free "
+                              "cash flow set by the cash sweep pays back the debt.")
     st.dataframe(pd.DataFrame(table), width="stretch")

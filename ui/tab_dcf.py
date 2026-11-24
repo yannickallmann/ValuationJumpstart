@@ -14,6 +14,9 @@ DCF bar), so the tab always shows the same numbers as the chart.
     4. from EV to equity        present values, net debt, value per share
     5. sensitivity table        WACC x terminal growth (the range of the DCF bar)
     6. cross-checks             ML growth range, exit-multiple terminal value
+
+Every section starts with section_heading(), so the space above each heading
+is the same everywhere on the tab. Explanations sit in the "?" of the headings.
 """
 
 import pandas as pd
@@ -21,28 +24,37 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from ui.assumptions import assumption_sliders
-from ui.style import ACCENT, GREY, LINE, style_chart
+from ui.style import ACCENT, GREY, LINE, hint, style_chart
 from ui.formatting import fmt_money, fmt_multiple, fmt_pct, is_number, money_scale
+
+# Extra space (in pixels) above every section heading of the tab.
+SECTION_GAP = 16
+
+
+def section_heading(text, help_text=None):
+    """A bold heading above a section, always with the same space above it.
+    help_text: the explanation behind the "?" next to the heading."""
+    st.space(SECTION_GAP)
+    st.markdown(text, help=help_text)
 
 
 def render(company, bars, error):
     """Fill the DCF tab. company: the chosen company; bars, error: from ui/data.valuation_bars."""
     st.subheader("Discounted cash flow (DCF)")
-    st.caption("Here we value the company by the free cash flows we expect in the future, discounted "
-               "to today with the WACC. Move a slider and you see right away how the value reacts.")
+    hint("The free cash flows we expect in the future, discounted to today with the WACC.")
     if error:
         st.error(f"Sorry, we can't value this company: {error}")
         return
-    slider_keys = ["ebitda_margin", "terminal_growth", "equity_risk_premium", "unlevered_beta"]
+    slider_keys = ["terminal_growth", "ebitda_margin", "unlevered_beta", "equity_risk_premium"]
     if company["ticker"] == "PRIVATE":
         # A private company has no Growth tab, so its growth slider is here.
         slider_keys = ["start_growth"] + slider_keys
-    assumption_sliders(company, slider_keys)
+    assumption_sliders(company, slider_keys, "dcf")
     dcf_bar, growth_bar = bars[3], bars[4]
     if dcf_bar["low"] is None:
         st.warning(dcf_bar["warning"])
         if not company.get("is_bank_or_insurance"):
-            st.caption("If you still want to see a DCF, set a positive EBITDA margin with the slider above.")
+            hint("To see a DCF anyway, set a positive EBITDA margin with the slider above.")
         return
     if dcf_bar["warning"]:
         st.info(dcf_bar["warning"])
@@ -65,6 +77,7 @@ def render(company, bars, error):
 def show_key_figures(result, currency):
     """Four numbers at the top: EV, value per share (vs price), WACC, terminal growth."""
     bridge = result["equity_bridge"]
+    st.space(SECTION_GAP)
     columns = st.columns(4)
     columns[0].metric("Enterprise value (base case)", fmt_money(result["enterprise_value"], currency))
     per_share = bridge["value_per_share"]
@@ -146,12 +159,13 @@ def show_value_chart(result, currency):
     ))
     figure.add_trace(go.Bar(
         x=columns, y=future_values, name="Cash flow in the future", marker={"color": GREY},
-        customdata=hover_texts, hovertemplate="%{customdata}<extra></extra>", **grey_bar,
+        customdata=hover_texts, hovertemplate="%{customdata}<extra></extra>",
+        offset=grey_bar["offset"], width=grey_bar["width"],
     ))
     figure.add_trace(go.Bar(
         x=columns, y=today_values, name="Worth today (discounted with the WACC)", marker={"color": ACCENT},
         customdata=hover_texts, hovertemplate="%{customdata}<extra></extra>",
-        text=[f"{value:,.1f}" for value in today_values], textposition="outside", **colour_bar,
+        offset=colour_bar["offset"], width=colour_bar["width"],
     ))
 
     # Thin lines that separate the result, the forecast years and the terminal value.
@@ -167,15 +181,13 @@ def show_value_chart(result, currency):
         margin={"t": 30, "b": 40},
         height=400,
     )
-    st.markdown(f"**How the enterprise value is built** (in {money_unit})")
+    section_heading(f"**How the enterprise value is built** (in {money_unit})",
+                    help_text=f"Each grey bar is the free cash flow we expect in a year; the indigo bar next to it is "
+                              f"what that cash is worth today, discounted with the WACC of {fmt_pct(wacc)}. The "
+                              f"terminal value on the right stands for all years after year {last_year}, which is "
+                              f"why it is so large. All indigo bars together give the enterprise value on the "
+                              f"left. Hover over a bar for the exact numbers.")
     st.plotly_chart(style_chart(figure), width="stretch")
-    st.caption(
-        f"Each grey bar is the free cash flow we expect in a year; the indigo bar next to it is what that "
-        f"cash is worth today, after discounting it with the WACC of {fmt_pct(wacc)}. The further away a year, "
-        f"the more we discount it. On the right, the terminal value stands for all years after year {last_year}, "
-        f"which is why it is so much larger. Adding up all indigo bars gives the enterprise value on the left. "
-        f"Hover over a bar to see the exact numbers and the discount factor."
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -211,20 +223,19 @@ def show_forecast(result, currency):
         column[f"Present value of FCF ({unit})"] = f"{row['free_cash_flow'] * discount_factor / scale:,.1f}"
         table[f"Year {row['year']}"] = column
 
-    st.markdown(f"**Forecast** (in {currency} {unit}; last fiscal year revenue "
-                f"{fmt_money(forecast['base_revenue'], currency)})")
-    st.dataframe(pd.DataFrame(table), width="stretch", height=table_height(len(items) + 3))
+    # What drives the table, behind the "?" of the heading.
     drivers = forecast["drivers"]
     growth = forecast["growth_forecast"]
-    st.caption(
-        f"We let the revenue grow by {fmt_pct(forecast['start_growth'])} per year in years "
-        f"1 to {forecast['growth_years']} (our ML forecast, {growth['model_name']}: "
-        f"{fmt_pct(growth['growth_3y'])}) and then slowly move it to the terminal growth. "
-        f"We keep these constant: EBITDA margin {fmt_pct(drivers['ebitda_margin'])}, "
-        f"D&A {fmt_pct(drivers['da_pct_revenue'])}, capex {fmt_pct(drivers['capex_pct_revenue'])} and "
-        f"working capital {fmt_pct(drivers['nwc_change_pct_revenue'])} of revenue, "
-        f"tax rate {fmt_pct(drivers['tax_rate'])}."
-    )
+    explanation = (f"Revenue grows {fmt_pct(forecast['start_growth'])} per year in years 1 to "
+                   f"{forecast['growth_years']} (our ML forecast: {fmt_pct(growth['growth_3y'])}), then the "
+                   f"growth fades to the terminal growth of {fmt_pct(forecast['terminal_growth'])}. Constant in "
+                   f"every year: EBITDA margin {fmt_pct(drivers['ebitda_margin'])}, D&A "
+                   f"{fmt_pct(drivers['da_pct_revenue'])}, capex {fmt_pct(drivers['capex_pct_revenue'])} and "
+                   f"increase in working capital {fmt_pct(drivers['nwc_change_pct_revenue'])} of revenue, tax "
+                   f"rate {fmt_pct(drivers['tax_rate'])}.")
+    section_heading(f"**Forecast** (in {currency} {unit}; last fiscal year revenue "
+                    f"{fmt_money(forecast['base_revenue'], currency)})", help_text=explanation)
+    st.dataframe(pd.DataFrame(table), width="stretch", height=table_height(len(items) + 3))
 
 
 # ---------------------------------------------------------------------------
@@ -251,8 +262,9 @@ def show_wacc(result):
         # Private company: the unlevered beta above is a TOTAL beta.
         lines.insert(2, ("Total beta: ML-adjusted peer beta / correlation with the market (private company)",
                          f"{parts['ml_adjusted_unlevered_beta']:.2f} / {parts['market_correlation']:.2f}"))
-    st.markdown("**Discount rate (WACC)**")
-    st.caption("We build the discount rate step by step, so you can see where every number comes from.")
+    section_heading("**Discount rate (WACC)**",
+                    help_text="The return that lenders and shareholders together expect, weighted by how "
+                              "much each provides. We build it up step by step.")
     st.dataframe(pd.DataFrame(lines, columns=["", "Value"]), hide_index=True, width="stretch",
                  height=table_height(len(lines)))
 
@@ -283,7 +295,10 @@ def show_equity_bridge(result, currency):
     if is_number(bridge["value_per_share"]):
         lines.append(("/ Shares outstanding", f"{bridge['shares_outstanding'] / 1e6:,.1f} m"))
         lines.append(("= Value per share", f"{bridge['value_per_share']:,.2f} (price today {bridge['price']:,.2f})"))
-    st.markdown("**From enterprise value to equity value**")
+    section_heading("**From enterprise value to equity value**",
+                    help_text="The enterprise value belongs to lenders and shareholders together. Taking "
+                              "away the net debt and the minority interest leaves the part of the "
+                              "shareholders.")
     st.dataframe(pd.DataFrame(lines, columns=["", "Value"]), hide_index=True, width="stretch",
                  height=table_height(len(lines)))
 
@@ -338,13 +353,14 @@ def show_sensitivity(result, currency):
     table = pd.DataFrame(texts, index=row_names, columns=column_names)
     colour_table = pd.DataFrame(colours, index=row_names, columns=column_names)
 
-    st.markdown(f"**Sensitivity: enterprise value in {currency} {unit}** (the range of the DCF bar)")
+    section_heading(f"**Sensitivity: enterprise value in {currency} {unit}** (the range of the DCF bar)",
+                    help_text="Each row is a discount rate (WACC), each column a terminal growth g. The framed "
+                              "cell is our base case, green cells are above it and red cells below it. 'n/a' "
+                              "means the WACC is less than 1 pp above the growth, where the terminal value "
+                              "formula breaks down. If a row shows the same value several times, our limit on "
+                              "the terminal value applies.")
     # st.table shows every cell (no scrolling) and keeps the colours.
     st.table(table.style.apply(colours_for, axis=None, colours=colour_table))
-    st.caption("Each row is a discount rate (WACC), each column a terminal growth g. The framed cell is "
-               "our base case, green cells are above it and red cells below it. We write 'n/a' where the "
-               "WACC is less than 1 pp above the growth, because there the terminal value formula breaks "
-               "down. If a row shows the same value several times, our limit on the terminal value applies.")
 
 
 def colours_for(table, colours):
@@ -375,8 +391,7 @@ def table_height(row_count):
 
 def show_cross_checks(result, growth_bar, currency):
     """The DCF with the low / high ML growth, and the terminal value with an exit multiple."""
-    st.markdown("**Cross-checks**")
-    st.caption("Two quick checks we added to see whether the DCF is plausible.")
+    section_heading("**Cross-checks**", help_text="Two quick checks whether the DCF is plausible.")
     columns = st.columns(2)
     growth_range = result["ml_growth_range"]
     columns[0].markdown(

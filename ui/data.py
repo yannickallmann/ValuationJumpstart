@@ -18,6 +18,7 @@ import streamlit as st
 import config
 from data_pipeline import load_data
 from data_pipeline.gdp import GDP_FILE
+from ml import growth_features
 from ml.peer_groups import fiscal_year_multiples
 from ml.predict_growth import inputs_from_database, load_model, predict_growth
 from ml.predict_peer import adjusted_multiple, load_bundle
@@ -109,6 +110,31 @@ def growth_forecast(ticker):
     return inputs, predict_growth(inputs)
 
 
+@st.cache_data(show_spinner="Loading the fiscal-year dates ...")
+def load_fiscal_year_ends():
+    """The end date of the latest reported fiscal year of every company, as the growth
+    model sees it (a dict ticker -> date). Same rows as inputs_from_database in
+    ml/predict_growth.py: the SEC rows if a company has them, only years with revenue.
+
+    The Growth tab needs the date to line up the analysts' "this fiscal year"
+    with our years (e.g. Apple's fiscal year 2026 ended on 26 September 2026).
+    """
+    # 1. All yearly figures, sorted by date (oldest first).
+    history = growth_features.prepare_history(growth_features.load_history())
+    # 2. Companies with SEC rows keep only those, the others keep their Yahoo rows.
+    sec_tickers = set(history.loc[history["source"] == "SEC", "ticker"])
+    use_row = (history["source"] == "SEC") | ~history["ticker"].isin(sec_tickers)
+    history = history[use_row & (history["revenue"] > 0)]
+    # 3. The newest row of each company.
+    newest = history.groupby("ticker").tail(1)
+    return dict(zip(newest["ticker"], newest["fiscal_year_end"]))
+
+
+def latest_fiscal_year_end(ticker):
+    """End date (a pandas Timestamp) of the latest reported fiscal year of one company, or None."""
+    return load_fiscal_year_ends().get(ticker)
+
+
 @st.cache_data
 def sector_growth(sector):
     """What companies of a sector really grew per year over 3 years, in the training
@@ -138,7 +164,7 @@ def load_gdp_growth():
 
 
 @st.cache_data(show_spinner="Finding peers and adjusting the multiple ...")
-def peer_multiple(ticker, metric, peer_method, peer_tickers=None):
+def peer_multiple(ticker, metric, peer_method, peer_tickers=None, description=None):
     """Peer median + ML-adjusted multiple for a listed company (ml/predict_peer.py).
 
     metric: "ev_ebitda" or "ev_revenue".
@@ -147,6 +173,9 @@ def peer_multiple(ticker, metric, peer_method, peer_tickers=None):
     peer_tickers: None (the model chooses the peers) or a tuple of tickers the
     user chose (see own_peers below). A tuple, not a list, so the cache can
     remember it.
+    description: None (the description of our database) or the text the user
+    wrote in the Overview tab (see edited_description below). The text is part
+    of the inputs, so the cache keeps one result per text.
     Returns the result dict of adjusted_multiple: peer_median, adjusted,
     low, high, actual_multiple, peers, contributions, warnings, ...
     The first call takes a few seconds (the text model is loaded), later
@@ -154,7 +183,8 @@ def peer_multiple(ticker, metric, peer_method, peer_tickers=None):
     """
     if peer_tickers is not None:
         peer_tickers = list(peer_tickers)
-    return adjusted_multiple(ticker, metric=metric, peer_method=peer_method, peer_tickers=peer_tickers)
+    return adjusted_multiple(ticker, metric=metric, peer_method=peer_method, peer_tickers=peer_tickers,
+                             description=description)
 
 
 @st.cache_data(show_spinner="Finding peers and adjusting the multiple ...")
@@ -179,6 +209,41 @@ def own_peers(ticker):
     if chosen is None:
         return None
     return list(chosen)
+
+
+# ---------------------------------------------------------------------------
+# The user's own business description (Overview tab)
+# ---------------------------------------------------------------------------
+# The user can rewrite the description of a listed company to see whether a
+# better text gives better peers. The text is stored in
+# st.session_state["descriptions"][ticker]; a missing entry means "our
+# description". Only the Multiples tab uses it (the football field keeps ours).
+
+def edited_description(ticker):
+    """The description the user wrote for this company, or None if the user did not change ours."""
+    if "descriptions" not in st.session_state:
+        return None
+    return st.session_state["descriptions"].get(ticker)
+
+
+def description_typed(ticker, original):
+    """Called when the user changed the text of the description box (Overview tab).
+    original: our description, so a text that is the same again is not stored."""
+    text = st.session_state[f"description_{ticker}"]
+    if "descriptions" not in st.session_state:
+        st.session_state["descriptions"] = {}
+    if text.strip() == original.strip():
+        st.session_state["descriptions"].pop(ticker, None)
+    else:
+        st.session_state["descriptions"][ticker] = text
+
+
+def forget_description(ticker):
+    """Button "Back to the original": forget the user's text. The box is removed
+    from the memory too, so it is drawn again with our description."""
+    if "descriptions" in st.session_state:
+        st.session_state["descriptions"].pop(ticker, None)
+    st.session_state.pop(f"description_{ticker}", None)
 
 
 @st.cache_data

@@ -7,6 +7,103 @@ company according to several methods, as horizontal bars next to each other.
 This document describes **how the app is built now**. How we got there, step
 by step, is in [app_development_log.md](app_development_log.md).
 
+**Changes of 24 Nov 2026** (navigation frame):
+* The app is called **Valuation Jumpstart**. The name is in one place only,
+  `APP_NAME` in `ui/style.py` (browser tab, sidebar, start page).
+* New sidebar and Data box, see [The sidebar](#the-sidebar) below.
+* No step numbers any more: the line at the top of a page only says where
+  the user is, e.g. "Listed company / Assumptions" (`top_line` in `ui/style.py`).
+* "Continue" on the company choice is always visible: grey (disabled) until
+  a company is chosen, then indigo.
+* Going to another page hides the old page at once (see
+  [The sidebar](#the-sidebar)).
+* Start page: the story is now "a fast first draft that the analyst checks",
+  not "everything is automated". The three buttons are plain (not indigo),
+  because none of them is the one next step.
+* Spacing: `st.space(...)` with 16 or 32 px instead of empty `st.write("")`
+  lines; the sidebar uses a 4 px scale (32 px per line, 16 px indent).
+
+**Changes of 24 Nov 2026, second round** (feedback on the redesign; it
+replaces older notes where they differ):
+* Frame: no indigo square next to the name; the sidebar title sits on the
+  line of the breadcrumb `top_line` (`PAGE_TOP`, `SIDEBAR_HEADER`, `NAME_LIFT`
+  in `ui/style.py`); bigger sidebar entries (16 px, 40 px rows). Main page at
+  most 1400 px wide with 48 px side padding. The data sources are no longer
+  named on the pages, only in the tooltip of "Data as of ..." (`SOURCES` in
+  `ui/data_update.py`). Group titles (`group_title`) are bigger than the input
+  labels. The valuation header (name, "Other company", "All assumptions") and
+  the peer buttons use horizontal containers, so no button text is cut.
+* Assumptions: the source tags under every box and slider are popovers with
+  1 to 3 sentences on where the baseline comes from (`about` in `ASSUMPTIONS`,
+  `ui/assumptions.py`). `assumption_sliders(company, keys, place)`: `place`
+  keeps slider keys unique per tab; more than 5 sliders are split into rows of 4.
+* Overview: three framed boxes (Company, Financials, Market); sector and
+  industry are metrics. The description is read-only; "Edit description" opens
+  a text area with "Cancel" and "Confirm" (both say that the peers can change);
+  Confirm stores it through `description_typed`.
+* Growth: one chart, indexed so the latest reported fiscal year = 100, with
+  reported revenue, the ML forecast, the 80% prediction interval (10% to 90%
+  quantile, calibrated: 83% of real values inside in the test), the analyst
+  consensus (this and next fiscal year) and nominal GDP of the region. Hover
+  shows the amounts; "x.x% p.a." labels at the right end. The key figures and
+  the second chart are gone; "How to read the chart" explains the parts. A
+  fiscal year is named after the calendar year it ends in (Apple's fiscal year
+  2026 ended on 26 Sep 2026). The analyst line is hidden if the analysts'
+  "this year" does not follow our latest reported year (`REPORTING_DAYS`).
+* Multiples: order peers (switch, table, "Edit peers" / "Reset to the ML
+  model's peers") > map > multiple switch, key figures, waterfall > folded
+  boxes. "ML-adjusted peer multiple". The range is a "50% prediction interval"
+  (25% to 75% quantile of the out-of-sample test errors), not 80%. Editing the
+  peers keeps the same table (`st.data_editor`, only the "Use" ticks become
+  clickable) and the map, which shows the model's peers, added peers (green)
+  and removed peers (hollow). The table has a short "Business" column (pandas
+  Styler tooltips do not work in `st.dataframe` / `st.data_editor`); the map
+  hover shows the description.
+* DCF: the same gap above every section (`section_heading`); the forecast
+  drivers are in the "?" of the forecast heading.
+* LBO: intro in the "?" of the heading; 8 sliders (debt, interest, cash
+  sweep, holding period 3 to 10 years, both target IRRs, growth of the first
+  years, terminal growth). `valuation/lbo.py` forecasts at least as many years
+  as the holding period.
+* Football field: "Market today" is a small legend below the bar names; the
+  values sit 6 px away from the bars; no list of changed assumptions; a short
+  disclaimer at the bottom.
+* Private company: title "Company figures" and one intro line (both drawn by
+  `private_company_form()`); section titles are subheaders with "?" help.
+* Screener: all cards the same size; the limit boxes are always shown and
+  greyed out when a card is off (the values stay); active cards are tinted
+  indigo; the small % at the top right is the share of companies with data.
+  "Leave out banks and insurers" is the 6th card of "Size and valuation".
+  Big "N companies match" with a progress bar; "Change columns" popover;
+  round row markers (`selection_mode="single-row-required"`, so one row is
+  always chosen); "Value this company" below the table; "How the screener
+  works" folded at the bottom.
+
+**Changes of 24 Nov 2026** (pages):
+* Less text on the pages: explanations moved into "?" help texts or folded
+  boxes; sentences that only announce what comes next were removed.
+* Overview: ticker, stock exchange (full name, `exchange_name()` in
+  `ui/formatting.py`), country and region are key figures like the
+  financials. The business description is not folded and can be edited.
+* Multiples: with an edited description the tab finds the peers again
+  (`description=` argument of `peer_multiple` in `ui/data.py` and of
+  `adjusted_multiple` in `ml/predict_peer.py`; without it the result is the
+  same as before) and says how many peers changed and how the ML-adjusted
+  multiple moves. "Use these peers in the valuation" stores them as own peers
+  (they then also change the football field), "Back to the original
+  description" undoes the edit. The map of all companies stays; the bars
+  "Why each peer was chosen" are below it, folded.
+* Assumptions page: number boxes with the - and + buttons inside the box,
+  like in the private company form. An empty box means the baseline.
+* Screener: a big count "N / 3,223 companies" that changes with every
+  criterion; free choice of the table columns; numbers sort as numbers in
+  every column; search by business description (the same text model as the
+  peers, `description_similarity` in `ui/tab_screener.py`); a click on a
+  row shows "Value this company". Known limit: empty cells show "None"
+  (Streamlit's table always does this for missing values).
+* Private company: "Back" and "Continue" side by side, like on the other
+  pages.
+
 **Changes of 20 Nov 2026** (the tables below are not updated yet):
 * Private company form: also D&A, capex, increase in working capital, tax
   rate, interest expense, net income, debt and cash (instead of net debt),
@@ -24,7 +121,8 @@ by step, is in [app_development_log.md](app_development_log.md).
 * Multiples tab: two charts show why each peer was chosen (description
   part and figures part of the distance, and a map of all companies).
 * Sidebar: a "Data" box with the date of the data and a button that starts
-  the data pipeline as a separate process (`ui/data_update.py`).
+  the data pipeline as a separate process (`ui/data_update.py`; redesigned
+  on 24 Nov, see below).
 * Private company: a Multiples tab (peers from the typed-in description and
   figures, waterfall, editable peers; own peers also change the football
   field), via `private_peer_multiple` in `ui/data.py`.
@@ -92,9 +190,53 @@ valuation) are cached, so they only run once.
 
 The user is guided from one screen to the next (redesign of 17 Nov 2026,
 modelled on the app Linear). A sidebar on the left, which can be folded
-away, is the map of the app: Start, the three parts and their steps. A step
-can only be opened once the step before it is done (`show_sidebar()` in
-`app.py`).
+away, is the map of the app (`show_sidebar()` in `app.py`, see below).
+
+### The sidebar
+
+From top to bottom (redesign of 24 Nov 2026):
+
+* **The app name** as a small logo (bigger, bold, a small indigo square in
+  front). A click opens the start page.
+* **Listed company, Private company, Screener**: one click opens that part
+  at the step the user was on last time. Only the part the user is in shows
+  its steps, indented and with a thin guide line, without numbers:
+  * Listed company: "Company", "Assumptions", "Valuation". Once a company is
+    chosen, its name replaces "Company" (a click goes back to the choice).
+  * Private company: "Company figures", "Assumptions", "Valuation". Once the
+    figures are stored, the company's name replaces "Company figures".
+  * Screener: no steps.
+  * States: the page the user is on has a lighter background and white
+    text, the part the user is in is white, the other lines are grey, steps
+    that are not possible yet (no valuation without a company) are dim.
+    All lines are 32 px high with no gap, so the distances are all the same.
+* **The Data box**, pinned to the very bottom (the sidebar content is a
+  flex column, the box has `margin-top: auto`): "Data as of 23 Nov 2026"
+  and a small "Update" menu (`st.popover`, `ui/data_update.py`). In it the
+  user picks
+  * Partial update: `python -m data_pipeline.update`, reuses the downloads
+    of the last 7 days, about 1 to 1.5 hours (our runs of 23 Nov took
+    13 to 89 minutes, plus 20 to 30 minutes for the analyst estimates);
+  * Full update: `python -m data_pipeline.update --force-refresh`, downloads
+    everything again, about 3 to 3.5 hours;
+
+  and presses "Start". The update runs as a separate process; the box then
+  shows "Full update running since 14:05", the last line of its output and
+  "Check progress". At the end: "Update done" (all caches are cleared, so
+  the next page uses the new data) or "The update failed, so we kept the old
+  data" with the last lines, and "OK".
+
+**The old page disappears at once.** While Streamlit builds a new page, it
+normally leaves the old one on screen, greyed out ("stale", the elements
+have `data-stale="true"`), until each part is replaced. At the top of
+`app.py` we remember the page of the last run (`last_page` = screen and
+step). If the page is different, `apply_style(new_page=True)` adds one CSS
+rule that hides the stale elements of the main area. That CSS is the first
+element of the run, so the old page vanishes immediately. It works for
+every way of changing the page (sidebar, Back/Continue, start page, "Value
+this company" in the screener), because we compare pages instead of
+setting a flag in each button. On a normal rerun (a slider moved) the rule
+is not sent, so charts do not blink.
 
 | Screen | Steps | Files |
 |---|---|---|
@@ -160,7 +302,8 @@ terminal value) or a market standard (equity risk premium, LBO debt).
 |---|---|
 | `app.py` | The frame: the screens and steps (see above), the buttons between them, and step 3: computes the bars once (`valuation_bars`) and hands them to the tab files |
 | `ui/__init__.py` | Marks `ui/` as a package and lists the tab files |
-| `ui/style.py` | The look: chart colours, CSS, small text helpers (`hint`, `step_line`, `source_tag`), `style_chart` |
+| `ui/style.py` | The look: `APP_NAME`, chart colours, CSS (incl. the sidebar and `HIDE_OLD_PAGE`), small text helpers (`top_line`, `hint`, `group_title`, `source_tag`), `style_chart` |
+| `ui/data_update.py` | The Data box at the bottom of the sidebar: date of the data, "Update" menu (partial or full), status of a running update |
 | `ui/data.py` | Loads the company database, the fiscal-year figures, the growth forecast and the peer multiple per company, the two model reports, the bars of the football field (`valuation_bars`, `private_valuation_bars`) and the baseline assumptions per company, each only once (`@st.cache_data`) |
 | `ui/assumptions.py` | The list of assumptions with their sources; `assumptions_page(company)` (step 2), `assumption_sliders(company, keys)` (the sliders on the tabs), `changed_assumptions(company)` (the list on the Football Field tab) |
 | `ui/formatting.py` | Turns numbers into readable text, used by all tabs: `fmt_money` (e.g. "USD 478.8 bn"), `fmt_pct`, `fmt_multiple` (e.g. "18.5x"), `money_scale` (billions or millions for chart axes), `is_number`; missing values become "n/a" |
@@ -179,7 +322,8 @@ terminal value) or a market standard (equity risk premium, LBO debt).
 
 | Decision | Choice | Reason |
 |---|---|---|
-| Sidebar or steps | Steps (company, assumptions, valuation), no sidebar | A sidebar full of inputs looked crowded; steps guide a first-time user and show that the assumptions come before the result |
+| Sidebar or steps | Steps (company, assumptions, valuation); the sidebar is only a map of them (no inputs), and only the open part shows its steps | A sidebar full of inputs looked crowded; steps guide a first-time user and show that the assumptions come before the result |
+| Step numbers | None, neither in the sidebar nor on the page | The sidebar already shows the order; numbers made the page look like a form |
 | Order of the tabs | Overview, Growth, Multiples, DCF, LBO, Football Field | The methods in the order they build on each other (growth feeds the multiples and the DCF, the multiple can be the exit multiple of the LBO); the Football Field combines them all, so it comes last |
 | Changing assumptions | An empty box means baseline; own values are tagged with the baseline next to them; sliders on the tabs | The user must see what comes from the ML models and what was changed, and must always be able to go back; the sliders show at once how much an assumption matters |
 | One file or several | `app.py` for the frame + one file per tab in `ui/` | Each file stays short and easy to follow; a new method (e.g. DCF) only needs its own tab file, so team members do not edit the same file |
@@ -205,7 +349,7 @@ terminal value) or a market standard (equity risk premium, LBO debt).
 | Basis of the financials | Last fiscal year (the year is shown), not the last twelve months (TTM) | Both ML models and the multiples are built on the last fiscal year; the overview must show the same EBITDA the football field will use. The figures come from the same function the peer model uses (`fiscal_year_multiples`) |
 | Currencies (Overview tab) | Amounts in the reporting currency, share price in the trading currency, both labelled | The reporting currency is the currency of the financial statements and of the enterprise value; the share price is shown as quoted on the exchange (e.g. Unilever: price in GBP, amounts in EUR) |
 | Sector, industry, region (Overview tab) | One line of text, not metric cards | Metric cards are made for short numbers and cut long names with "..." (e.g. "Drug Manufacturers - Specialty & Generic"); a text line wraps instead. The cards now only show numbers |
-| Business description | Shown, folded away | Explains what the company does; it is also the text the peer model uses to find similar companies, which helps to understand the peer list |
+| Business description | Shown, not folded, editable (the Multiples tab then finds the peers again) | Explains what the company does; it is also the text the peer model uses to find similar companies, which helps to understand the peer list |
 | History table in the Overview tab | No | The Growth tab already shows the revenue history as a chart; the same content twice would make the app harder to read |
 | Shared formatting helpers | New file `ui/formatting.py` | Amounts of money are shown the same way in several tabs (Overview, Football Field); one place for the format |
 | Bars of the football field | Six bars: 52-week range, industry multiple, ML-adjusted multiple, DCF, DCF with ML growth uncertainty, LBO; a black tick marks the base case of each bar | All methods of the business case side by side; the tick shows where the base case lies inside the range |
@@ -273,7 +417,8 @@ The tab shows who the company is and which numbers go into the valuation:
    capitalisation, net debt (debt minus cash; a missing debt or cash value
    counts as 0 unless both are missing) and enterprise value (market cap +
    net debt + minority interests, from `companies.csv`).
-4. **Business description** (folded), from Yahoo Finance.
+4. **Business description**, from Yahoo Finance, not folded and editable;
+   the Multiples tab shows whether the edited text changes the peers.
 
 Every figure has a short help text (the "?" next to it). Missing values are
 shown as "n/a", e.g. the EBITDA of a bank or all financials of a company

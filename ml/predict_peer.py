@@ -36,6 +36,10 @@ similar peers and as a feature. Example:
 peer_method: "similarity" (the most similar companies by description and
 financials) or "industry" (same industry, else sector). None = the method that
 was better in the test (saved in the model file).
+description="..." (listed companies, optional): use this text instead of the
+stored business description, e.g. a description the user edited in the app.
+It changes the similar peers and the description features. None (the default)
+keeps the stored description, so the results stay exactly the same.
 region_filter="Switzerland" (or a list of regions) only uses peers from those
 regions, if there are enough (else all regions). Note: the models were trained
 with peers from all regions, so with a region filter the adjustment is an
@@ -99,30 +103,39 @@ def load_bundle(path, metric, peer_method):
 # Step 1: the company and its metrics
 # ---------------------------------------------------------------------------
 
-def company_and_metrics(ticker, inputs, context):
+def company_and_metrics(ticker, inputs, context, description=None):
     """For a ticker or a manual-input dict: (company info dict, metrics dict,
-    description vector or None, list of warnings)."""
+    description vector or None, list of warnings).
+
+    description: only for a listed company, a text that replaces its stored
+    description (None = the stored one)."""
     if ticker is not None:
         # A listed company: everything is already in the context (the database).
         match = context["companies"][context["companies"]["ticker"] == ticker]
         if match.empty:
             raise ValueError(f"{ticker} is not in the database")
         company = match.iloc[0].to_dict()
-        vector = None
-        if context["vectors"] is not None and ticker in context["vectors"].index:
-            vector = context["vectors"].loc[ticker].to_numpy(dtype=float)
-            if not np.abs(vector).sum() > 0:
-                vector = None                   # a vector of zeros = no description
-        return company, context["metrics"].loc[ticker].to_dict(), vector, []
+        metrics = context["metrics"].loc[ticker].to_dict()
+        if description is None:
+            vector = None
+            if context["vectors"] is not None and ticker in context["vectors"].index:
+                vector = context["vectors"].loc[ticker].to_numpy(dtype=float)
+                if not np.abs(vector).sum() > 0:
+                    vector = None                   # a vector of zeros = no description
+            return company, metrics, vector, []
+        # The user wrote another description: it is turned into numbers below,
+        # exactly like the description of a private company.
+    else:
+        # A private company: compute the metrics from what was typed in.
+        if not inputs or pg.is_missing_text(inputs.get("sector")):
+            raise ValueError("Give a ticker, or an inputs dict with at least a 'sector'.")
+        company = {"ticker": None, "name": inputs.get("name", "Private company"),
+                   "sector": inputs.get("sector"), "industry": inputs.get("industry"),
+                   "region": inputs.get("region")}
+        metrics = rf.metrics_from_inputs(inputs)
+        description = inputs.get("description")
 
-    # A private company: compute the metrics from what was typed in.
-    if not inputs or pg.is_missing_text(inputs.get("sector")):
-        raise ValueError("Give a ticker, or an inputs dict with at least a 'sector'.")
-    company = {"ticker": None, "name": inputs.get("name", "Private company"),
-               "sector": inputs.get("sector"), "industry": inputs.get("industry"),
-               "region": inputs.get("region")}
-    metrics = rf.metrics_from_inputs(inputs)
-    vector = tf.description_vector(inputs.get("description"))
+    vector = tf.description_vector(description)
     warnings = []
     if vector is None:
         warnings.append("No business description given: similar peers are found by sector and "
@@ -292,18 +305,19 @@ def waterfall(kind, start, constant, parts, features, company, metrics_used):
 # The five steps together
 # ---------------------------------------------------------------------------
 
-def run_model(metric, bundle, ticker, inputs, region_filter, peer_tickers=None):
+def run_model(metric, bundle, ticker, inputs, region_filter, peer_tickers=None, description=None):
     """The common part of adjusted_multiple and adjusted_beta. Returns (result dict, company).
 
     metric: "ev_ebitda", "ev_revenue" or "beta". bundle: from load_bundle().
     peer_tickers: None = the model chooses the peers; a list of tickers = the user's own peers.
+    description: None = the stored description; a text = the user's description (listed companies).
     """
     kind = bundle["kind"]                               # "multiple" or "beta"
     value_column = pg.VALUE_COLUMN[metric]              # the column with the peers' values
     context = rf.get_context()                          # the database, loaded once
 
     # 1. The company and its metrics.
-    company, metrics, vector, warnings = company_and_metrics(ticker, inputs, context)
+    company, metrics, vector, warnings = company_and_metrics(ticker, inputs, context, description)
 
     # 2. Its peers (never the company itself) and their median.
     universe = pg.peer_universe(context["companies"], metric)
@@ -381,12 +395,13 @@ def run_model(metric, bundle, ticker, inputs, region_filter, peer_tickers=None):
 # ---------------------------------------------------------------------------
 
 def adjusted_multiple(ticker=None, inputs=None, metric="ev_ebitda", peer_method=None, region_filter=None,
-                      peer_tickers=None):
+                      peer_tickers=None, description=None):
     """Peer median multiple x ML adjustment for a listed company (ticker) or a private one (inputs).
 
     metric: "ev_ebitda" or "ev_revenue". peer_method: "similarity", "industry" or
     None (the default of the model file). peer_tickers: None (the model chooses
-    the peers) or a list of tickers chosen by the user. Returns a dict with: peers,
+    the peers) or a list of tickers chosen by the user. description: None (the
+    stored description) or a text that replaces it (listed companies). Returns a dict with: peers,
     peer_median, adjusted (also as adjusted_multiple), low, high (range of the
     football field bar), contributions = [(text, change in x), ...]
     (peer_median + sum of the changes = adjusted), actual_multiple (listed
@@ -395,7 +410,7 @@ def adjusted_multiple(ticker=None, inputs=None, metric="ev_ebitda", peer_method=
     if metric not in ("ev_ebitda", "ev_revenue"):
         raise ValueError(f"metric must be 'ev_ebitda' or 'ev_revenue', not {metric!r}")
     bundle = load_bundle(MULTIPLE_MODEL_FILE, metric, peer_method)
-    result, company = run_model(metric, bundle, ticker, inputs, region_filter, peer_tickers)
+    result, company = run_model(metric, bundle, ticker, inputs, region_filter, peer_tickers, description)
 
     if gf.is_true(company.get("is_bank_or_insurance")):
         result["warnings"].append("Banks and insurers are valued with other multiples (P/E, P/B): "
@@ -433,7 +448,7 @@ def adjusted_multiple(ticker=None, inputs=None, metric="ev_ebitda", peer_method=
 # Beta
 # ---------------------------------------------------------------------------
 
-def adjusted_beta(ticker=None, inputs=None, peer_method=None, region_filter=None):
+def adjusted_beta(ticker=None, inputs=None, peer_method=None, region_filter=None, description=None):
     """Peer median unlevered beta + ML adjustment, and the relevered beta of the company.
 
     Returns a dict with: peer_median (unlevered), adjusted (unlevered, also as
@@ -444,10 +459,11 @@ def adjusted_beta(ticker=None, inputs=None, peer_method=None, region_filter=None
     companies), warnings.
 
     For a private company give inputs["debt_to_equity"] (debt / equity value,
-    e.g. a target capital structure) and inputs["tax_rate"].
+    e.g. a target capital structure) and inputs["tax_rate"]. description: as in
+    adjusted_multiple.
     """
     bundle = load_bundle(BETA_MODEL_FILE, "beta", peer_method)
-    result, company = run_model("beta", bundle, ticker, inputs, region_filter)
+    result, company = run_model("beta", bundle, ticker, inputs, region_filter, description=description)
     if gf.is_true(company.get("is_bank_or_insurance")):
         result["warnings"].append("Banks and insurers are not in the beta model (their debt is part of the business).")
 

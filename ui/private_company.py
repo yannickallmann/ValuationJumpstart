@@ -6,7 +6,8 @@ types in the figures of the company; whatever is left empty is filled in from
 the medians of the industry (valuation/inputs.complete_inputs), and the app
 says what was filled in.
 
-    private_company_form()                         # step 1: shows the form
+    private_company_form()                         # step 1: the page title "Company figures",
+                                                   # a short intro and the form
     company, inputs = stored_private_company()     # steps 2 and 3: what was typed in
 
     inputs   the dict the valuation needs (valuation/inputs.py), money in full
@@ -23,6 +24,7 @@ What the user types in. The form starts empty; required fields have a red star.
                       expense, net income (optional: else the industry median)
   4. Balance sheet    debt*, cash*, minority interest, total assets
 "Continue" checks the form (missing_fields) and lists what is still missing.
+Each part has a title (form_section) with its explanation behind the "?".
 
 HOW THE FORM REMEMBERS
 The numbers of the last valuation are kept in st.session_state["private_form"]
@@ -37,7 +39,7 @@ import streamlit as st
 from data_pipeline import load_data
 from ui.data import completed_private_inputs, load_companies, private_default_assumptions
 from ui.formatting import fmt_money, fmt_pct
-from ui.style import group_title, hint
+from ui.style import RED, hint
 from valuation.inputs import DEFAULT_CURRENCY_PER_REGION
 
 REGIONS = ["Switzerland", "Europe", "US"]
@@ -76,6 +78,29 @@ EMPTY_FORM = {
     "interest_expense": None, "net_income": None,
     "debt": None, "cash": None, "minority_interest": None, "total_assets": None,
 }
+
+
+# The titles of the parts of the form ("Basics", ...): a little bigger and brighter than the
+# labels of the fields below them, with little space above and below. Each title sits in a
+# container whose key starts with "form_section_"; the CSS finds them by that start.
+# The container that holds this CSS is hidden, so it takes no space on the page.
+FORM_CSS = """
+<style>
+.st-key-form_css { display: none; }
+[class*="st-key-form_section_"] h3 { padding: 0.25rem 0 0 0; }
+</style>
+"""
+
+# Extra space (in pixels) above the title of every part except the first.
+SECTION_GAP = 16
+
+
+def form_section(number, text, help_text):
+    """The title of one part of the form, with its explanation behind the "?"."""
+    if number > 1:
+        st.space(SECTION_GAP)
+    with st.container(key=f"form_section_{number}"):
+        st.subheader(text, anchor=False, help=help_text)
 
 
 def position_of(value, options):
@@ -126,6 +151,11 @@ def missing_fields(typed):
     return problems
 
 
+def go_home():
+    """The "Back" button: back to the start page."""
+    st.session_state["screen"] = "home"
+
+
 def private_company_form():
     """Show the form. "Continue" checks it, stores the numbers and goes to the next step."""
     companies = load_companies()
@@ -134,8 +164,17 @@ def private_company_form():
     if stored is not None and len(stored.get("revenues", [])) == len(YEAR_LABELS):
         start = stored
 
+    # --- 0. Title and a short intro ------------------------------------------------------
+    st.title("Company figures")
+    hint(f'For companies that are not listed. Enter the details below. All figures are in millions of '
+         f'the local currency; fields with <span style="color: {RED}">*</span> are required.')
+    with st.container(key="form_css"):
+        st.markdown(FORM_CSS, unsafe_allow_html=True)
+
     # --- 1. The company -------------------------------------------------------------
-    group_title("Basics")
+    form_section(1, "Basics",
+                 "Who the company is. Sector and industry use the names of our database, so that we can "
+                 "find listed companies of the same industry as peers.")
     col_name, col_region, col_currency = st.columns([2, 1, 1])
     name = col_name.text_input("Name" + STAR, start["name"], placeholder="e.g. Muster AG")
     region = col_region.selectbox("Region" + STAR, REGIONS, index=position_of(start["region"], REGIONS),
@@ -167,7 +206,7 @@ def private_company_form():
     industry = col_industry.selectbox("Industry" + STAR, industries, index=position_of(start["industry"], industries),
                                       placeholder=industry_placeholder, disabled=sector is None)
     description = st.text_area(
-        "What does the company do?", start["description"], height=170, placeholder=DESCRIPTION_PLACEHOLDER,
+        "Business description", start["description"], height=170, placeholder=DESCRIPTION_PLACEHOLDER,
         help="We compare the description with those of about 3,200 listed companies and take the most "
              "similar ones as peers for the ML multiple and the beta.")
 
@@ -178,10 +217,10 @@ def private_company_form():
         unit = DEFAULT_CURRENCY_PER_REGION[region]
     else:
         unit = "the local currency"
-    group_title("Revenue and EBITDA")
-    hint(f"All figures in millions of {unit}. The latest year is required. With the years before, our "
-         "growth model can see how the company developed; without them it uses the typical growth of "
-         "the industry.")
+    form_section(2, "Revenue and EBITDA",
+                 f"All figures in millions of {unit}. The latest year is required. With the years before, "
+                 f"our growth model can see how the company developed; without them it uses the typical "
+                 f"growth of the sector.")
     revenue_columns = st.columns(len(YEAR_LABELS))
     ebitda_columns = st.columns(len(YEAR_LABELS))
     revenues, ebitdas = [], []
@@ -193,9 +232,10 @@ def private_company_form():
                                    required=is_latest, negative_allowed=True))
 
     # --- 3. More figures of the latest year (optional) ------------------------------
-    group_title("More figures of the latest year")
-    hint("Optional. What you leave empty, we take from listed companies of the same industry "
-         "(the median), and the Inputs tab of the valuation lists it.")
+    form_section(3, "More figures of the latest year",
+                 f"Optional, in millions of {unit} (the tax rate in %). What you leave empty, we take from "
+                 f"listed companies of the same industry (the median), and the Inputs tab of the valuation "
+                 f"lists it.")
     col_1, col_2, col_3 = st.columns(3)
     depreciation = money_input(col_1, "Depreciation and amortization (D&A)", start["depreciation"])
     capex = money_input(col_2, "Capex (investments)", start["capex"])
@@ -213,7 +253,9 @@ def private_company_form():
                                   "which our peer model compares with the peers.")
 
     # --- 4. Balance sheet today ----------------------------------------------------------
-    group_title("Balance sheet today")
+    form_section(4, "Balance sheet today",
+                 f"In millions of {unit}. Debt minus cash is the net debt, which we subtract from the "
+                 f"enterprise value to get the value of the shares.")
     col_debt, col_cash, col_minority, col_assets = st.columns(4)
     debt = money_input(col_debt, "Debt", start["debt"], required=True,
                        help="Bank loans, bonds and leases. 0 if the company has no debt.")
@@ -230,7 +272,11 @@ def private_company_form():
              "tax_rate": tax_rate, "interest_expense": interest_expense, "net_income": net_income,
              "debt": debt, "cash": cash, "minority_interest": minority_interest,
              "total_assets": total_assets}
-    if st.button("Continue", type="primary"):
+    # "Back" and "Continue" side by side, like on the other pages.
+    st.space(16)
+    col_back, col_next, _ = st.columns([1, 1, 4])
+    col_back.button("Back", on_click=go_home, width="stretch")
+    if col_next.button("Continue", type="primary", width="stretch"):
         problems = missing_fields(typed)
         if problems:
             st.error("Please complete the form:\n\n- " + "\n- ".join(problems))
@@ -322,8 +368,7 @@ def stored_private_company():
 def show_inputs(inputs):
     """The Inputs tab: what the valuation uses, and which numbers were filled in for the user."""
     st.subheader("What goes into the valuation")
-    st.caption("These are the figures our valuation works with: the ones you typed in, plus the ones "
-               "we had to estimate.")
+    hint("The figures you typed in, plus the ones we had to estimate.")
     complete = completed_private_inputs(inputs)
     currency = complete["currency"]
     lines = [
@@ -351,6 +396,6 @@ def show_inputs(inputs):
             for internal_name, readable in READABLE_NAMES.items():
                 text = text.replace(internal_name, readable)
             st.markdown(f"- {text}")
-    st.caption("A private company has no share price, so we can't show a 52-week range. We also use "
-               "a total beta for it (see the DCF tab), because its owner can't spread the risk the "
-               "way the shareholders of a listed company can.")
+    hint("A private company has no share price, so there is no 52-week range. We use a total beta for it "
+         "(see the DCF tab), because its owner can't spread the risk like the shareholders of a listed "
+         "company can.")

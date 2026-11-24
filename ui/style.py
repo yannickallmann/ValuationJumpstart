@@ -1,16 +1,19 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
-style.py - the look of the app: colours, a little CSS, and small layout helpers.
+style.py - the look of the app: its name, colours, a little CSS, and small layout helpers.
 
 The design is modelled on the app "Linear" (linear.app): a dark grey page,
 light grey text in one plain sans-serif font (Inter), small sizes, a lot of
 empty space, thin almost invisible lines instead of boxes, and one muted
 indigo accent that is used only for the thing the user should do next.
 
+HOW TO READ THIS FILE
 The base colours come from .streamlit/config.toml. This file adds:
 
-    1. the colours of the charts (the same family as the theme),
+    1. APP_NAME and the colours of the charts (the same family as the theme),
     2. apply_style(): CSS that Streamlit has no setting for,
-    3. small text helpers used on every screen (page_title, hint, source_tag),
+    3. small text helpers used on every screen (top_line, hint, group_title, source_tag),
     4. style_chart(): the same quiet look for every Plotly chart.
 
 CSS = "cascading style sheets", the language that tells a browser how a web
@@ -21,8 +24,12 @@ unsafe_allow_html=True) we can hand the browser a few extra rules.
 import streamlit as st
 
 # ---------------------------------------------------------------------------
-# 1. Colours
+# 1. The name of the app and the colours
 # ---------------------------------------------------------------------------
+
+# The name in the browser tab, in the sidebar and on the start page.
+# To rename the app, change only this line.
+APP_NAME = "Valuation Jumpstart"
 
 ACCENT = "#5E6AD2"          # indigo: the main action, the base case, the DCF
 ACCENT_LIGHT = "#8D95E5"
@@ -36,6 +43,17 @@ GREY = "#8A8F98"            # secondary text, reference data
 TEXT = "#E6E7E9"
 LINE = "rgba(255, 255, 255, 0.08)"      # thin lines and borders
 SURFACE = "#16171A"                     # a slightly lighter area on the page
+
+# Three distances that put the app name in the sidebar on the same line as the grey
+# line at the top of the page (top_line). Measured in the browser (Streamlit 1.58 and 1.67):
+#   page:    its content starts PAGE_TOP below the top of the window,
+#   sidebar: its content starts SIDEBAR_HEADER below it (the row with the fold button),
+#   both:    then the same 1rem of space before the first line.
+# The name is about 15 px higher than the grey line, so it moves up NAME_LIFT more:
+# then the middle of the name and the middle of the grey line are on one line.
+PAGE_TOP = "40px"
+SIDEBAR_HEADER = "3.75rem"
+NAME_LIFT = "8px"
 
 
 # ---------------------------------------------------------------------------
@@ -57,22 +75,16 @@ html {{ font-size: 15px; }}
     font-family: 'Material Symbols Rounded' !important;
 }}
 
-/* The sidebar: the map of the app. Its buttons look like plain links, left-aligned. */
-[data-testid="stSidebar"] {{ border-right: 1px solid {LINE}; }}
-[data-testid="stSidebar"] .stButton button {{
-    justify-content: flex-start; border: none; background: transparent; color: {GREY};
-    padding: 0.15rem 0.6rem; min-height: 1.8rem;
-}}
-[data-testid="stSidebar"] .stButton button > div {{ justify-content: flex-start; width: 100%; }}
-[data-testid="stSidebar"] .stButton button:hover {{ background: rgba(255, 255, 255, 0.05); color: {TEXT}; }}
-[data-testid="stSidebar"] .stButton button[kind="secondary"] {{ background: rgba(255, 255, 255, 0.07); color: {TEXT}; }}
-[data-testid="stSidebar"] .stButton button:disabled {{ color: rgba(138, 143, 152, 0.4); background: transparent; }}
-
 /* An assumption the user changed: its box gets an indigo frame. */
 [class*="st-key-changed_"] [data-baseweb="input"] {{ border-color: rgba(94, 106, 210, 0.8) !important; }}
 
-/* A narrow, centred page with a lot of air, like a document. */
-.block-container {{ padding-top: 2.5rem; padding-bottom: 5rem; max-width: 1080px; }}
+/* The page: centred, at most 1400 px wide, with 48 px of air left and right, so it
+   uses the screen of a laptop (1440 px) and of a large monitor (1920 px).
+   padding-top = PAGE_TOP (see the sidebar title below, which sits on the same line). */
+.block-container {{
+    padding-top: {PAGE_TOP}; padding-bottom: 5rem; padding-left: 48px; padding-right: 48px;
+    max-width: 1400px;
+}}
 
 /* Headings: medium weight, tight spacing, not large. */
 h1 {{ font-size: 1.75rem !important; font-weight: 600 !important; letter-spacing: -0.02em; padding-bottom: 0.2rem; }}
@@ -105,6 +117,75 @@ p, li {{ line-height: 1.6; }}
 .stButton button[kind="tertiary"] {{ border: none; background: transparent; color: {GREY}; padding: 0 0.3rem; }}
 .stButton button[kind="tertiary"]:hover {{ color: {TEXT}; background: transparent; }}
 
+/* A main button that cannot be pressed yet (e.g. "Continue" before a company is chosen): grey, not indigo. */
+.stButton button[kind="primary"]:disabled {{
+    background: {SURFACE}; border-color: {LINE}; color: rgba(138, 143, 152, 0.5);
+}}
+
+/* ---- The sidebar: the map of the app. ----
+   Sizes in px on a 4 px scale (4, 8, 12, 16, 24, 32, 40, 48). Every line starts at the same
+   left edge (12 px inside the sidebar content); the steps are indented by 16 px more. */
+[data-testid="stSidebar"] {{ border-right: 1px solid {LINE}; }}
+/* The content is one column as high as the window. The Data box gets margin-top: auto,
+   which pushes it down to the very bottom. */
+[data-testid="stSidebarContent"] {{ display: flex; flex-direction: column; }}
+[data-testid="stSidebarUserContent"] {{
+    padding-top: 0; padding-bottom: 16px; flex-grow: 1; display: flex; flex-direction: column;
+}}
+[data-testid="stSidebarUserContent"] > div {{ flex-grow: 1; display: flex; flex-direction: column; }}
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] {{ flex-grow: 1; }}
+.st-key-data_box, [data-testid="stSidebar"] div:has(> .st-key-data_box) {{ margin-top: auto; }}
+
+/* Every link is a button that looks like a line of text. All lines of a level have the same
+   height and no gap between them, so the distance between the lines is the same.
+   The three parts: 40 px high, 16 px text. */
+[data-testid="stSidebar"] .stButton button {{
+    justify-content: flex-start; border: none; border-radius: 6px; background: transparent;
+    color: {GREY}; padding: 0 12px; min-height: 40px; height: 40px;
+}}
+[data-testid="stSidebar"] .stButton button > div {{ justify-content: flex-start; width: 100%; min-width: 0; }}
+/* A long company name is cut with "..." instead of breaking the line. */
+[data-testid="stSidebar"] .stButton button p {{
+    font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}}
+/* The steps of the open part: a little smaller (36 px high, 15 px text). */
+[data-testid="stSidebar"] .st-key-nav_steps .stButton button {{ min-height: 36px; height: 36px; }}
+[data-testid="stSidebar"] .st-key-nav_steps .stButton button p {{ font-size: 15px; }}
+/* The states: hover = a faint background; the page the user is on (type "secondary") = a lighter
+   background and white text; the part the user is in = white text; not possible yet = dim. */
+[data-testid="stSidebar"] .stButton button:hover {{ background: rgba(255, 255, 255, 0.04); color: {TEXT}; }}
+[data-testid="stSidebar"] .stButton button[kind="secondary"] {{ background: rgba(255, 255, 255, 0.08); color: {TEXT}; }}
+[data-testid="stSidebar"] [class*="st-key-nav_open_"] button {{ color: {TEXT}; }}
+[data-testid="stSidebar"] .stButton button:disabled {{ color: {GREY}; opacity: 0.4; background: transparent; }}
+
+/* The steps of the open part: 16 px further in, with a thin guide line that shows they belong to it. */
+.st-key-nav_steps {{ margin: 4px 0 8px 12px; padding-left: 4px; border-left: 1px solid {LINE}; }}
+
+/* The app name at the top: big and bold, with 40 px of space below it.
+   It sits on the same line as the grey line at the top of the page (top_line), see
+   PAGE_TOP, SIDEBAR_HEADER and NAME_LIFT at the top of this file. */
+.st-key-nav_logo {{ margin: calc({PAGE_TOP} - {SIDEBAR_HEADER} - {NAME_LIFT}) 0 40px 0; }}
+[data-testid="stSidebar"] .st-key-nav_logo button {{ color: {TEXT}; height: auto; min-height: 0; line-height: 1.2; }}
+[data-testid="stSidebar"] .st-key-nav_logo button p {{ font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }}
+[data-testid="stSidebar"] .st-key-nav_logo button:hover {{ background: transparent; }}
+
+/* The Data box: one grey line and a small "Update" menu, on the same left edge as the links.
+   Both are exactly 32 px high and have no margin, so "Update" sits on the line of the date. */
+.st-key-data_box {{ padding-left: 12px; }}
+.st-key-data_box [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap; gap: 4px; align-items: center; }}
+/* Streamlit pulls every text up by 1rem at its bottom (a negative margin); here that would
+   push the date below the middle of the line, so we take it away. */
+.st-key-data_box [data-testid="stMarkdownContainer"] {{ margin-bottom: 0; }}
+.st-key-data_box p, .st-key-data_box [data-testid="stMarkdownContainer"] p.abv-hint {{
+    font-size: 14px; font-weight: 500; line-height: 32px; margin: 0; color: {GREY};
+}}
+.st-key-data_box [data-testid="stMarkdownContainer"] p.abv-hint[title] {{ cursor: help; }}
+.st-key-data_box [data-testid="stPopover"] button {{
+    border: none; background: transparent; color: {GREY}; height: 32px; min-height: 32px; padding: 0 8px;
+}}
+.st-key-data_box [data-testid="stPopover"] button p {{ font-size: 14px; line-height: 32px; margin: 0; }}
+.st-key-data_box [data-testid="stPopover"] button:hover {{ color: {TEXT}; }}
+
 /* Input boxes, folding boxes and bordered blocks: thin lines, small corners. */
 [data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"] {{
     border-radius: 6px !important; border-color: {LINE} !important;
@@ -114,48 +195,69 @@ p, li {{ line-height: 1.6; }}
 label p {{ font-size: 0.85rem !important; color: {TEXT}; }}
 hr {{ border-color: {LINE}; margin: 1.6rem 0; }}
 
-/* Our own small text elements (see the helpers below). */
+/* The chips of a multiselect (e.g. the columns of the screener): quiet grey, because
+   the indigo accent is kept for the one main button of a page. */
+[data-baseweb="tag"], [data-tag] {{ background: rgba(255, 255, 255, 0.08) !important; color: {TEXT} !important; }}
+[data-baseweb="tag"] span, [data-tag] span {{ color: {TEXT} !important; }}
+
+/* Our own small text elements (see the helpers below). Streamlit gives every text
+   paragraph its own size and no margin, so our rules name the text container too
+   (a more specific rule wins). Spacing on a 4px scale. */
 .abv-top {{ font-size: 0.85rem; color: {GREY}; margin-bottom: 2rem; }}
 .abv-top b {{ color: {TEXT}; font-weight: 600; }}
-.abv-hint {{ color: {GREY}; font-size: 0.9rem; line-height: 1.55; margin: 0; }}
-.abv-group {{ font-size: 0.8rem; font-weight: 500; color: {GREY}; margin: 1.4rem 0 0.4rem 0; }}
+[data-testid="stMarkdownContainer"] p.abv-hint {{ color: {GREY}; font-size: 0.9rem; line-height: 1.55; margin: 0; }}
+[data-testid="stMarkdownContainer"] p.abv-group {{
+    font-size: 1.05rem; font-weight: 600; color: {TEXT}; margin: 28px 0 8px 0;
+}}
+/* The text in a popover (e.g. the source tags of the assumptions): the same size as the "?" texts. */
+[data-testid="stPopoverBody"] p {{ font-size: 0.875rem; line-height: 1.5; }}
 .abv-source {{
     display: inline-block; font-size: 0.74rem; color: {GREY}; border: 1px solid {LINE}; border-radius: 4px;
     padding: 0.05rem 0.4rem; margin: 0 0 0.9rem 0;
 }}
 .abv-source.ml {{ color: {ACCENT_LIGHT}; border-color: rgba(94, 106, 210, 0.45); }}
-.abv-steps {{ font-size: 0.87rem; color: {GREY}; margin: 0 0 1.6rem 0; }}
-.abv-steps .now {{ color: {TEXT}; font-weight: 500; }}
-.abv-steps .sep {{ margin: 0 0.6rem; opacity: 0.5; }}
 </style>
 """
 
 
-def apply_style():
-    """Hand the CSS to the browser. Called once at the top of app.py."""
-    st.markdown(CSS, unsafe_allow_html=True)
+# Extra rule for the first run after the user went to another page. While Streamlit
+# builds the new page, it keeps the old page on screen, greyed out ("stale"), until each
+# part is replaced. This rule hides those old parts at once, so the old page disappears
+# immediately. Only after a page change: on a normal rerun (e.g. a slider moved) the
+# charts would otherwise blink.
+HIDE_OLD_PAGE = """
+<style>
+[data-testid="stMain"] [data-stale="true"] { display: none; }
+/* Bordered boxes (e.g. the cards of the start page) are not marked as old
+   themselves, only their content is ("true" = old, "false" = new): hide a box
+   that holds old content and nothing new yet. */
+[data-testid="stMain"] [data-testid="stVerticalBlock"]:has([data-stale="true"]):not(:has([data-stale="false"])),
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"]:has([data-stale="true"]):not(:has([data-stale="false"])) {
+    display: none;
+}
+</style>
+"""
+
+
+def apply_style(new_page=False):
+    """Hand the CSS to the browser. Called once at the top of app.py.
+    new_page=True: the user just went to another page, so hide the old page at once."""
+    css = CSS
+    if new_page:
+        css = css + HIDE_OLD_PAGE
+    st.markdown(css, unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
 # 3. Text helpers
 # ---------------------------------------------------------------------------
 
-def top_line(path):
-    """The quiet line at the very top: the app name and where the user is."""
-    st.markdown(f'<div class="abv-top"><b>Valuation</b> &nbsp;/&nbsp; {path}</div>', unsafe_allow_html=True)
-
-
-def step_line(steps, current):
-    """Shows the steps of a flow in one line, the current one in white:
-    'Company  >  Assumptions  >  Valuation'."""
-    parts = []
-    for number, name in enumerate(steps, start=1):
-        if number == current:
-            parts.append(f'<span class="now">{number}. {name}</span>')
-        else:
-            parts.append(f"{number}. {name}")
-    st.markdown('<p class="abv-steps">' + '<span class="sep">›</span>'.join(parts) + "</p>",
-                unsafe_allow_html=True)
+def top_line(part, step=None):
+    """The quiet line at the very top: where the user is, e.g. 'Listed company / Assumptions'."""
+    text = f"<b>{part}</b>"
+    if step is not None:
+        text = text + f" &nbsp;/&nbsp; {step}"
+    st.markdown(f'<div class="abv-top">{text}</div>', unsafe_allow_html=True)
 
 
 def hint(text):
@@ -164,7 +266,7 @@ def hint(text):
 
 
 def group_title(text):
-    """A small grey title above a group of inputs."""
+    """A title above a group of inputs (a bit bigger than the labels of the inputs)."""
     st.markdown(f'<p class="abv-group">{text}</p>', unsafe_allow_html=True)
 
 

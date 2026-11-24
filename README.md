@@ -1,4 +1,4 @@
-# Automatic Business Valuation
+# Valuation Jumpstart
 
 HSG Computer Science group project. A Streamlit app that builds a valuation
 **football field** for a company: the value of the business according to

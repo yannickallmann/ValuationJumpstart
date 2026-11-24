@@ -1,24 +1,33 @@
 # AI notice: Created with the assistance of Claude Code (Anthropic).
 # Reviewed and adapted by the project team.
 """
-data_update.py - the "Data" box at the bottom of the sidebar: how old the data
-is, and a button that downloads new data from Yahoo Finance, SEC EDGAR and FRED.
+data_update.py - the Data box at the very bottom of the sidebar: how old the data
+is, and a small "Update" menu that downloads new data from Yahoo Finance,
+SEC EDGAR and FRED.
 
-The download is our data pipeline (data_pipeline/update.py). It takes about
-half an hour (most companies still fresh in the download cache; the analyst
-estimates take most of it) up to about 2 hours (everything downloaded again).
-That is far too long to wait inside
-one click of a Streamlit button, so we start it as a SEPARATE Python process:
+HOW TO READ THIS FILE
+show_data_update() draws the box. It has three states:
+    1. no update running: "Data as of 23 Nov 2026" (the mouse over it names our
+       data sources, SOURCES) and the "Update" menu,
+    2. an update is running: since when, and its last line of output,
+    3. the update has finished: done (or failed), and an "OK" button.
 
-    python -m data_pipeline.update [--force-refresh]
+The download is our data pipeline (data_pipeline/update.py). The user picks
+one of two kinds (the times are those of our own runs, see docs/data_pipeline.md):
 
-The app keeps working with the old data in the meantime. The pipeline only
-replaces data/current at the very end, and only if all checks pass, so a
-failed update never breaks the app. Its console output goes to
-data/logs/app_update_console.txt, which the box shows.
+    Partial update   python -m data_pipeline.update
+                     companies downloaded in the last 7 days come from the
+                     download cache; about 1 to 1.5 hours with the analyst
+                     estimates (IMF growth and analyst consensus, about 20-30
+                     minutes, run at the end of every update)
+    Full update      python -m data_pipeline.update --force-refresh
+                     everything is downloaded again; about 3 to 3.5 hours
 
-At its end the pipeline also updates the economic growth (IMF, data_pipeline/gdp.py)
-and the analyst consensus (data_pipeline/analysts.py, about 20-30 minutes).
+That is far too long to wait inside one click of a Streamlit button, so we
+start it as a SEPARATE Python process. The app keeps working with the old
+data in the meantime. The pipeline only replaces data/current at the very
+end, and only if all checks pass, so a failed update never breaks the app.
+Its console output goes to data/logs/app_update_console.txt, which the box shows.
 
 When the process has finished, we forget everything the app has loaded
 (st.cache_data.clear() and the data of the peer model), so the next page uses
@@ -35,7 +44,7 @@ import streamlit as st
 
 import config
 from ml import relative_features
-from ui.style import group_title, hint
+from ui.style import hint
 
 METADATA_FILE = config.PROJECT_ROOT / "data" / "current" / "metadata.json"
 CONSOLE_FILE = config.PROJECT_ROOT / "data" / "logs" / "app_update_console.txt"
@@ -43,7 +52,23 @@ CONSOLE_FILE = config.PROJECT_ROOT / "data" / "logs" / "app_update_console.txt"
 # The running update. It lives here (not in st.session_state) so that it is the
 # same for every browser tab and survives the reruns of the app; it is only
 # forgotten when the Streamlit server stops.
-running_update = {"process": None, "started": None, "caches_cleared": False}
+running_update = {"process": None, "started": None, "full": False, "caches_cleared": False}
+
+# The two kinds of update and one short line each (the times of our own runs).
+PARTIAL = "Partial update"
+FULL = "Full update"
+UPDATE_TIMES = ["Reuses the downloads of the last 7 days. About 1 to 1.5 hours.",
+                "Downloads everything again. About 3 to 3.5 hours."]
+
+# Where the data comes from (the files in data_pipeline/). Shown when the mouse
+# is over "Data as of ...", so the pages themselves need not name the sources.
+SOURCES = ("Where our data comes from: "
+           "Yahoo Finance (share prices, financials, company descriptions, analyst consensus, "
+           "currency rates), "
+           "SEC EDGAR (long annual history of US companies), "
+           "FRED (10-year government bond yields), "
+           "IMF World Economic Outlook via DBnomics (GDP growth and inflation), "
+           "Wikipedia (members of the stock indices).")
 
 
 def data_date():
@@ -67,16 +92,17 @@ def last_console_lines(count):
     return "\n".join(lines[-count:])
 
 
-def start_update(force_refresh):
-    """Button: start the data pipeline in its own process."""
+def start_update(kind):
+    """Button "Start": start the data pipeline in its own process."""
     command = [sys.executable, "-m", "data_pipeline.update"]
-    if force_refresh:
+    if kind == FULL:
         command.append("--force-refresh")
     CONSOLE_FILE.parent.mkdir(parents=True, exist_ok=True)
     console = open(CONSOLE_FILE, "w", encoding="utf-8")
     running_update["process"] = subprocess.Popen(command, cwd=config.PROJECT_ROOT, stdout=console,
                                                  stderr=subprocess.STDOUT)
     running_update["started"] = datetime.now()
+    running_update["full"] = kind == FULL
     running_update["caches_cleared"] = False
 
 
@@ -85,34 +111,41 @@ def forget_update():
     running_update["process"] = None
 
 
+def show_data_date():
+    """The grey line "Data as of 23 Nov 2026". The mouse over it shows SOURCES
+    (the HTML attribute "title" is the browser's own small tooltip).
+    width="content": only as wide as the text, so "Update" fits next to it on the same line."""
+    st.markdown(f'<p class="abv-hint" title="{SOURCES}">Data as of {data_date()}</p>',
+                unsafe_allow_html=True, width="content")
+
+
 def show_data_update():
     """The Data box in the sidebar (call it inside `with st.sidebar:`)."""
-    group_title("Data")
-    hint(f"Our data is from {data_date()}.")
     process = running_update["process"]
 
-    # 1. No update running: explain and offer to start one.
+    # 1. No update running: the date of the data and the small "Update" menu.
     if process is None:
-        with st.expander("Update the data"):
-            st.caption("We download the newest figures from Yahoo Finance, SEC EDGAR (US annual reports) "
-                       "and FRED (interest rates), the economic growth from the IMF and the analyst "
-                       "consensus. It takes about half an hour. You can keep using the app meanwhile; the "
-                       "new data is used once the download is done and checked.")
-            force_refresh = st.checkbox("Download all companies again",
-                                        help="Without this, companies downloaded in the last few days are "
-                                             "taken from our download cache, which is much faster. With "
-                                             "it, the update takes about 2 hours.")
-            st.button("Start the update", on_click=start_update, args=(force_refresh,), width="stretch")
+        # One line: the date on the left, the menu right next to it. Both are 32 px
+        # high (CSS in ui/style.py), so they sit exactly on the same line.
+        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+            show_data_date()
+            with st.popover("Update", type="tertiary"):
+                kind = st.radio("What do we download?", [PARTIAL, FULL], captions=UPDATE_TIMES)
+                st.caption("You can keep using the app. We switch to the new data once it is checked.")
+                st.button("Start", type="primary", on_click=start_update, args=(kind,), width="stretch")
         return
 
-    # 2. Still running.
+    # 2. Still running: since when, and the last line the update printed.
+    kind = PARTIAL
+    if running_update["full"]:
+        kind = FULL
     started = running_update["started"].strftime("%H:%M")
     if process.poll() is None:
-        st.info(f"Update running since {started}.")
+        hint(f"{kind} running since {started}")
         last_line = last_console_lines(1)
         if last_line:
-            st.caption(last_line[:200])
-        st.button("Check progress", width="stretch")      # a click simply runs the app again
+            st.caption(last_line[:120])
+        st.button("Check progress", type="tertiary")      # a click simply runs the app again
         return
 
     # 3. Finished. Forget the old data once, so every page loads the new one.
@@ -121,8 +154,11 @@ def show_data_update():
             st.cache_data.clear()
             relative_features.clear_context()
             running_update["caches_cleared"] = True
-        st.success("The update is done. The app now uses the new data.")
+        show_data_date()
+        st.success("Update done. We now use the new data.")
     else:
-        st.error("The update failed, so we kept the old data. The last lines of the update:")
-        st.code(last_console_lines(6), language=None)
+        show_data_date()
+        st.error("The update failed, so we kept the old data.")
+        with st.expander("Last lines of the update"):
+            st.code(last_console_lines(6), language=None)
     st.button("OK", on_click=forget_update, width="stretch")

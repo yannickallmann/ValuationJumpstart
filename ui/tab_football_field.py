@@ -6,7 +6,14 @@ tab_football_field.py - the "Football Field" tab, the main result of the app.
 A football field shows the value of the company according to several methods
 as horizontal bars next to each other, all as enterprise value. Where many
 bars overlap, the "fair" value probably lies. The dashed line is the
-enterprise value the stock market pays today.
+enterprise value the stock market pays today (its name is in the legend
+below the chart, next to the title of the x-axis).
+
+HOW TO READ THIS FILE
+    render()                 the tab: title, chart, notes, and a short disclaimer
+    show_chart()             the chart; it uses add_bar() for every bar and
+                             add_current_ev_line() for the dashed line
+    show_notes()             how to read the chart and the warnings of the bars
 
 This file only DISPLAYS the bars. They are computed in
 valuation/football_field.py (called through ui/data.valuation_bars); every
@@ -18,8 +25,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from ui.formatting import fmt_money, is_number, money_scale
-from ui.assumptions import changed_assumptions
-from ui.style import style_chart
+from ui.style import YELLOW, hint, style_chart
 
 # Colour of each kind of bar: the first entry whose text the bar name starts
 # with wins (so "DCF with" must come before "DCF"). Market data grey, the two
@@ -42,9 +48,8 @@ def render(company, bars, error):
     bars, error: from ui/data.valuation_bars.
     """
     st.subheader("Football field")
-    st.caption("This is where we put all our methods side by side. Each bar is the value of the company "
-               "according to one method, as enterprise value. Where many bars overlap, the fair value "
-               "probably lies.")
+    hint("All our methods side by side, as enterprise value. Where many bars overlap, the fair value "
+         "probably lies.")
     if error:
         st.error(f"Sorry, we can't value this company: {error}")
         return
@@ -57,6 +62,9 @@ def render(company, bars, error):
     bars = [bars[0], bars[-1]] + bars[1:-1]
     show_chart(bars, current_ev, currency)
     show_notes(company, bars, currency, current_ev)
+    st.space(24)
+    hint("A first draft for analysts, not financial advice. Data and models can contain errors, "
+         "so please check the figures before you use them.")
 
 
 # ---------------------------------------------------------------------------
@@ -85,7 +93,7 @@ def show_chart(bars, current_ev, currency):
     left_edge = min(values) / scale
     right_edge = max(values) / scale
     # Some room left and right, so the values written at the bar ends are not cut off.
-    padding = (right_edge - left_edge) * 0.12
+    padding = (right_edge - left_edge) * 0.2
 
     figure = go.Figure()
     for bar in bars:
@@ -106,35 +114,44 @@ def show_chart(bars, current_ev, currency):
         xaxis={"title": f"Enterprise value ({currency} {unit})",
                "range": [left_edge - padding, right_edge + padding]},
         yaxis={"autorange": "reversed", "title": ""},       # first bar at the top
-        # The legend (only the current EV line) sits below the chart, so its
-        # text can never be hidden by Plotly's toolbar at the top right.
-        showlegend=True,
-        legend={"orientation": "h", "yanchor": "top", "y": -0.2, "x": 0},
-        height=160 + 70 * len(bars),
-        margin={"t": 40, "l": 10, "r": 10, "b": 90},
+        showlegend=False,
+        height=140 + 70 * len(bars),
+        margin={"t": 20, "l": 10, "r": 10, "b": 60},
     )
     st.plotly_chart(style_chart(figure), width="stretch")
 
 
 def add_current_ev_line(figure, bars, current_ev):
-    """Today's enterprise value as a dashed yellow line over the full height, labelled in the legend.
+    """Today's enterprise value as a dashed yellow line over the full height.
 
-    Two parts: a vertical line over the full chart height (no text on it, so
-    nothing can be hidden by the toolbar), and a line through the rows that
-    gives the legend entry and shows the value on mouse-over.
+    Three parts: 1. a vertical line over the full chart height, 2. an invisible
+    line through the rows that shows the value on mouse-over, 3. a small legend
+    below the chart, on the line of the x-axis title, below the bar names: a short
+    dashed yellow line and the words "Market today".
     """
-    color = "#F2C94C"                   # yellow: today's market value
     names = []
     for bar in bars:
         names.append(bar["name"])
-    figure.add_vline(x=current_ev, line_dash="dash", line_color=color)
+    # 1. The dashed line.
+    figure.add_vline(x=current_ev, line_dash="dash", line_color=YELLOW, line_width=1.5)
+    # 2. The value on mouse-over.
     figure.add_trace(go.Scatter(
         x=[current_ev] * len(bars), y=names, mode="lines",
-        line={"color": color, "dash": "dash"},
-        name=f"Current enterprise value: {current_ev:,.1f}",
-        hovertemplate=f"Current enterprise value: {current_ev:,.1f}<extra></extra>",
-        showlegend=True,
+        line={"color": "rgba(0,0,0,0)"},
+        hovertemplate=f"Market today: {current_ev:,.1f}<extra></extra>", showlegend=False,
     ))
+    # 3. The legend. We draw it ourselves instead of using Plotly's legend, because
+    #    Plotly would put its legend below the x-axis title, not next to it.
+    #    Positions in px from the bottom left corner of the plot area ("paper" x = 0, y = 0):
+    #    the legend sits below the names of the bars, so it never runs into the axis title
+    #    in the middle. The middle of the x-axis title is 38 px below the plot area.
+    figure.add_shape(type="line", xref="paper", yref="paper",
+                     xsizemode="pixel", xanchor=0, x0=-124, x1=-100,
+                     ysizemode="pixel", yanchor=0, y0=-38, y1=-38,
+                     line={"color": YELLOW, "dash": "dash", "width": 1.5})
+    figure.add_annotation(text="Market today", xref="paper", yref="paper", x=0, y=0,
+                          xanchor="left", xshift=-94, yanchor="middle", yshift=-38,
+                          showarrow=False, font={"size": 12})
 
 
 def add_bar(figure, bar, scale):
@@ -154,12 +171,11 @@ def add_bar(figure, bar, scale):
         marker={"symbol": "line-ns-open", "size": 22, "color": "black", "line": {"width": 3}},
         hovertemplate=f"Base case {mid:,.1f}<extra></extra>", showlegend=False,
     ))
-    # The two values at the ends of the bar.
-    figure.add_trace(go.Scatter(
-        x=[low, high], y=[name, name], mode="text",
-        text=[f"{low:,.1f}", f"{high:,.1f}"], textposition=["middle left", "middle right"],
-        hoverinfo="skip", showlegend=False,
-    ))
+    # The two values at the ends of the bar, 6 px away from it (xshift), so they don't touch it.
+    figure.add_annotation(x=low, y=name, text=f"{low:,.1f}", showarrow=False,
+                          xanchor="right", xshift=-6)
+    figure.add_annotation(x=high, y=name, text=f"{high:,.1f}", showarrow=False,
+                          xanchor="left", xshift=6)
 
 
 def bar_color(name):
@@ -178,14 +194,9 @@ def show_notes(company, bars, currency, current_ev):
     """How to read the chart, and the warning of every bar that has one."""
     market_text = ""
     if is_number(current_ev):               # a private company has no market value
-        market_text = (f"The dashed line is what the market pays for the company today "
-                       f"({fmt_money(current_ev, currency)}). ")
-    st.caption(
-        f"All values are enterprise values in {currency}, the reporting currency of the "
-        f"company. {market_text}The black tick on each bar is our base case. "
-        f"Move the mouse over a bar to see how we computed it. You can change the assumptions "
-        f"with the sliders on the tabs of the methods, or all at once under 'All assumptions'."
-    )
+        market_text = f"The dashed line is what the market pays today ({fmt_money(current_ev, currency)}). "
+    hint(f"Enterprise values in {currency}, the reporting currency of the company. {market_text}"
+         f"The black tick on each bar is our base case; hover over a bar to see how we computed it.")
     if company.get("is_bank_or_insurance"):
         st.warning("Our enterprise value methods don't make sense for banks and insurers. They are "
                    "usually valued with other methods, for example price / book value.")
@@ -194,20 +205,13 @@ def show_notes(company, bars, currency, current_ev):
     # it is shown once, with the names of all bars it belongs to.
     warnings = {}                                   # warning text -> names of the bars
     for bar in bars:
-        if bar["warning"]:
-            warnings.setdefault(bar["warning"], []).append(bar["name"])
+        if not bar["warning"]:
+            continue
+        if bar["warning"] not in warnings:
+            warnings[bar["warning"]] = []
+        warnings[bar["warning"]].append(bar["name"])
     for text, names in warnings.items():
         st.info(f"**{', '.join(names)}**: {text}")
-
-    # Which assumptions did the user change? Everything else is at its baseline.
-    changed = changed_assumptions(company)
-    if changed:
-        st.markdown("**The assumptions you changed**")
-        for line in changed:
-            st.markdown(f"- {line}")
-    else:
-        st.caption("You haven't changed any assumption, so everything is at our baseline "
-                   "(ML models, company figures, market standards).")
 
 
 def wrap(text, width=70):
