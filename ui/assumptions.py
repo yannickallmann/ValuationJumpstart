@@ -25,7 +25,9 @@ TWO PLACES TO CHANGE THEM
     assumption_sliders(company, keys, place)   on a result tab: sliders for the few
                                          assumptions that matter most for that
                                          method, so the user sees at once how the
-                                         value reacts.
+                                         value reacts, and one "Reset to baseline"
+                                         button for them.
+    current_value(company, key)          the value used now (own value or baseline).
 Both write to the same place, so they always agree.
 
 THE SOURCE TAGS
@@ -293,6 +295,12 @@ TAG_CSS = f"""
 [class*="st-key-abv_tag_"] [data-testid="stPopover"] button div[aria-hidden="true"] {{ display: none; }}
 /* The sliders: a little room on the right, so the number above the knob is never cut off. */
 [class*="st-key-abv_sliders_"] [data-testid="stSlider"] {{ padding-right: 0.75rem; }}
+/* The "Reset to baseline" button below the sliders: small and quiet. */
+[class*="st-key-abv_slreset_"] button {{
+    min-height: 0; padding: 0.15rem 0.6rem; border: 1px solid {LINE}; background: transparent; color: {GREY};
+}}
+[class*="st-key-abv_slreset_"] button p {{ font-size: 0.8rem; }}
+[class*="st-key-abv_slreset_"] button:hover:not(:disabled) {{ border-color: rgba(255, 255, 255, 0.25); color: {TEXT}; }}
 </style>
 """
 
@@ -348,6 +356,19 @@ def set_own_value(company, assumption, shown_value):
         overrides.pop(assumption["key"], None)
     else:
         overrides[assumption["key"]] = from_shown(shown_value, assumption)
+
+
+def current_value(company, key):
+    """The value the valuation uses now for one assumption, as the valuation needs it
+    (e.g. 0.05 for 5%): the user's own value, else the baseline. None if there is neither.
+    Used by the Growth tab, which draws the growth path from the same values as the DCF."""
+    overrides = overrides_of(company)
+    if key in overrides:
+        return overrides[key]
+    baselines = company_baselines(company)
+    if baselines is not None and key in baselines and not pd.isna(baselines[key]):
+        return baselines[key]
+    return None
 
 
 def current_shown(company, assumption):
@@ -487,8 +508,9 @@ def slider_changed(company, assumption, baseline_shown, slider_key):
 
 
 def reset_sliders(company, keys):
-    """Button 'Back to baseline': forget the own values of these assumptions.
-    (The sliders move back by themselves: assumption_sliders sets them from the stored values.)"""
+    """Button 'Reset to baseline': forget the own values of these assumptions.
+    (The sliders move back by themselves: assumption_sliders sets every slider from the
+    stored values before it is drawn, so the widgets show the baseline after the click.)"""
     overrides = overrides_of(company)
     for key in keys:
         overrides.pop(key, None)
@@ -514,7 +536,8 @@ def assumption_sliders(company, keys, place=None):
     run, so two tabs may show a slider for the same assumption; the place keeps
     their names apart. Empty: the first key is used.
     The sliders come in the order of keys. Up to 5 stand in one row; more are
-    split into rows of 4.
+    split into rows of 4. Below them a small "Reset to baseline" button puts
+    them all back (grey while nothing is changed).
     """
     if place is None:
         place = keys[0]
@@ -564,10 +587,16 @@ def assumption_sliders(company, keys, place=None):
                       on_change=slider_changed, args=(company, assumption, baseline_shown, slider_key))
             assumption_tag(company, assumption, baselines, place)
 
-    changed_here = [key for key in keys if key in overrides]
-    if changed_here:
-        st.button("Back to baseline", key=f"reset_{place}_{company['ticker']}", on_click=reset_sliders,
-                  args=(company, keys))
+    # Below the sliders: one small button that brings all of them back to the baseline.
+    # It is always there (so nothing jumps when it appears), but grey while nothing is changed.
+    changed_here = []
+    for assumption in chosen:
+        if assumption["key"] in overrides:
+            changed_here.append(assumption["key"])
+    with sliders_box.container(key=f"abv_slreset_{place}_{company['ticker']}"):
+        st.button("Reset to baseline", key=f"reset_{place}_{company['ticker']}", icon=":material/undo:",
+                  on_click=reset_sliders, args=(company, keys), disabled=not changed_here,
+                  help="Puts these sliders back to our baseline values.")
 
 
 # ---------------------------------------------------------------------------

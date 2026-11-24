@@ -62,7 +62,7 @@ import numpy as np
 import pandas as pd
 
 import config
-from data_pipeline import beta, download, history_multiples
+from data_pipeline import beta, download, history_multiples, load_data
 from data_pipeline.macro import main_currency
 
 logger = logging.getLogger(__name__)
@@ -673,6 +673,9 @@ def mark_primary_listings(companies):
       2. if that is equal: the one with the larger market cap
     The second share class is also excluded from usable_for_multiples and
     usable_for_ev_revenue.
+    A company listed on two exchanges under slightly different names (e.g.
+    "Amrize AG" in Zurich and "Amrize Ltd" in New York) is caught by its
+    identical business description: load_data.mark_dual_listings().
     """
     companies = companies.copy()
     companies["is_primary_listing"] = True
@@ -688,8 +691,9 @@ def mark_primary_listings(companies):
         companies.loc[secondary, "is_primary_listing"] = False
         companies.loc[secondary, "usable_for_multiples"] = False
         companies.loc[secondary, "usable_for_ev_revenue"] = False
+    companies = load_data.mark_dual_listings(companies)
     secondary_count = (~companies["is_primary_listing"]).sum()
-    logger.info("%d second share classes marked (is_primary_listing = False)", secondary_count)
+    logger.info("%d second share classes and second listings marked (is_primary_listing = False)", secondary_count)
     return companies
 
 

@@ -158,7 +158,8 @@ def drop_foreign_listings(universe):
         info = {}
         if raw is not None and raw.get("info"):
             info = raw["info"]
-        yahoo_names.append((info.get("longName"), info.get("country")))
+        # Some shares have no long name (e.g. Amrize in New York): then the short name.
+        yahoo_names.append((info.get("longName") or info.get("shortName"), info.get("country")))
     index_names = set()
     for (name, _), source in zip(yahoo_names, universe["source_index"]):
         if source not in allowed_home_countries and name:
@@ -166,7 +167,7 @@ def drop_foreign_listings(universe):
 
     keep = []
     for (name, home_country), source in zip(yahoo_names, universe["source_index"]):
-        if source not in allowed_home_countries or name is None:
+        if source not in allowed_home_countries or (name is None and home_country is None):
             keep.append(True)  # index member, or download failed (counted as failed later)
         else:
             keep.append(home_country in allowed_home_countries[source] and name not in index_names)

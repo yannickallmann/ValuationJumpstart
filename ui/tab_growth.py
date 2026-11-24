@@ -19,7 +19,11 @@ HOW TO READ THIS FILE
          - our forecast (dashed) with the 80% prediction interval (band),
          - the analysts' consensus for this and next fiscal year (analyst_line),
          - the nominal GDP of the company's region (gdp_line),
-       with "x.x% p.a." labels at the right end of the forecast and its band,
+       with "x.x% p.a." labels at the right end of the forecast and its band.
+       The forecast follows the sliders at once; the band stays the 80% interval
+       of the ML forecast (it only follows the years sliders), so the user sees
+       whether an own growth is inside what the model expects. The mouse shows
+       one point at a time (hovermode "closest") with the revenue in money,
     4. two folded boxes: what the ML did for this company (inputs, forecast,
        interval, comparison with analysts and economy, test result) and how
        the model works in general.
@@ -37,8 +41,8 @@ from data_pipeline.analysts import analyst_data
 from ml.predict_growth import DEFAULT_TERMINAL_GROWTH
 from ui.data import growth_forecast, latest_fiscal_year_end, load_gdp_growth, load_growth_report, sector_growth
 from ui.formatting import fmt_money, fmt_pct, is_number
-from ui.assumptions import assumption_sliders
-from ui.style import ACCENT, ACCENT_LIGHT, GREY, YELLOW, style_chart
+from ui.assumptions import assumption_sliders, current_value
+from ui.style import ACCENT, ACCENT_LIGHT, GREY, SURFACE, TEXT, YELLOW, style_chart
 from valuation import dcf
 
 # The strictest test of the growth model (split by company AND time: trained on
@@ -79,11 +83,14 @@ REPORTING_DAYS = 90
 # Colours of the chart.
 BAND_FILL = "rgba(94, 106, 210, 0.16)"          # ACCENT, light
 BAND_EDGE = "rgba(141, 149, 229, 0.45)"         # ACCENT_LIGHT, half transparent
+GDP_LINE = "rgba(76, 183, 130, 0.75)"           # GREEN of ui/style.py, a little muted
+REFERENCE_LINE = "rgba(255, 255, 255, 0.14)"    # the line at 100: only a little brighter than the grid
 
 
-def render(company, bars):
-    """Fill the Growth tab. company: the chosen company (dict, see ui/pick_company.py),
-    bars: the football-field bars (to use the same growth path as the DCF)."""
+def render(company, bars=None):
+    """Fill the Growth tab. company: the chosen company (dict, see ui/pick_company.py).
+    bars: the football-field bars; not needed here (the growth path is built from the
+    assumptions, see step 2), kept so that app.py can call every tab the same way."""
     st.subheader("Revenue growth forecast (machine learning)")
 
     # 1. The forecast of the model, or a warning if there is none.
@@ -97,23 +104,21 @@ def render(company, bars):
         # Warnings of the model (e.g. bank or insurer, too little history).
         st.warning(result["warning"])
 
-    # 2. The growth path is the one the DCF uses (number of forecast years, years
-    #    at the first-years growth, terminal growth: the defaults or the values
-    #    set with the sliders), so this tab and the DCF tab always show the same numbers.
-    result["terminal_growth"] = DEFAULT_TERMINAL_GROWTH
-    result["growth_years"] = dcf.GROWTH_YEARS
-    result["path"] = dcf.fade_growth_path(result["growth_3y"], DEFAULT_TERMINAL_GROWTH)
-    for bar in bars or []:
-        if bar["name"].startswith("DCF (") and "forecast" in bar["details"]:
-            forecast = bar["details"]["forecast"]
-            result["terminal_growth"] = forecast["terminal_growth"]
-            result["growth_years"] = forecast["growth_years"]
-            result["path"] = forecast["growth_path"]
-
+    # 2. The sliders, then the growth path. The path is built with the same rule as in
+    #    the DCF (valuation/dcf.py: the first years at the start growth, then a fade to
+    #    the terminal growth) and from the same values: the user's own (from these
+    #    sliders, the DCF or LBO tab or the assumptions page) or else our baselines.
+    #    So the chart follows the sliders at once, and this tab and the DCF always agree
+    #    (even when the DCF itself cannot be computed, e.g. with a negative margin).
     st.markdown("**The growth path used in the valuation**",
                 help=f"Our ML model forecasts {result['growth_3y']:.1%} per year for the next 3 years. "
                      f"Move the sliders to use your own growth instead; the DCF tab uses the same path.")
-    assumption_sliders(company, ["start_growth", "growth_years", "forecast_years"])
+    assumption_sliders(company, ["start_growth", "growth_years", "forecast_years"], "growth")
+    path_values = growth_path_values(company, result)
+    result["terminal_growth"] = path_values["terminal_growth"]
+    result["growth_years"] = path_values["growth_years"]
+    result["path"] = dcf.fade_growth_path(path_values["start_growth"], path_values["terminal_growth"],
+                                          path_values["forecast_years"], path_values["growth_years"])
 
     # 3. The chart, then 4. the two folded boxes.
     analysts = analyst_line(company["ticker"], inputs)
@@ -158,28 +163,33 @@ def show_revenue_chart(inputs, result, analysts, gdp):
         forecast_name = "Forecast (your growth)"      # the user moved the start growth slider
 
     # 3. The lines. legendrank sets the order in the legend (the drawing order is
-    #    different: the band first, so the lines lie on top of it).
+    #    different: the band first, so the lines lie on top of it). Every point has
+    #    its own hover text (the fiscal year, the revenue in money and the index).
     figure = go.Figure()
-    # The band: first the high end, then the low end filled up to it.
+    # The band: first the high end, then the low end filled up to it. It is the 80%
+    # interval of our ML forecast, so it stays where it is when the user types an own
+    # growth (the user then sees whether that growth is inside what the model expects).
+    # It follows the years sliders and the terminal growth, like the forecast line.
     figure.add_trace(go.Scatter(
         x=future_years, y=index_of(high, base_revenue), mode="lines", name="High end (90%)",
-        line={"color": BAND_EDGE, "width": 1}, legendgroup="band", showlegend=False,
+        line={"color": BAND_EDGE, "width": 1}, legendgroup="band", showlegend=False, hoveron="points",
         customdata=money_texts(high, currency, high_path),
-        hovertemplate="High end (90%): %{y:.1f} = %{customdata}<extra></extra>",
+        hovertemplate=hover_template("High end of the 80% interval (90% quantile)"),
     ))
     figure.add_trace(go.Scatter(
-        x=future_years, y=index_of(low, base_revenue), mode="lines", name="80% prediction interval",
-        line={"color": BAND_EDGE, "width": 1}, fill="tonexty", fillcolor=BAND_FILL,
+        x=future_years, y=index_of(low, base_revenue), mode="lines", name="80% prediction interval (ML)",
+        line={"color": BAND_EDGE, "width": 1}, fill="tonexty", fillcolor=BAND_FILL, hoveron="points",
         legendgroup="band", legendrank=3,
         customdata=money_texts(low, currency, low_path),
-        hovertemplate="Low end (10%): %{y:.1f} = %{customdata}<extra></extra>",
+        hovertemplate=hover_template("Low end of the 80% interval (10% quantile)"),
     ))
     if gdp is not None:
         figure.add_trace(go.Scatter(
-            x=gdp["years"], y=gdp["index"], mode="lines", legendrank=5,
+            x=gdp["years"], y=gdp["index"], mode="lines+markers", legendrank=5,
             name=f"Nominal GDP {gdp['short_name']}{pa_suffix(gdp['per_year'])}",
-            line={"color": GREY, "dash": "dot", "width": 2}, customdata=gdp["texts"],
-            hovertemplate=f"Nominal GDP {gdp['short_name']}: %{{y:.1f}} (%{{customdata}})<extra></extra>",
+            line={"color": GDP_LINE, "width": 2}, marker={"size": 4, "color": GDP_LINE},
+            customdata=gdp["texts"],
+            hovertemplate=hover_template(f"Nominal GDP {gdp['short_name']}"),
         ))
     if analysts is not None:
         figure.add_trace(go.Scatter(
@@ -187,54 +197,61 @@ def show_revenue_chart(inputs, result, analysts, gdp):
             legendrank=4, name=f"Analyst consensus{pa_suffix(analysts['per_year'])}",
             line={"color": YELLOW, "dash": "dashdot", "width": 2}, marker={"size": 6},
             customdata=analysts["texts"],
-            hovertemplate="Analyst consensus: %{y:.1f} = %{customdata}<extra></extra>",
+            hovertemplate=hover_template("Analyst consensus"),
         ))
     figure.add_trace(go.Scatter(
         x=past_years, y=index_of(history, base_revenue), mode="lines+markers", name="Reported revenue",
         line={"color": ACCENT, "width": 3}, legendrank=1, customdata=reported_texts,
-        hovertemplate="Reported revenue: %{y:.1f} = %{customdata}<extra></extra>",
+        hovertemplate=hover_template("Reported revenue"),
     ))
     figure.add_trace(go.Scatter(
         x=future_years, y=index_of(middle, base_revenue), mode="lines+markers", name=forecast_name,
         line={"color": ACCENT, "dash": "dash", "width": 3}, legendrank=2,
         customdata=money_texts(middle, currency, result["path"]),
-        hovertemplate=f"{forecast_name}: %{{y:.1f}} = %{{customdata}}<extra></extra>",
+        hovertemplate=hover_template(forecast_name),
     ))
 
     # 4. The labels "x.x% p.a." at the right end of the low end, the forecast and the
     #    high end: the average growth per year from year t to the last forecast year.
-    #    Labels that would overlap are pushed apart (each at least min_gap above the one below).
-    label_values = [index_of(low, base_revenue)[-1], index_of(middle, base_revenue)[-1],
-                    index_of(high, base_revenue)[-1]]
-    label_rates = [per_year(low[-1] / base_revenue, forecast_years),
-                   per_year(middle[-1] / base_revenue, forecast_years),
-                   per_year(high[-1] / base_revenue, forecast_years)]
-    label_sizes = [11, 13, 11]
-    all_values = index_of(history + low + high, base_revenue)
+    #    Each label is [height, growth per year, font size, colour]. The forecast label is
+    #    bigger and indigo. Own growth can lie outside the band, so we sort the labels by
+    #    height first, then push apart those that would overlap (each at least min_gap
+    #    above the one below).
+    labels = [
+        [index_of(low, base_revenue)[-1], per_year(low[-1] / base_revenue, forecast_years), 11, GREY],
+        [index_of(middle, base_revenue)[-1], per_year(middle[-1] / base_revenue, forecast_years), 13,
+         ACCENT_LIGHT],
+        [index_of(high, base_revenue)[-1], per_year(high[-1] / base_revenue, forecast_years), 11, GREY],
+    ]
+    labels.sort(key=label_height)
+    all_values = index_of(history + low + middle + high, base_revenue)
     if gdp is not None:
         all_values = all_values + gdp["index"]
     min_gap = 0.07 * (max(all_values) - min(all_values) + 1)
-    label_y = list(label_values)
     for number in [1, 2]:
-        if label_y[number] - label_y[number - 1] < min_gap:
-            label_y[number] = label_y[number - 1] + min_gap
-    for number in [0, 1, 2]:
+        if labels[number][0] - labels[number - 1][0] < min_gap:
+            labels[number][0] = labels[number - 1][0] + min_gap
+    for height, rate, size, colour in labels:
+        if rate is None:
+            continue
         figure.add_annotation(
-            x=future_years[-1], y=label_y[number], text=f"{label_rates[number]:.1%} p.a.",
-            showarrow=False, xanchor="left", xshift=10,
-            font={"color": ACCENT_LIGHT, "size": label_sizes[number]},
+            x=future_years[-1], y=height, text=f"{rate:.1%} p.a.",
+            showarrow=False, xanchor="left", xshift=10, font={"color": colour, "size": size},
         )
 
-    # 5. The look: a thin line at 100, one tick per fiscal year, room for the labels on the right.
-    figure.add_hline(y=100, line_width=1, line_dash="dot", line_color=GREY, opacity=0.6)
+    # 5. The look: a very faint line at 100 (so it is not mistaken for a data line), one
+    #    tick per fiscal year, room for the labels on the right. hovermode "closest": the
+    #    mouse shows the one point under it, in a large, dark hover box.
+    figure.add_hline(y=100, line_width=1, line_color=REFERENCE_LINE)
     all_years = past_years + future_years[1:]
     figure.update_layout(
         yaxis_title=f"Revenue index ({base_year} = 100)",
         xaxis={"tickvals": all_years, "range": [all_years[0] - 0.4, all_years[-1] + 1.1],
                "title": "Fiscal year"},
-        hovermode="x unified",
+        hovermode="closest",
+        hoverlabel={"font": {"size": 14, "color": TEXT}, "bgcolor": SURFACE, "align": "left"},
         legend={"orientation": "h", "y": -0.25},
-        margin={"t": 20, "r": 10},
+        margin={"t": 20, "r": 40},
         height=460,
     )
     st.markdown(f"**Revenue: reported and forecast** (index, fiscal year {base_year} = 100)",
@@ -339,9 +356,9 @@ def gdp_line(region, inputs, forecast_years):
             kind = "reported"
             if is_forecast[year]:
                 kind = "forecast"
-            texts.append(f"growth {rates[year]:+.1%} in {year}, {kind}")
+            texts.append(f"growth {rates[year]:+.1%} ({kind})")
         else:
-            texts.append("")
+            texts.append("start of the line")
     later_years = years[-1] - base_year
     growth_per_year = None
     if later_years > 0:
@@ -400,8 +417,9 @@ def interval_help():
             "forecast a low and a high end. We calibrated them so that about 8 out of 10 real values fall "
             f"inside the band{coverage_text}. It is a prediction interval: it says where the revenue of "
             "this one company will probably end up. A confidence interval would only say how exact an "
-            "average is, and would be much narrower. After year 3 the low and high ends fade towards the "
-            "terminal growth like the forecast.")
+            "average is, and would be much narrower. The low and high ends fade towards the terminal "
+            "growth like the forecast. The band belongs to our model's forecast: if you set your own "
+            "growth, it stays, so you see whether your growth is inside what the model expects.")
 
 
 def others_help(analysts, gdp):
@@ -589,6 +607,17 @@ def money_texts(revenue, currency, growth_rates):
     return texts
 
 
+def hover_template(name):
+    """The hover box of one point: the name of the line in bold, then the fiscal year with
+    its text (customdata, e.g. the revenue in money), then the index value."""
+    return f"<b>{name}</b><br>Fiscal year %{{x}}: %{{customdata}}<br>Index %{{y:.1f}}<extra></extra>"
+
+
+def label_height(label):
+    """The height of a "% p.a." label in the chart (to sort the labels from bottom to top)."""
+    return label[0]
+
+
 def per_year(total_factor, years):
     """Average growth per year that turns 1 into total_factor in this many years,
     e.g. per_year(1.21, 2) = 0.10 (10% per year). None if it cannot be computed."""
@@ -612,6 +641,22 @@ def growth_path_for(cagr, result):
     the range in the chart is consistent with the forecast line.
     """
     return dcf.fade_growth_path(cagr, result["terminal_growth"], len(result["path"]), result["growth_years"])
+
+
+def growth_path_values(company, result):
+    """The four values of the growth path used now: {"start_growth", "growth_years",
+    "forecast_years", "terminal_growth"}. Each is the user's own value, else our baseline
+    (ui/assumptions.py), else the default of the DCF (e.g. for a bank, which has no baselines)."""
+    values = {"start_growth": result["growth_3y"], "growth_years": dcf.GROWTH_YEARS,
+              "forecast_years": dcf.FORECAST_YEARS, "terminal_growth": DEFAULT_TERMINAL_GROWTH}
+    for key in ["start_growth", "growth_years", "forecast_years", "terminal_growth"]:
+        value = current_value(company, key)
+        if value is not None:
+            values[key] = value
+    values["forecast_years"] = int(values["forecast_years"])
+    # Not more years at the first growth than there are forecast years (the same rule as the DCF).
+    values["growth_years"] = min(int(values["growth_years"]), values["forecast_years"])
+    return values
 
 
 def project_revenue(start_revenue, growth_rates):

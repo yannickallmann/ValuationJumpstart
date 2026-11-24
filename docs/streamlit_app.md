@@ -23,6 +23,33 @@ by step, is in [app_development_log.md](app_development_log.md).
 * Spacing: `st.space(...)` with 16 or 32 px instead of empty `st.write("")`
   lines; the sidebar uses a 4 px scale (32 px per line, 16 px indent).
 
+**Changes of 24 Nov 2026, third round:**
+* Start page: no sidebar; the app name is drawn at exactly the place of the
+  sidebar logo (`HOME_PAGE`, `LOGO_LEFT`, `LOGO_TOP` in `ui/style.py`), so it
+  stays put when the sidebar appears. Heading "A first valuation draft in
+  seconds" with the problem statement. "Choose a company" starts a new
+  valuation (`start_new_company` in `app.py`); the sidebar link "Listed
+  company" resumes where the user was. No heading anchor links anywhere.
+* Growth: the chart is built from the stored assumptions (own value, else
+  baseline) with the DCF's fade rule, so it follows the sliders (before, it
+  read the DCF result and ignored the sliders when the DCF could not be
+  computed). The 80% band stays the ML model's interval. One point is hovered
+  at a time, with larger text; nominal GDP is a muted green line, the 100 line
+  a faint reference.
+* Every slider group (Growth, DCF, LBO) has a "Reset to baseline" button,
+  disabled while nothing in the group is changed (`assumption_sliders`).
+* Screener: no row is selected at the start; clicking any cell chooses that
+  company (`selection_mode="single-cell"`, no marker column) and opens a card
+  below the table with sector, industry, country, the full description and
+  "Value this company".
+* Multiples: a "Business descriptions" popover next to "Edit peers" lists every
+  peer with its full description.
+* Each company appears once: second listings on another exchange are found by
+  a word-for-word identical description (`mark_dual_listings` in
+  `data_pipeline/load_data.py`; the listing in a stock index, then the larger
+  market cap, is kept). This removed AMRZ (Amrize) and COPN.VI (Cosmo), so the
+  screener counts 3,221 companies. The company list shows primary listings only.
+
 **Changes of 24 Nov 2026, second round** (feedback on the redesign; it
 replaces older notes where they differ):
 * Frame: no indigo square next to the name; the sidebar title sits on the

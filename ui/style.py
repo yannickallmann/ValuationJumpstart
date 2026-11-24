@@ -12,7 +12,8 @@ HOW TO READ THIS FILE
 The base colours come from .streamlit/config.toml. This file adds:
 
     1. APP_NAME and the colours of the charts (the same family as the theme),
-    2. apply_style(): CSS that Streamlit has no setting for,
+    2. apply_style(): CSS that Streamlit has no setting for (and, on the start
+       page, the app name in place of the sidebar),
     3. small text helpers used on every screen (top_line, hint, group_title, source_tag),
     4. style_chart(): the same quiet look for every Plotly chart.
 
@@ -54,6 +55,13 @@ SURFACE = "#16171A"                     # a slightly lighter area on the page
 PAGE_TOP = "40px"
 SIDEBAR_HEADER = "3.75rem"
 NAME_LIFT = "8px"
+
+# The start page has no sidebar. It draws the app name on its own, at exactly the place
+# where the sidebar shows it on all other pages, so the name does not move when the user
+# opens a part of the app and the sidebar appears. Measured in the browser: the text of
+# the name in the sidebar starts 32 px from the left and 47 px from the top of the window.
+LOGO_LEFT = "32px"
+LOGO_TOP = "47px"
 
 
 # ---------------------------------------------------------------------------
@@ -200,6 +208,10 @@ hr {{ border-color: {LINE}; margin: 1.6rem 0; }}
 [data-baseweb="tag"], [data-tag] {{ background: rgba(255, 255, 255, 0.08) !important; color: {TEXT} !important; }}
 [data-baseweb="tag"] span, [data-tag] span {{ color: {TEXT} !important; }}
 
+/* No link icons next to the headings (Streamlit adds one that changes the address of the
+   page, e.g. to "#value-a-listed-company"). app.py also turns them off with anchor=False. */
+[data-testid="stHeaderActionElements"] {{ display: none !important; }}
+
 /* Our own small text elements (see the helpers below). Streamlit gives every text
    paragraph its own size and no margin, so our rules name the text container too
    (a more specific rule wins). Spacing on a 4px scale. */
@@ -239,12 +251,34 @@ HIDE_OLD_PAGE = """
 """
 
 
-def apply_style(new_page=False):
+# Extra rules for the start page ("home"): no sidebar and no button to open it, the
+# content a little narrower and starting below the app name, and the app name itself
+# (fixed at LOGO_LEFT / LOGO_TOP, in the same size, weight and colour as in the sidebar).
+HOME_PAGE = f"""
+<style>
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
+[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapseButton"] {{
+    display: none !important;
+}}
+.block-container {{ max-width: 1100px; padding-top: 136px; }}
+.abv-home-logo {{
+    position: fixed; left: {LOGO_LEFT}; top: {LOGO_TOP}; z-index: 999991;
+    font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.6; color: {TEXT};
+}}
+</style>
+<div class="abv-home-logo">{APP_NAME}</div>
+"""
+
+
+def apply_style(new_page=False, home=False):
     """Hand the CSS to the browser. Called once at the top of app.py.
-    new_page=True: the user just went to another page, so hide the old page at once."""
+    new_page=True: the user just went to another page, so hide the old page at once.
+    home=True: the start page, without the sidebar (see HOME_PAGE)."""
     css = CSS
     if new_page:
         css = css + HIDE_OLD_PAGE
+    if home:
+        css = css + HOME_PAGE
     st.markdown(css, unsafe_allow_html=True)
 
 

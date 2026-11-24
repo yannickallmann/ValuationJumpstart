@@ -22,7 +22,7 @@ st.session_state is a dict that survives the reruns. We keep in it:
     last_page       the (screen, step) of the last run, to notice a page change
 
 THE FLOW (one step after the other)
-    home       "What is a company worth?" and three choices
+    home       what the app does and three choices (no sidebar on this page)
     listed     choose a company  >  check the assumptions  >  the valuation
     private    type in the numbers  >  check the assumptions  >  the valuation
     screener   say what you look for, then the companies that fit
@@ -34,7 +34,9 @@ HOW TO READ THIS FILE
     1.-4. at the top: page settings, what is remembered, which page the user is on
     the navigation functions (the buttons only change what is remembered)
     show_sidebar(): the app name, the three parts, the steps of the open part,
-                    and the Data box at the bottom (ui/data_update.py)
+                    and the Data box at the bottom (ui/data_update.py).
+                    Not on the start page: there ui/style.py draws only the app name,
+                    at the same place.
     show_valuation(): the tabs of the last step
     5. at the bottom: the screens "home", "listed", "private" and "screener"
 
@@ -90,7 +92,7 @@ if screen == "private":
 #    for the buttons in the other files.
 new_page = st.session_state["last_page"] != (screen, step)
 st.session_state["last_page"] = (screen, step)
-apply_style(new_page)
+apply_style(new_page, home=screen == "home")
 forget_old_results()      # new data or models on disk -> load them again
 
 STEP_NAMES = {1: "Company", 2: "Assumptions", 3: "Valuation"}
@@ -106,6 +108,19 @@ def open_page(screen, step=None):
     st.session_state["screen"] = screen
     if step is not None:
         st.session_state[screen + "_step"] = step
+
+
+def start_new_company():
+    """The button "Choose a company" on the start page: the listed flow starts fresh, at step 1
+    with an empty box. We also forget the box of ui/pick_company.py (key "listed_ticker"),
+    which would otherwise show the old company again, and its region filter.
+    (The sidebar link "Listed company" does not do this: it resumes where the user was.)"""
+    st.session_state["screen"] = "listed"
+    st.session_state["listed_step"] = 1
+    st.session_state["company_ticker"] = None
+    for key in ["listed_ticker", "region_filter"]:
+        if key in st.session_state:
+            del st.session_state[key]
 
 
 def choose_company(ticker):
@@ -224,24 +239,30 @@ def show_valuation(company, bars, error, private_inputs=None):
 
 
 # 5. Draw the sidebar first (it is quick), then the page the user is on.
-show_sidebar(screen, step)
+#    The start page has no sidebar: ui/style.py draws the app name there instead.
+if screen != "home":
+    show_sidebar(screen, step)
 
 # ---------------------------------------------------------------------------
 # Screen "home": what do you want to do?
 # ---------------------------------------------------------------------------
 
 if screen == "home":
-    top_line(APP_NAME)
-    st.title("What is a company worth?")
+    # anchor=False: no link icon next to the heading (it would change the address of the page).
+    st.title("A first valuation draft in seconds", anchor=False)
     # The problem the app solves (course requirement 1: the problem is stated).
-    hint("Analysts value a company with several methods and compare the results side by side in a "
-         "football field. A first draft of that takes hours in Excel. We jumpstart it: in a few seconds "
-         "we collect the figures, our machine-learning models suggest the revenue growth and the peer "
-         "multiple, and a DCF and an LBO turn them into a value. The draft is where your work starts, "
-         "not where it ends. You check every assumption and change it where you know better.")
+    hint("Valuing a company can be time-consuming, especially when the data has to be processed, "
+         "peers have to be found, growth has to be forecast, models have to be built and everything "
+         "has to be brought together on one clean page. To solve this, we built " + APP_NAME + ". "
+         "In a few seconds it collects the figures, our machine-learning models suggest the revenue "
+         "growth and the peer multiple, and a DCF and an LBO turn them into a value, all on one "
+         "football field. It is a first draft: you check every assumption and change it where you "
+         "know better.")
     st.space(32)
 
     # The three choices: (screen to open, title, description, button text).
+    # "Choose a company" starts a new company (start_new_company); the other two
+    # open their part where the user left it.
     choices = [
         ("listed", "Value a listed company",
          "Pick one of about 3,200 US, European and Swiss companies. We prepare a first draft, "
@@ -262,17 +283,20 @@ if screen == "home":
     for column, (target, title, description, button_text) in zip(columns, choices):
         with column:
             with st.container(border=True, height=170):
-                st.subheader(title)
+                st.subheader(title, anchor=False)
                 hint(description)
             # Not indigo: none of the three is THE next step, so none gets the accent colour.
-            st.button(button_text, key=f"home_{target}", on_click=open_page, args=(target,),
-                      width="stretch")
+            if target == "listed":
+                st.button(button_text, key=f"home_{target}", on_click=start_new_company,
+                          width="stretch")
+            else:
+                st.button(button_text, key=f"home_{target}", on_click=open_page, args=(target,),
+                          width="stretch")
 
     st.space(32)
     # Where the data comes from: see the tooltip of "Data as of ..." at the bottom of the sidebar.
-    hint("The data is saved in the project, so nothing is downloaded while you use the app (unless you "
-         "start an update at the bottom of the sidebar). This is a university project: the results are "
-         "a first draft for learning, not investment advice.")
+    hint("The data is saved in the project, so nothing is downloaded while you use the app. This is a "
+         "university project: the results are a first draft for learning, not investment advice.")
 
 # ---------------------------------------------------------------------------
 # Screen "listed": company -> assumptions -> valuation
@@ -284,7 +308,7 @@ elif screen == "listed":
 
     # --- Step 1: which company? ------------------------------------------------------
     if step == 1:
-        st.title("Which company do you want to value?")
+        st.title("Which company do you want to value?", anchor=False)
         company = pick_company()
         st.space(16)
         # "Continue" is always there, so the user sees what comes next. It stays grey
@@ -300,7 +324,7 @@ elif screen == "listed":
     # --- Step 2: the assumptions ---------------------------------------------------------
     elif step == 2:
         company = company_of(st.session_state["company_ticker"])
-        st.title(f"Assumptions for {company['name']}")
+        st.title(f"Assumptions for {company['name']}", anchor=False)
         assumptions_page(company)
         st.space(16)
         col_back, col_next, _ = st.columns([1, 1, 4])
@@ -313,7 +337,7 @@ elif screen == "listed":
         company = company_of(st.session_state["company_ticker"])
         # The title on the left, the two buttons on the right, each as wide as its text.
         header = st.container(horizontal=True, vertical_alignment="center")
-        header.title(company["name"], width="stretch")
+        header.title(company["name"], anchor=False, width="stretch")
         header.button("Other company", on_click=open_page, args=("listed", 1))
         header.button("All assumptions", on_click=open_page, args=("listed", 2))
 
@@ -349,7 +373,7 @@ elif screen == "private":
     # --- Step 2: the assumptions ---------------------------------------------------------
     elif step == 2:
         company, private_inputs = stored_private_company()
-        st.title(f"Assumptions for {company['name']}")
+        st.title(f"Assumptions for {company['name']}", anchor=False)
         assumptions_page(company)
         st.space(16)
         col_back, col_next, _ = st.columns([1, 1, 4])
@@ -362,7 +386,7 @@ elif screen == "private":
         company, private_inputs = stored_private_company()
         # The title on the left, the two buttons on the right, each as wide as its text.
         header = st.container(horizontal=True, vertical_alignment="center")
-        header.title(company["name"], width="stretch")
+        header.title(company["name"], anchor=False, width="stretch")
         header.button("Change figures", on_click=open_page, args=("private", 1))
         header.button("All assumptions", on_click=open_page, args=("private", 2))
 

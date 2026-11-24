@@ -16,7 +16,8 @@ HOW TO READ THIS FILE
        page, so they are easy to test.
     4. The boxes: name_boxes(), description_boxes(), criterion_card(),
        banks_card(), result_count().
-    5. The page: render() in numbered steps, then show_result() for the table.
+    5. The page: render() in numbered steps, then show_result() for the table
+       and company_card() for the company the user clicked.
 
 The page:
     1. title and one line
@@ -27,8 +28,10 @@ The page:
        its boxes stay, greyed out, so the limits are kept for later.
        All cards have the same size; a switched-on card is tinted indigo.
     4. the result: "128 companies match" in big, the button "Change columns",
-       the table (click a column title to sort, click a row to choose a
-       company) and below it the button "Value this company".
+       the table (click a column title to sort). Nothing is chosen at the
+       start. A click on any cell of a row chooses that company: below the
+       table a card shows its name, sector, industry and full business
+       description, with the button "Value this company".
     5. at the very bottom, folded: "How the screener works"
 
 Description search: every company description was turned into a vector of
@@ -42,6 +45,8 @@ criteria are empty for banks and insurers, and switching one of them on
 leaves them out. All other criteria (P/E, P/B, ROE, ...) work for them.
 The card "Leave out banks and insurers" removes them from the result.
 """
+
+import html
 
 import numpy as np
 import pandas as pd
@@ -158,7 +163,10 @@ PAGE_CSS = f"""
 .scr-coverage {{ display: block; text-align: right; white-space: nowrap; font-size: 0.75rem; color: {GREY}; cursor: help; line-height: 22px; }}
 /* 4. A little air between the intro line and the first boxes. */
 .st-key-screen_intro {{ margin-bottom: 8px; }}
-/* 5. The big count of the result. */
+/* 5. The card of the clicked company: a light indigo frame. */
+.st-key-screen_chosen {{ background: rgba(94, 106, 210, 0.06); border-color: rgba(94, 106, 210, 0.6) !important; }}
+.st-key-screen_chosen p {{ margin-bottom: 4px; }}
+/* 6. The big count of the result. */
 .scr-hero {{ margin: 24px 0 4px 0; }}
 .scr-hero-line {{ display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }}
 .scr-hero-number {{ font-size: 3.4rem; font-weight: 600; color: {TEXT}; letter-spacing: -0.03em; line-height: 1; }}
@@ -189,6 +197,9 @@ def screening_table():
 
     table = companies[["ticker", "name", "region", "sector", "industry"]].copy()
     table["is_bank"] = is_bank
+    # For the card of the clicked company (not a column of the table).
+    table["country"] = companies["country"]
+    table["description"] = companies["business_summary"]
 
     # Market cap, price, net income and debt are all in the same currency (the
     # currency of the annual report), so the ratios below need no conversion.
@@ -460,7 +471,8 @@ def render():
     # --- 1. One line (the details are folded away at the bottom of the page) -----------
     with st.container(key="screen_intro"):
         hint(f"Find companies in our database of {len(table):,} listed companies by their figures or by a "
-             "description of their business. Click a row in the result to value that company.")
+             "description of their business. Click a company in the result to read what it does and to "
+             "value it.")
 
     # --- 2. Which companies? (all optional: empty means all) ------------------------------
     search, regions, sectors, industries = name_boxes(table)
@@ -529,7 +541,7 @@ def render():
 
 
 def show_result(found, active, chosen, with_similarity):
-    """The table of the matching companies and, below it, the button "Value this company".
+    """The table of the matching companies and, below it, the card of the clicked company.
 
     chosen: the columns the user picked.
     """
@@ -561,23 +573,51 @@ def show_result(found, active, chosen, with_similarity):
                                                                format=number_format(criterion))
     shown = found[shown_columns].reset_index(drop=True)
 
-    # 3. The table. "single-row-required": exactly one row is always chosen (the first one
-    #    at the start), shown with a round marker. A click on another row chooses it;
-    #    Streamlit then runs the page again and tells us its position in our table.
+    # 3. The table. "single-cell": a click on any cell chooses its row (the cell gets a
+    #    blue frame). There is no marker column and nothing is chosen at the start.
+    #    Streamlit then runs the page again and tells us the cell (row position, column).
+    #    No key: when the table changes (other criteria), the click is forgotten.
     event = st.dataframe(shown, hide_index=True, width="stretch", height=460, column_config=column_config,
-                         on_select="rerun", selection_mode="single-row-required")
-
-    # 4. Below the table: the chosen company and the button to value it.
-    selected_rows = event.selection.rows
-    position = 0
-    if selected_rows and selected_rows[0] < len(shown):
-        position = selected_rows[0]
-    row = shown.iloc[position]
-    col_name, col_button = st.columns([2, 1], vertical_alignment="center")
-    with col_name:
-        hint(f"Chosen: <b>{row['name']}</b> ({row['ticker']}). Click another row to choose it.")
-    with col_button:
-        st.button("Value this company", type="primary", on_click=open_company, args=(row["ticker"],),
-                  width="stretch")
+                         on_select="rerun", selection_mode="single-cell")
     st.caption("Click a column title to sort. Figures of the last 12 months or the last fiscal year, "
                "prices of the last update of our database.")
+
+    # 4. Below the table: the clicked company, or a short line while nothing is clicked.
+    position = None
+    cells = event.selection.get("cells", [])
+    if cells and cells[0][0] < len(shown):
+        position = cells[0][0]
+    if position is None:
+        hint("Click a company in the table to read what it does and to value it.")
+        return
+    ticker = shown.iloc[position]["ticker"]
+    company_card(found[found["ticker"] == ticker].iloc[0])
+
+
+def company_card(row):
+    """The card of the clicked company: name, sector and industry, the full business
+    description and the button "Value this company". row: one row of the screening table."""
+    name = html.escape(str(row["name"]))
+    where = []
+    for value in [row["sector"], row["industry"]]:
+        if isinstance(value, str) and value:
+            where.append(value)
+    # The home country of the company (e.g. "Ireland" for a company of our Europe region).
+    if isinstance(row["country"], str) and row["country"]:
+        where.append(row["country"])
+    else:
+        where.append(row["region"])
+    description = row["description"]
+    if not isinstance(description, str) or not description.strip():
+        description = "We have no business description for this company."
+    # A "$" would start a formula in Streamlit's markdown, so it is escaped.
+    description = description.strip().replace("$", "\\$")
+
+    with st.container(border=True, key="screen_chosen"):
+        col_name, col_button = st.columns([2, 1], vertical_alignment="center")
+        with col_name:
+            st.markdown(f"<p><b>{name}</b> ({html.escape(row['ticker'])})</p>", unsafe_allow_html=True)
+            hint(html.escape(", ".join(where)))
+        col_button.button("Value this company", type="primary", on_click=open_company, args=(row["ticker"],),
+                          width="stretch", key="screen_value")
+        st.markdown(description)

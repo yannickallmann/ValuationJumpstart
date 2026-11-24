@@ -20,6 +20,9 @@ HOW TO READ THIS FILE
                              one table each, as a pandas DataFrame
     3. load_metadata()       information about the last update (a dictionary)
     4. latest_risk_free_rate()  the newest 10-year yield as a decimal number
+    5. mark_dual_listings()  one company listed on two exchanges (e.g. Amrize in
+                             Zurich and New York) counts only once; used by
+                             load_companies() and by process.py
 """
 
 import json
@@ -41,8 +44,15 @@ def read_current_file(file_name):
 
 
 def load_companies():
-    """One row per company: prices, market cap, EV, revenue, EBITDA, ratios, flags."""
-    return read_current_file("companies.csv")
+    """One row per listing: prices, market cap, EV, revenue, EBITDA, ratios, flags.
+
+    A company with two listings (a second share class or a second exchange) has
+    two rows; only one of them has is_primary_listing = True (see
+    mark_dual_listings below and mark_primary_listings in process.py).
+    """
+    companies = read_current_file("companies.csv")
+    # Files made before mark_dual_listings existed do not have these marks yet.
+    return mark_dual_listings(companies)
 
 
 def load_financials():
@@ -129,3 +139,65 @@ def latest_risk_free_rate(series_id="DGS10"):
     if series.empty:
         raise ValueError(f"Series {series_id} not found in macro.csv")
     return series["value"].iloc[-1] / 100
+
+
+# ---------------------------------------------------------------------------
+# One company listed on two exchanges
+# ---------------------------------------------------------------------------
+
+# Shorter descriptions are left alone: two short texts could be the same by chance.
+MIN_DESCRIPTION_LENGTH = 200
+
+
+def is_in_an_index(source_index):
+    """True if a listing is in at least one stock index (S&P, STOXX 600, SPI), not only
+    in one of the screeners. source_index is e.g. "STOXX 600; Yahoo screener"."""
+    for part in str(source_index).split(";"):
+        part = part.strip()
+        if part and part != "nan" and "screener" not in part.lower():
+            return True
+    return False
+
+
+def mark_dual_listings(companies):
+    """Mark the second listing of a company that is listed on two exchanges.
+
+    Some companies are in our list twice under slightly different names, e.g.
+    Amrize (AMRZ.SW "Amrize AG" in Zurich, AMRZ "Amrize Ltd" in New York) or
+    Cosmo (COPN.SW in Zurich, COPN.VI in Vienna). mark_primary_listings() in
+    process.py only catches the SAME name. So we also treat rows with the same
+    business description, word for word, as one company, and keep one of them
+    as the primary listing:
+      1. a listing that is in a stock index before one that only comes from a
+         screener (the screeners bring in the listings on other exchanges; for
+         Amrize and Cosmo this keeps the home exchange, Zurich)
+      2. then the larger market cap in US dollars
+    The other rows get is_primary_listing = False and are not used for
+    multiples, exactly like a second share class. Nothing is deleted: the rows
+    stay in the table, but the app shows only the primary listing and the
+    models and peer medians count the company once.
+    """
+    if "is_primary_listing" not in companies.columns or "business_summary" not in companies.columns:
+        return companies
+    companies = companies.copy()
+
+    # 1. The candidates: primary listings with a long enough description.
+    description = companies["business_summary"].fillna("").astype(str).str.strip()
+    is_primary = companies["is_primary_listing"] == True
+    long_enough = description.str.len() >= MIN_DESCRIPTION_LENGTH
+    candidates = companies[is_primary & long_enough]
+
+    # 2. Groups of rows with the same description; all but the best one are marked.
+    for _, group in candidates.groupby(description[candidates.index]):
+        if len(group) < 2:
+            continue
+        ranking = pd.DataFrame({
+            "in_an_index": group["source_index"].map(is_in_an_index),
+            "market_cap_usd": group["market_cap_usd"].fillna(0),
+        }).sort_values(["in_an_index", "market_cap_usd"], ascending=False)
+        secondary = ranking.index[1:]
+        companies.loc[secondary, "is_primary_listing"] = False
+        for column in ["usable_for_multiples", "usable_for_ev_revenue"]:
+            if column in companies.columns:
+                companies.loc[secondary, column] = False
+    return companies

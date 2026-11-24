@@ -18,9 +18,11 @@ per group of features: the WATERFALL chart.
 HOW TO READ THIS FILE
     render() builds the tab from top to bottom:
     1. THE PEERS: the switch "Similar companies / Same industry", the peer
-       table and the buttons "Edit peers" / "Reset to the ML model's peers"
-       (show_peer_section). In edit mode the SAME table stays, only its
-       "Use" ticks become clickable, and a company can be added.
+       table and the buttons "Edit peers" / "Reset to the ML model's peers" /
+       "Business descriptions" (show_peer_section). In edit mode the SAME
+       table stays, only its "Use" ticks become clickable, and a company can
+       be added. "Business descriptions" opens a small window with the full
+       description of every peer (the table only has room for the start).
     2. THE MAP of the most similar companies (show_peer_map). It always shows
        the current peers, the peers the user added (green) and the model's
        peers the user removed (hollow circles).
@@ -333,6 +335,7 @@ def show_peer_section(company, result, metric, editing, distances):
     button_row = st.container(horizontal=True, vertical_alignment="bottom")
     col_main = button_row.container(width="content")
     col_reset = button_row.container(width="content")
+    col_texts = button_row.container(width="content")
     col_pick = button_row.container(width="stretch")
     col_add = button_row.container(width="content")
     reset_help = "Forget your changes and use the peers our ML model picks."
@@ -343,6 +346,8 @@ def show_peer_section(company, result, metric, editing, distances):
     if reset:
         remove_own_peers(ticker)
         st.rerun()
+    with col_texts:
+        show_peer_descriptions(rows, universe)
 
     if not editing:
         if col_main.button("Edit peers", key="peer_edit_start", icon=":material/edit:"):
@@ -372,6 +377,25 @@ def show_peer_section(company, result, metric, editing, distances):
         save_own_peers(company, current, metric)
         st.rerun()
     return current, numbers
+
+
+def show_peer_descriptions(rows, universe):
+    """Button "Business descriptions": a small window with the full business description
+    of every peer of the table, with its number (as in the table and on the map),
+    name and ticker. The table itself stays the same in view and edit mode."""
+    with st.popover("Business descriptions", icon=":material/description:"):
+        for number, peer_ticker in enumerate(rows, start=1):
+            name = peer_ticker
+            description = None
+            if peer_ticker in universe.index:
+                name = universe.loc[peer_ticker, "name"]
+                description = universe.loc[peer_ticker].get("business_summary")
+            st.markdown(f"**{number}. {name}** ({peer_ticker})")
+            if isinstance(description, str) and description.strip():
+                # A "$" would start a formula in Streamlit's markdown, so it is escaped.
+                st.markdown(description.strip().replace("$", "\\$"))
+            else:
+                hint("We have no business description for this company.")
 
 
 def peer_table(rows, unticked, universe, distances, metric_name, metric):
@@ -428,8 +452,8 @@ def show_table(table, metric_name, key, editing):
                                                help="The number of the peer on the map."),
             "Business": st.column_config.TextColumn(
                 "Business", width="medium",
-                help="The start of the business description. Move the mouse over the peer on the map "
-                     "below to read more."),
+                help="The start of the business description. Click \"Business descriptions\" below "
+                     "the table to read all of it."),
             metric_name: st.column_config.NumberColumn(format="%.1fx"),
             "EBITDA margin": st.column_config.NumberColumn(format="percent"),
             "Revenue growth (1y)": st.column_config.NumberColumn(format="percent"),

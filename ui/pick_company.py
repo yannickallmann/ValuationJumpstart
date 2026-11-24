@@ -7,6 +7,11 @@ pick_company.py - step 1 of the "listed company" screen: which company should be
 The box starts EMPTY: nothing is valued before the user has chosen a company.
 Typing in the box searches the list by name or ticker. The dict is handed to
 every tab, so all tabs show the same company.
+
+Each company is in the list once: a second share class (GOOG next to GOOGL)
+or a second listing on another exchange (AMRZ in New York next to AMRZ.SW in
+Zurich) is left out, see is_primary_listing in data_pipeline/process.py and
+data_pipeline/load_data.py. company_of() still finds every ticker.
 """
 
 import streamlit as st
@@ -26,6 +31,8 @@ def company_of(ticker):
 def pick_company():
     """Show the region filter and the company list; return the chosen company (dict) or None."""
     companies = load_companies()
+    # Each company once: only its primary listing (see the top of this file).
+    companies = companies[companies["is_primary_listing"] == True]
     col_region, col_company = st.columns([1, 3])
 
     # 1. Optional region filter: makes the list of about 3,200 companies shorter.
