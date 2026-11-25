@@ -8,6 +8,20 @@ Without caching, the database would be read from disk again each time, which
 makes the app slow. The decorator @st.cache_data remembers the result of a
 function for each input: the first call (e.g. for "AAPL") computes it, every
 later call with the same input gets the saved copy instantly.
+
+The app itself computes nothing: every number comes from the other folders
+(data_pipeline/, ml/, valuation/). This file is the one bridge to them.
+
+HOW TO READ THIS FILE
+    forget_old_results()      clears the cache when new data or models are on disk
+    load_... / fiscal_year_   the database and the fiscal-year figures
+    growth_forecast() ...     results of the ML growth model (Growth tab)
+    peer_multiple() ...       results of the ML peer model (Multiples tab), the
+                              user's own peers and own business description
+    valuation_bars()          all bars of the football field (one call per company
+                              and set of assumptions)
+    default_assumptions()     the baselines of the assumptions (ui/assumptions.py)
+    private_...               the same for a private company (typed-in figures)
 """
 
 import json
@@ -280,6 +294,8 @@ def valuation_bars(ticker, assumptions, _progress):
     be valued at all (e.g. no revenue in the database), else None.
     The first call takes some seconds (the database and the ML models are
     loaded); later calls with the same ticker and assumptions are instant.
+    show_spinner=False: no extra loading message here, because app.py already
+    shows its own status box with the steps.
     """
     try:
         return football_field(ticker, assumptions=assumptions, progress=_progress), None

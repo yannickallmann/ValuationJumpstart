@@ -9,7 +9,7 @@ primaryColor = "#5E6AD2"                 # accent: main buttons, sliders, active
 backgroundColor = "#0F1011"              # page
 secondaryBackgroundColor = "#191A1D"     # input boxes
 textColor = "#E6E7E9"
-font = "sans serif"
+font = "sans serif"                      # fallback only: ui/style.py loads the font Inter with CSS and uses it everywhere
 
 [client]
 toolbarMode = "minimal"                  # hides Streamlit's developer menu

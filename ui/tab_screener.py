@@ -431,7 +431,7 @@ def open_company(ticker):
 
     st.session_state remembers values between two runs of the app; the
     app (app.py) then shows the "listed company" flow with this company chosen
-    (the same three values as choose_company() in app.py sets, plus the screen).
+    (the same two values as choose_company() in app.py sets, plus the screen).
     """
     st.session_state["screen"] = "listed"
     st.session_state["company_ticker"] = ticker

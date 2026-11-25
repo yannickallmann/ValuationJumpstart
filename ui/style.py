@@ -14,7 +14,9 @@ The base colours come from .streamlit/config.toml. This file adds:
     1. APP_NAME and the colours of the charts (the same family as the theme),
     2. apply_style(): CSS that Streamlit has no setting for (and, on the start
        page, the app name in place of the sidebar),
-    3. small text helpers used on every screen (top_line, hint, group_title, source_tag),
+    3. small text helpers used on every screen (top_line, hint, group_title).
+       source_tag is not used any more: the assumptions page has its own
+       clickable tags (info_tag in ui/assumptions.py),
     4. style_chart(): the same quiet look for every Plotly chart.
 
 CSS = "cascading style sheets", the language that tells a browser how a web
@@ -68,6 +70,10 @@ LOGO_TOP = "47px"
 # 2. CSS
 # ---------------------------------------------------------------------------
 
+# The font Inter is loaded from Google Fonts by the browser when the app opens (the
+# @import line below), so it needs an internet connection. Without one, the browser
+# uses the next font of the list (e.g. Segoe UI or Helvetica): the app still works,
+# it only looks slightly different.
 CSS = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
@@ -304,7 +310,7 @@ def group_title(text):
     st.markdown(f'<p class="abv-group">{text}</p>', unsafe_allow_html=True)
 
 
-# Kept for the screener page (same look as a group title).
+# An old name of group_title. Not used any more (the screener calls group_title itself).
 section_label = group_title
 
 

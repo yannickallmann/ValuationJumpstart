@@ -42,6 +42,10 @@ first (a "callback", on_change / on_click) that stores the new own value.
 Then, when the page is drawn, every box and slider is set from the stored
 values. So the stored values are the only truth, and what the user sees can
 never disagree with what is computed.
+One exception: the valuation never uses more "Years at this growth" than
+"Forecast years" (valuation/dcf.py takes the smaller of the two). The sliders
+keep the two consistent, but on the assumptions page the user can type a larger
+number; the box then shows it, while the DCF uses the number of forecast years.
 """
 
 import pandas as pd
@@ -55,6 +59,7 @@ from ui.style import ACCENT_LIGHT, GREY, LINE, TEXT, group_title, hint
 # ---------------------------------------------------------------------------
 # One entry per assumption:
 #   key       name in the assumptions dict of the valuation (valuation/dcf.py, lbo.py)
+#   group     the heading it is shown under on the assumptions page (see GROUPS below)
 #   label     what the user sees
 #   unit      "pct" (shown in percent, stored as a decimal), "x" (a multiple),
 #             "beta" (a plain number) or "years" (whole years)
@@ -578,7 +583,7 @@ def assumption_sliders(company, keys, place=None):
             current = min(current, high)
         with column:
             # The slider always shows the stored value. (Setting it here, before the slider
-            # is drawn, also moves it back after "Back to baseline" or a change on the
+            # is drawn, also moves it back after "Reset to baseline" or a change on the
             # assumptions page.)
             slider_key = f"slider_{place}_{company['ticker']}_{key}"
             st.session_state[slider_key] = current

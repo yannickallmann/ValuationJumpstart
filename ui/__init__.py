@@ -12,6 +12,8 @@ screener) and calls the functions of the files here:
     assumptions.py          the assumptions: baselines with their source, the page
                             to change them, and the sliders on the result tabs
     style.py                colours, CSS and small text helpers (the look)
+    data_update.py          the Data box at the bottom of the sidebar: how old the
+                            data is, and the menu that downloads new data
 
 The result of a valuation is shown in tabs, one file per tab:
 

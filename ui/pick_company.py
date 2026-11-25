@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic, Claude Opus 5.5).
+# Reviewed and adapted by the project team.
 """
 pick_company.py - step 1 of the "listed company" screen: which company should be valued?
 
@@ -37,7 +39,8 @@ def pick_company():
 
     # 1. Optional region filter: makes the list of about 3,200 companies shorter.
     #    key=...: Streamlit keeps the choice in st.session_state under this
-    #    name, and the screener can set it ("Open the valuation" button).
+    #    name, so the "Choose a company" button on the start page can reset it
+    #    (start_new_company in app.py).
     region = col_region.selectbox("Region", REGIONS, key="region_filter",
                                   help="If you want a shorter list, show only the companies of one region.")
     if region != "All":
@@ -53,6 +56,10 @@ def pick_company():
     if "listed_ticker" in st.session_state and st.session_state["listed_ticker"] not in tickers:
         del st.session_state["listed_ticker"]
     # Coming back to this step: show the company that was chosen before.
+    # Why this is needed: Streamlit forgets the value of a box as soon as the box is not
+    # on the page (in steps 2 and 3 it is not drawn). The chosen company itself is kept
+    # in "company_ticker" (see app.py), so we put it back into the box from there. This
+    # also shows a company that was opened from the screener ("Value this company").
     if "listed_ticker" not in st.session_state and st.session_state.get("company_ticker") in tickers:
         st.session_state["listed_ticker"] = st.session_state["company_ticker"]
     # index=None: the box starts empty and shows the placeholder text.

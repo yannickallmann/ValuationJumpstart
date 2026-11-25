@@ -1,7 +1,7 @@
 # AI notice: Created with the assistance of Claude Code (Anthropic, Claude Opus 5.5).
 # Reviewed and adapted by the project team.
 """
-tab_multiples.py - the "Multiples (ML)" tab: peer median and ML-adjusted peer multiple.
+tab_multiples.py - the "Multiples" tab: peer median and ML-adjusted peer multiple.
 
 Uses the peer model of the project (ml/predict_peer.py, explained in
 docs/ml_peer_adjustment.md). The idea of a "comps" valuation: similar listed
@@ -226,6 +226,9 @@ def show_warnings(result, metric):
         st.warning(warning)
     # Only when the model itself recommends EV/Revenue (negative EBITDA), not
     # e.g. for banks, where no EV multiple fits.
+    # Careful: we recognise that warning by its words "EV/Revenue instead" (the text of
+    # adjusted_multiple in ml/predict_peer.py). If that text is reworded there, this tip
+    # silently disappears, so change both places together.
     if metric == "ev_ebitda" and any("EV/Revenue instead" in w for w in result.get("warnings") or []):
         st.info("Tip: switch to **EV/Revenue** below the map. It also works when the EBITDA is negative.")
 
@@ -596,6 +599,9 @@ def show_peer_map(company, map_result, distances, text_weight, has_description, 
     # 4. The dashed line: all points with the same distance as the furthest peer of the
     #    similarity search, text_weight x text distance + (1 - text_weight) x financial
     #    distance = furthest.
+    #    The sector penalty is left out: the map has only two axes (description and
+    #    figures). With the current models the penalty is 0, so the line is exact; if a
+    #    retraining chooses a penalty above 0, the line is only an approximation.
     model_peers = map_result["peers"]
     furthest = 0.0
     for peer in model_peers:
@@ -891,6 +897,10 @@ def show_explanation(metric, peer_method):
     closer_share = closer / 100 if is_number(closer) else None
 
     with st.expander("How does the model work in general?"):
+        # The test results below are read from the report, so they stay correct after a
+        # retraining. Only "about 18,700 company-years" is typed in: the EV/EBITDA rows of
+        # the training run (models/peer_models_report.json, "ev_ebitda" -> "rows": 18,678).
+        # Please update it when the models are retrained on new data.
         st.markdown(
             f"""
 **The peers.** "Similar companies" are the companies whose business

@@ -18,8 +18,14 @@ st.session_state is a dict that survives the reruns. We keep in it:
     listed_step      the step inside "listed" (1, 2 or 3), private_step the same
     company_ticker   the listed company the user chose
     private_form     the numbers the user typed in for a private company
-    assumptions      the user's own assumption values, per company
-    last_page       the (screen, step) of the last run, to notice a page change
+    assumptions      the user's own assumption values, per company (ticker -> dict)
+    peers            the user's own peer list from the Multiples tab, per company
+                     (ticker -> list of tickers; set in ui/tab_multiples.py)
+    last_page        the (screen, step) of the last run, to notice a page change
+A private company has no ticker, so its assumptions and peers are stored under
+the stand-in ticker "PRIVATE" (see stored_private_company() in ui/private_company.py).
+The files in ui/ keep a few more keys of their own, e.g. "listed_ticker" and
+"region_filter" for the company list of ui/pick_company.py.
 
 THE FLOW (one step after the other)
     home       what the app does and three choices (no sidebar on this page)
@@ -350,6 +356,12 @@ elif screen == "listed":
         # All bars are computed once. While this runs, the status box lists the
         # steps, so the user sees what takes the time. (A valuation the app has
         # already computed is shown at once.)
+        # - st.empty() is a placeholder: loading.empty() afterwards removes the
+        #   status box again, so it does not stay above the tabs.
+        # - _progress=st.write prints each step into the status box. The leading
+        #   underscore tells st.cache_data not to use this argument for the cache
+        #   (a function cannot be compared); only ticker and assumptions decide
+        #   whether a stored result can be reused (see valuation_bars in ui/data.py).
         loading = st.empty()
         with loading.status(f"Valuing {company['name']} ...", expanded=True):
             bars, error = valuation_bars(company["ticker"], assumptions, _progress=st.write)
