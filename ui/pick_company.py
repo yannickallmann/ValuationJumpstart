@@ -68,8 +68,8 @@ def pick_company():
     #    this app (EV/EBITDA, DCF of free cash flows) do not fit them.
     if company.get("is_bank_or_insurance"):
         st.warning(
-            "This is a bank or insurer. Our enterprise value multiples and our cash flow "
-            "DCF don't really fit banks and insurers, and we trained our ML models without "
-            "them, so please don't rely on the results for this company."
+            "This is a financial company (a bank, insurer, lender or investment holding). Our "
+            "enterprise value multiples and our cash flow DCF don't really fit such companies, and "
+            "we trained our ML models without them, so please don't rely on the results for it."
         )
     return company

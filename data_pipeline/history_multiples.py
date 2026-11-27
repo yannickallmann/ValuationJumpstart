@@ -303,7 +303,7 @@ def build_multiples_history(history, companies, prices_monthly, splits, fx_rates
         company = company_by_ticker.loc[ticker]
         years = years.sort_values("fiscal_year", ascending=False)  # new -> old
         trading_currency = company["trading_currency"]
-        is_bank = process.is_bank_or_insurance(company["industry"])
+        is_bank = process.is_bank_or_insurance(company["industry"], ticker)   # with the ticker lists
         is_primary_listing = bool(company["is_primary_listing"])
         has_sector = not pd.isna(company["sector"])
 

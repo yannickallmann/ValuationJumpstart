@@ -12,12 +12,12 @@ All settings (folders, waiting times, thresholds, URLs) are in `config.py`.
 From the project folder, with the virtual environment active:
 
 ```
-python -m data_pipeline.update                    # full update, ~3,500 tickers (~3,230 companies), about 2.5-3 hours (+15 min SEC without cache)
+python -m data_pipeline.update                    # partial update, ~3,500 tickers (~3,230 companies): about 1 h (up to 1.5 h), reuses the downloads of the last 7 days
 python -m data_pipeline.update --limit 30         # quick test with ~30 companies spread over the regions
 python -m data_pipeline.update --tickers AAPL,NESN.SW,ULVR.L    # only these tickers
 python -m data_pipeline.update --limit 30 --tickers AAPL        # sample + these tickers
 python -m data_pipeline.update --regions US,Switzerland         # only some regions
-python -m data_pipeline.update --force-refresh    # ignore the cache, download everything again
+python -m data_pipeline.update --force-refresh    # full update: ignore the cache, download everything again (4 to 6 h)
 python -m data_pipeline.tickers                   # only refresh data/tickers/universe_snapshot.csv
 python -m data_pipeline.sec_edgar AAPL MSFT JNJ   # test the SEC download for a few US tickers (uses data/sec_cache)
 python -m data_pipeline.validate                  # re-run the checks on data/staging by hand
@@ -41,12 +41,13 @@ cache, so the run continues where it stopped.
 | Step | File | What it does |
 |---|---|---|
 | 1 | `tickers.py` | Reads the member lists of S&P 500 / 400 / 600, STOXX Europe 600 and SPI from Wikipedia and builds the Yahoo ticker of each company (e.g. `NESN.SW`). Adds the European mid and small caps from Yahoo's stock screener ("Yahoo screener") and the large US companies that are in no S&P index ("Yahoo screener US"), see below. If a page or the screener fails, the rows of that source from `data/tickers/universe_snapshot.csv` are used. Duplicates (e.g. Swiss companies in STOXX 600 and SPI) are merged. |
-| 2 | `download.py` | For each ticker downloads `info` and the three annual statements from Yahoo Finance and saves them in `data/raw_cache/<ticker>.json`. Pauses between tickers, waits longer when Yahoo says "too many requests". Also downloads 20 years of monthly prices and the stock splits (`actions=True`, same request) in batches of 100 tickers (tickers without prices are asked again one by one, because Yahoo's parallel request leaves out some tickers without an error), and the monthly prices of the three market indices used for beta (one request). |
+| 2 | `download.py` | For each ticker downloads `info` and the three annual statements from Yahoo Finance and saves them in `data/raw_cache/<ticker>.json`. Pauses between tickers, waits longer when Yahoo says "too many requests". Also downloads 20 years of monthly prices and the stock splits (`actions=True`, same request) in batches of 100 tickers (tickers without prices are asked again one by one, because Yahoo's parallel request leaves out some tickers without an error), and the monthly prices of the three market indices used for beta (one request; if Yahoo gives nothing for an index, its old prices from `data/current/index_prices_monthly.csv` are reused with a warning, so the companies of that region keep their beta). |
 | 3 | `sec_edgar.py` | Long annual history (10-15+ years) of the **US** companies from SEC EDGAR, see below. Keeps a reduced copy per company in `data/sec_cache/CIK<number>.json`. If this step fails, the update still continues (see "SEC EDGAR step"). |
 | 4 | `macro.py` | Downloads 10-year government bond yields from FRED (risk-free rate for the DCF) and FX rates from Yahoo. If a FRED series fails, the old values from `data/current/macro.csv` are reused (with a warning). |
 | 5 | `process.py` | Builds the clean tables from the raw caches and writes them to `data/staging/`. Our own beta is calculated here (`beta.py`), the historic multiples in `history_multiples.py`. |
 | 6 | `validate.py` | Quality checks on `data/staging/`. Errors block the update, warnings do not. |
-| 7 | `update.py` | Only if there are no errors: `data/current` is moved to `data/backups/<date_time>` (the newest 3 backups are kept) and `data/staging` becomes `data/current`. If there are errors, `data/current` is not touched and `data/staging` is kept so you can look at it. |
+| 7 | `update.py` | Only if there are no errors: `data/current` is moved to `data/backups/<date_time>` (the newest 3 backups are kept; if an old backup cannot be deleted, this is only a warning) and `data/staging` becomes `data/current`. If there are errors, `data/current` is not touched and `data/staging` is kept so you can look at it. |
+| 8 | `gdp.py`, `analysts.py` | Extras outside the checked database, run after step 7: economic growth from the IMF (`data/gdp_growth.csv`) and the analyst consensus (`data/analyst_consensus.csv`: price targets from the download cache, revenue estimates downloaded again, about 20-30 minutes). If the revenue estimates of a company cannot be downloaded, its old estimates are kept (with their own date). If this step fails, the update is still a success (a warning in the log). |
 
 Log files of each run are in `data/logs/`.
 
@@ -124,7 +125,7 @@ free, no API key needed.
   restated later, the value of the newest report is used.
 * XBRL tag -> our column: dictionaries `DURATION_ITEMS` (income statement,
   cash flow) and `INSTANT_ITEMS` (balance sheet) in `sec_edgar.py`. Several
-  tags per column; the first one with a value wins (for revenue: the largest),
+  tags per column; the first one with a value wins (for revenue: see `revenue_by_year()` below),
   decided per company **and
   year** (many companies switched from `SalesRevenueNet` to
   `RevenueFromContractWithCustomer...` around 2018).
@@ -205,7 +206,7 @@ free, no API key needed.
 | enterprise_value | EV = market_cap + total_debt - cash + minority_interest. The value of the whole business for shareholders and lenders. We compute it ourselves, because Yahoo's value mixes currencies for some companies |
 | revenue_ttm, ebitda_ttm | Revenue and EBITDA of the last twelve months (TTM). Fallback: latest annual value |
 | ebit, net_income | EBIT (latest annual), net income (TTM, fallback annual) |
-| revenue_growth_1y, revenue_cagr_3y | Revenue growth of the last fiscal year and average growth over 3 years (from annual statements) |
+| revenue_growth_1y, revenue_cagr_3y | Revenue growth of the last fiscal year and average growth over 3 years (from annual statements). Only consecutive fiscal years count (300 to 430 days apart); with a gap the value is empty |
 | ebitda_margin | EBITDA / revenue |
 | net_debt_to_ebitda | (debt - cash) / EBITDA, only if EBITDA > 0 |
 | debt_to_equity, roe, roa | Debt / equity, net income / equity (return on equity), net income / total assets |
@@ -223,7 +224,7 @@ free, no API key needed.
 | market_cap_usd, enterprise_value_usd, revenue_usd | In US dollars |
 | business_summary, website | Company description from Yahoo |
 | data_date | Date the raw data was downloaded |
-| is_bank_or_insurance | Yahoo industry contains "Bank" or "Insurance". EV/EBITDA is not meaningful for them |
+| is_bank_or_insurance | A financial company (bank, insurer, lender, broker with a bank-like balance sheet, investment holding): the industry and ticker lists in the block "FINANCIAL COMPANIES" of `process.py`, else the industry contains "Bank" or "Insurance". Insurance brokers are not financial; V, MA and PYPL are not either. EV/EBITDA, EV/Revenue and a DCF are not meaningful for them (428 primary listings) |
 | has_positive_ebitda | EBITDA > 0 |
 | ev_ebitda_plausible | 0 < EV/EBITDA <= 100 (`EV_EBITDA_MAX`) |
 | usable_for_multiples | Not a bank/insurer, positive EBITDA, plausible multiple, market cap, EV and sector present, main share class. Only these rows are used for industry EV/EBITDA multiples and should be used for ML training of EV/EBITDA |
@@ -268,7 +269,7 @@ How the SEC columns are built (differences to Yahoo):
 
 | Column | SEC tags (first available) / rule |
 |---|---|
-| revenue | the LARGEST of `Revenues`, `RevenueFromContractWithCustomerExcludingAssessedTax`, `...IncludingAssessedTax`, `SalesRevenueNet`, `SalesRevenueGoodsNet`, `SalesRevenueServicesNet` (some companies use `Revenues` for a small part of their revenue, so "first tag wins" would be wrong here) |
+| revenue | `revenue_by_year()` in `sec_edgar.py` (changed 27 Nov 2026; before, the largest tag won, which counted excise taxes for e.g. BF-B, TAP, STZ and mixed gross and net revenue): 1. tag order `Revenues`, `...ExcludingAssessedTax`, the three `SalesRevenue...` tags, `...IncludingAssessedTax` last; 2. a tag below half of another tag in the same year is a sub-total and is ignored; 3. if "including tax" is smaller than "excluding tax", the smaller one is used; 4. one main tag per company (the first with a value in the newest year), other tags only fill missing years; 5. at a tag change the two tags must agree within 10%, otherwise the older years get no revenue (no fake growth). SEC revenue is within +-10% of Yahoo for 97.9% of US non-financial companies |
 | ebit | `OperatingIncomeLoss`; if missing: pretax income + interest expense (like Yahoo's EBIT) |
 | ebitda | ebit + depreciation_amortization (no EBITDA tag at the SEC) |
 | net_income | `NetIncomeLoss`, `ProfitLoss` |
@@ -561,7 +562,7 @@ How the pipeline grew, in order, and which problem each step solved:
   number: the code was rewritten so that it reads more like a notebook. Every
   file now starts with a "HOW TO READ THIS FILE" map (numbered steps ->
   function names), small helper functions that were used only once were moved
-  into their caller as commented steps (e.g. the seven steps of
+  into their caller as commented steps (e.g. the steps of
   `update.run_steps`, the eight steps of `process.build_tables`), and list
   comprehensions, nested functions and one-line if/else were replaced by plain
   loops. Removed: the unused setting `MARKET_INDEX_NAMES` and fallbacks for
@@ -587,9 +588,15 @@ How the pipeline grew, in order, and which problem each step solved:
 
 ## Known limitations
 
+* Debt and cash: today's enterprise value uses Yahoo's total debt (with leases) and total cash (with short-term investments); the history uses the balance sheet of each year (SEC debt without operating leases). The median difference is about 1%, and the ML target compares a company with its peers of the same year, so most of it cancels out.
+* Some SEC revenue cannot be cleaned with a tag rule: MO (only one tag, incl. excise tax), RSG, restated companies (GFF, SWX, GEF), SUPN (the SEC maps it to the combined Supernus/Indivior filer) and NBIS (its history up to 2021 is Yandex).
+* Beta: stock returns include dividends, the US and EU index returns do not. Measured effect: about 0.003 on a beta after the peer median, far below the estimation noise.
+
 * Yahoo Finance is not an official data source: values can be missing, late or
   occasionally wrong (e.g. a wrong unit for some UK price months).
-* Yahoo blocks too many requests. A full run takes about 2.5-3 hours; it may
+* Yahoo blocks too many requests. A partial update (with the cache of the
+  last 7 days) takes about 1 h (up to 1.5 h), of which about 25 minutes are
+  the analyst estimates; a full download from scratch takes 4 to 6 h and may
   need to be started several times (the cache makes this cheap).
 * Index members are taken from Wikipedia today, so the universe has
   survivorship bias (companies that left an index are not in the history).

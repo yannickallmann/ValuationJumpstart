@@ -198,8 +198,9 @@ def show_notes(company, bars, currency, current_ev):
     hint(f"Enterprise values in {currency}, the reporting currency of the company. {market_text}"
          f"The black tick on each bar is our base case; hover over a bar to see how we computed it.")
     if company.get("is_bank_or_insurance"):
-        st.warning("Our enterprise value methods don't make sense for banks and insurers. They are "
-                   "usually valued with other methods, for example price / book value.")
+        st.warning("Our enterprise value methods don't make sense for financial companies (banks, "
+                   "insurers, lenders, investment holdings). They are usually valued with other "
+                   "methods, for example price / book value or the sum of their holdings.")
         return
     # The warnings. Several bars can have the same warning (e.g. the two DCF bars):
     # it is shown once, with the names of all bars it belongs to.

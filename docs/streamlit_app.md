@@ -201,7 +201,7 @@ about 10 minutes.
 
 If `pip` is not found, write `python -m pip install -r requirements.txt`
 (Mac: `python3 -m pip ...`). If the terminal shows many
-`InconsistentVersionWarning` messages, run `pip install scikit-learn==1.9.1`.
+`InconsistentVersionWarning` messages, another scikit-learn version is installed: run `pip install -r requirements.txt` again (it pins the versions we used, Python 3.13).
 
 ## How Streamlit works (in short)
 
@@ -242,10 +242,11 @@ From top to bottom (redesign of 24 Nov 2026):
   and a small "Update" menu (`st.popover`, `ui/data_update.py`). In it the
   user picks
   * Partial update: `python -m data_pipeline.update`, reuses the downloads
-    of the last 7 days, about 1 to 1.5 hours (our runs of 23 Nov took
-    13 to 89 minutes, plus 20 to 30 minutes for the analyst estimates);
+    of the last 7 days, about 1 hour (up to 1.5 hours, including about
+    25 minutes for the analyst estimates);
   * Full update: `python -m data_pipeline.update --force-refresh`, downloads
-    everything again, about 3 to 3.5 hours;
+    everything again, 4 to 6 hours (it may need restarts after Yahoo
+    blocks us);
 
   and presses "Start". The update runs as a separate process; the box then
   shows "Full update running since 14:05", the last line of its output and
@@ -329,10 +330,10 @@ terminal value) or a market standard (equity risk premium, LBO debt).
 |---|---|
 | `app.py` | The frame: the screens and steps (see above), the buttons between them, and step 3: computes the bars once (`valuation_bars`) and hands them to the tab files |
 | `ui/__init__.py` | Marks `ui/` as a package and lists the tab files |
-| `ui/style.py` | The look: `APP_NAME`, chart colours, CSS (incl. the sidebar and `HIDE_OLD_PAGE`), small text helpers (`top_line`, `hint`, `group_title`, `source_tag`), `style_chart` |
+| `ui/style.py` | The look: `APP_NAME`, chart colours, CSS (incl. the sidebar and `HIDE_OLD_PAGE`), small text helpers (`top_line`, `hint`, `group_title`), `style_chart` |
 | `ui/data_update.py` | The Data box at the bottom of the sidebar: date of the data, "Update" menu (partial or full), status of a running update |
 | `ui/data.py` | Loads the company database, the fiscal-year figures, the growth forecast and the peer multiple per company, the two model reports, the bars of the football field (`valuation_bars`, `private_valuation_bars`) and the baseline assumptions per company, each only once (`@st.cache_data`) |
-| `ui/assumptions.py` | The list of assumptions with their sources; `assumptions_page(company)` (step 2), `assumption_sliders(company, keys)` (the sliders on the tabs), `changed_assumptions(company)` (the list on the Football Field tab) |
+| `ui/assumptions.py` | The list of assumptions with their sources; `assumptions_page(company)` (step 2), `assumption_sliders(company, keys)` (the sliders on the tabs), `current_value(company, key)` (the value used now) |
 | `ui/formatting.py` | Turns numbers into readable text, used by all tabs: `fmt_money` (e.g. "USD 478.8 bn"), `fmt_pct`, `fmt_multiple` (e.g. "18.5x"), `money_scale` (billions or millions for chart axes), `is_number`; missing values become "n/a" |
 | `ui/pick_company.py` | `pick_company()`: region filter + company list (step 1); `company_of(ticker)`: one row of `companies.csv` as a dict |
 | `ui/private_company.py` | The form for a private company, `stored_private_company()`, and the Inputs tab |

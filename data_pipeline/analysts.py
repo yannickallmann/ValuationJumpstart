@@ -12,7 +12,9 @@ who follow the company think? Yahoo Finance shows a summary (the consensus):
    that download.py saved), so they need no new download.
 2. REVENUE ESTIMATES: the revenue growth the analysts expect for the current
    fiscal year and the next one. These are NOT in the cache, so we download
-   them (one Yahoo request per company, about 20-30 minutes for all).
+   them (one Yahoo request per company, about 20-30 minutes for all). If the
+   request of a company fails or is empty (e.g. Yahoo blocks us), we keep its
+   old estimates from the last file, with their own estimates_date.
 
 Both are saved in data/analyst_consensus.csv, one row per company:
     ticker
@@ -109,25 +111,38 @@ def build_analyst_table(with_estimates=True, progress=print):
     tickers = list(load_data.load_companies()["ticker"])
     old_estimates = {}
     if ANALYST_FILE.exists():
-        # Keep the old revenue estimates: used when only the targets are updated.
+        # Keep the old revenue estimates: used when only the targets are updated,
+        # and for every company whose new download fails.
         old = pd.read_csv(ANALYST_FILE)
         estimate_columns = [c for c in old.columns if c.startswith("revenue_") or c == "estimates_date"]
         for _, row in old.iterrows():
             old_estimates[row["ticker"]] = {column: row[column] for column in estimate_columns}
 
     rows = []
+    kept_old = 0     # companies whose old revenue estimates we keep (download failed or empty)
     for number, ticker in enumerate(tickers, start=1):
         row = {"ticker": ticker}
         row.update(price_targets_from_cache(ticker))
+        old_row = old_estimates.get(ticker, {})
         if with_estimates:
-            row.update(download_revenue_estimates(ticker))
+            estimates = download_revenue_estimates(ticker)
             time.sleep(PAUSE_SECONDS)
+            # If Yahoo blocks us or gives nothing, keep the old estimates of
+            # this company (with their own estimates_date, so the app shows
+            # how old they are) instead of losing them.
+            if not estimates and pd.notna(old_row.get("estimates_date")):
+                estimates = old_row
+                kept_old += 1
+            row.update(estimates)
         else:
-            row.update(old_estimates.get(ticker, {}))
+            row.update(old_row)
         rows.append(row)
         if with_estimates and number % SAVE_EVERY == 0:
             pd.DataFrame(rows).to_csv(PARTIAL_FILE, index=False)
             progress(f"{number} of {len(tickers)} companies done")
+    if with_estimates:
+        progress(f"Revenue estimates: new download failed or empty for {kept_old} companies "
+                 f"that had estimates before, their old estimates were kept")
     table = pd.DataFrame(rows)
     table.to_csv(ANALYST_FILE, index=False)
     if PARTIAL_FILE.exists():

@@ -51,8 +51,10 @@ HOW TO READ THIS FILE
                                   historic multiples (see history_multiples.py)
     8. build_sector_multiples()   typical multiples per sector / industry
        beta.build_sector_betas()  typical beta per sector / industry
-    At the top of the file are the list of Yahoo labels (FINANCIAL_ITEMS) and
-    small helpers for numbers (to_number, is_missing, safe_divide, first_number).
+    At the top of the file are the list of Yahoo labels (FINANCIAL_ITEMS), the
+    lists that decide which companies are financial companies (block
+    "FINANCIAL COMPANIES", used by is_bank_or_insurance()) and small helpers
+    for numbers (to_number, is_missing, safe_divide, first_number).
 """
 
 import logging
@@ -64,6 +66,7 @@ import pandas as pd
 import config
 from data_pipeline import beta, download, history_multiples, load_data
 from data_pipeline.macro import main_currency
+from ml import growth_features as gf
 
 logger = logging.getLogger(__name__)
 
@@ -117,6 +120,136 @@ FINANCIALS_COLUMNS = ["ticker", "fiscal_year_end", "currency"] + list(FINANCIAL_
 FINANCIALS_HISTORY_COLUMNS = (
     ["ticker", "fiscal_year", "fiscal_year_end", "currency"] + list(FINANCIAL_ITEMS.keys()) + ["source"]
 )
+
+
+# ---------------------------------------------------------------------------
+# FINANCIAL COMPANIES (column is_bank_or_insurance), see is_bank_or_insurance()
+#
+# For banks, insurers, lenders and investment holdings, debt and deposits are
+# their "raw material", not financing, and their EBITDA has no meaning. So we
+# do not use EV/EBITDA, EV/Revenue or a DCF for them (they are valued with
+# P/E, P/B and dividends). The column keeps its old name is_bank_or_insurance,
+# but it means "financial company" in this wider sense.
+#
+# The rule, in this order:
+#   1. a ticker in NOT_FINANCIAL_TICKERS    -> not financial
+#   2. a ticker in FINANCIAL_TICKERS        -> financial
+#   3. an industry in NOT_FINANCIAL_INDUSTRIES -> not financial
+#   4. an industry in FINANCIAL_INDUSTRIES, or any other industry with
+#      "bank" or "insurance" in its name ("Banks - Regional", "Insurance -
+#      Life", ...)                          -> financial
+#   5. everything else                      -> not financial
+# Industries are Yahoo's industry names. Ticker lists checked in Nov 2026.
+# ---------------------------------------------------------------------------
+
+FINANCIAL_INDUSTRIES = {
+    "Banks - Diversified": "banks",
+    "Banks - Regional": "banks",
+    "Mortgage Finance": "mortgage lenders and building societies",
+    "Financial Conglomerates": "groups of banks, insurers and brokers",
+    "REIT - Mortgage": "lend money for property and earn interest",
+    "Credit Services": "consumer lenders and card issuers (payment companies: see NOT_FINANCIAL_TICKERS)",
+}
+
+NOT_FINANCIAL_INDUSTRIES = {
+    "Insurance Brokers": "earn commissions and fees, carry no insurance risk: EV/EBITDA works",
+}
+
+# Companies of other industries (mostly "Capital Markets" and "Asset
+# Management") that are clearly financial companies.
+FINANCIAL_TICKERS = {
+    # Brokers, market makers and banks under another industry name
+    "IBKR": "online broker, balance sheet full of client money",
+    "VIRT": "market maker, trades with its own balance sheet",
+    "FLOW.AS": "market maker, trades with its own balance sheet",
+    "SNEX": "broker-dealer and clearing house",
+    "GS": "investment bank with a bank licence",
+    "MS": "investment bank with a bank licence",
+    "JEF": "investment bank with a trading balance sheet",
+    "SCHW": "broker with a bank",
+    "SF": "broker with a bank",
+    "RJF": "broker with a bank",
+    "FTK.DE": "online broker with a bank licence",
+    "SAVE.ST": "online broker with a bank licence",
+    "SQN.SW": "online broker with a bank licence",
+    "XTB.WA": "online broker, balance sheet full of client money",
+    "INVP.L": "Investec, a bank",
+    "INVR.L": "Investec, a bank",
+    "NTRS": "custody bank",
+    "STT": "custody bank",
+    "BAER.SW": "private bank",
+    "VONN.SW": "private bank",
+    "R4.MC": "bank",
+    "RAT.L": "wealth manager with a bank licence",
+    "KBCA.BR": "holding of shares of the bank KBC",
+    # Insurers under another industry name
+    "PFG": "life insurer and pension provider",
+    "CRBG": "life insurer",
+    "EQH": "life insurer",
+    "LGEN.L": "life insurer",
+    "MNG.L": "life insurer",
+    "STJ.L": "wealth manager, its accounts contain the clients' insurance funds",
+    "QLT.L": "wealth manager, its accounts contain the clients' insurance funds",
+    # Lenders under another industry name
+    "FIGR": "lender",
+    "HASI": "lends to and invests in climate projects",
+    "BUR.L": "litigation finance, invests in law suits",
+    "ARCC": "business development company (a fund that lends)",
+    "BXSL": "business development company (a fund that lends)",
+    "MAIN": "business development company (a fund that lends)",
+    "OBDC": "business development company (a fund that lends)",
+    # Investment holdings and listed funds: valued on their net asset value
+    "INVE-B.ST": "investment holding",
+    "INDU-C.ST": "investment holding",
+    "LATO-B.ST": "investment holding",
+    "LUND-B.ST": "investment holding",
+    "KINV-A.ST": "investment holding",
+    "BURE.ST": "investment holding",
+    "CRED-A.ST": "investment holding",
+    "ORES.ST": "investment holding",
+    "SVOL-A.ST": "investment holding",
+    "NAVIGO-PREF.ST": "investment holding",
+    "EXO.AS": "investment holding",
+    "HAL.AS": "investment holding",
+    "REINA.AS": "investment holding",
+    "GBLB.BR": "investment holding",
+    "SOF.BR": "investment holding",
+    "BREB.BR": "investment holding",
+    "GIMB.BR": "investment holding",
+    "PEUG.PA": "investment holding",
+    "MF.PA": "investment holding",
+    "RF.PA": "investment holding",
+    "FMONC.PA": "investment holding",
+    "CBDG.PA": "investment holding",
+    "TIP.MI": "investment holding",
+    "PEHN.SW": "investment holding",
+    "IPO.L": "investment holding",
+    "3IN.L": "listed fund",
+    "BHMG.L": "listed fund",
+    "BIPS.L": "listed fund",
+    "FGEN.L": "listed fund",
+    "GCP.L": "listed fund",
+    "HAN.L": "listed fund",
+    "HFEL.L": "listed fund",
+    "HVPE.L": "listed fund",
+    "INPP.L": "listed fund",
+    "MNTS.L": "listed fund",
+    "RICA.L": "listed fund",
+    "SYNC.L": "listed fund",
+}
+
+# Companies of a financial industry that are NOT financial companies.
+NOT_FINANCIAL_TICKERS = {
+    "V": "payment network, lends no money",
+    "MA": "payment network, lends no money",
+    "PYPL": "payments; loans are a small part of the business",
+    "WU": "money transfer",
+    "EDEN.PA": "meal vouchers and payment services",
+    "HYQ.DE": "software platform for mortgage brokers",
+    "MOL.MI": "online loan broker and outsourcing services",
+    "EZPW": "pawn shops, valued like a retailer",
+    "FCFS": "pawn shops, valued like a retailer",
+}
 
 
 # ---------------------------------------------------------------------------
@@ -289,14 +422,42 @@ def revenue_growth(years):
 
     CAGR (compound annual growth rate) = the average yearly growth rate:
     (revenue now / revenue 3 years ago) ^ (1/3) - 1
+
+    Only CONSECUTIVE fiscal years count: two fiscal year ends must be about
+    one year apart (300-430 days, gf.is_consecutive, the same check as in the
+    growth model). We start at the newest year with revenue and go back one
+    year at a time; a missing year stops the walk. So:
+      - growth_1y needs the year just before the newest one, otherwise NaN
+        (before, a missing year made a 2-year growth look like 1 year).
+      - cagr_3y needs 3 consecutive years before the newest one (4 years in
+        a row), otherwise NaN.
     """
-    revenues = [row["revenue"] for row in years if not is_missing(row["revenue"])]
+    # Step 1: the years with revenue, as (fiscal year end, revenue), old -> new.
+    dated_revenues = []
+    for row in years:
+        if not is_missing(row["revenue"]):
+            dated_revenues.append((pd.Timestamp(row["fiscal_year_end"]), row["revenue"]))
+
+    # Step 2: walk back from the newest year as long as the years are consecutive.
+    chain = []  # revenues, new -> old
+    if dated_revenues:
+        chain.append(dated_revenues[-1][1])
+    position = len(dated_revenues) - 1
+    while position > 0 and len(chain) < 4:
+        later_date = dated_revenues[position][0]
+        earlier_date, earlier_revenue = dated_revenues[position - 1]
+        if not gf.is_consecutive(earlier_date, later_date):
+            break
+        chain.append(earlier_revenue)
+        position = position - 1
+
+    # Step 3: the growth rates.
     growth_1y = np.nan
     cagr_3y = np.nan
-    if len(revenues) >= 2 and revenues[-2] > 0:
-        growth_1y = revenues[-1] / revenues[-2] - 1
-    if len(revenues) >= 4 and revenues[-4] > 0 and revenues[-1] > 0:
-        cagr_3y = (revenues[-1] / revenues[-4]) ** (1 / 3) - 1
+    if len(chain) >= 2 and chain[1] > 0:
+        growth_1y = chain[0] / chain[1] - 1
+    if len(chain) >= 4 and chain[3] > 0 and chain[0] > 0:
+        cagr_3y = (chain[0] / chain[3]) ** (1 / 3) - 1
     return growth_1y, cagr_3y
 
 
@@ -318,7 +479,9 @@ def average_ratio(years, numerator_column, denominator_column, sign=1):
 
 
 def effective_tax_rate(years):
-    """Tax paid / profit before tax over the last years (only profitable years).
+    """Income tax expense (tax_provision, from the income statement; not the
+    tax actually paid in cash) / profit before tax over the last years (only
+    profitable years).
 
     Clipped to a realistic range, because one-off effects can give strange values.
     """
@@ -353,14 +516,24 @@ def currency_factor(from_currency, to_currency, fx_rates):
     return from_usd / to_usd
 
 
-def is_bank_or_insurance(industry):
-    """Banks and insurers are valued differently (debt and deposits are their
-    "raw material", not financing), so EV/EBITDA makes no sense for them.
+def is_bank_or_insurance(industry, ticker=None):
+    """True for a financial company: bank, insurer, lender, broker with a
+    bank-like balance sheet or investment holding. EV/EBITDA, EV/Revenue and
+    a DCF make no sense for them. The rule and the lists are in the block
+    "FINANCIAL COMPANIES" at the top of this file.
 
-    Yahoo industries look like "Banks - Regional" or "Insurance - Life"; both
-    belong to the sector "Financial Services".
+    Without a ticker (e.g. a private company) only the industry counts.
     """
-    text = str(industry or "").lower()
+    if ticker in NOT_FINANCIAL_TICKERS:
+        return False
+    if ticker in FINANCIAL_TICKERS:
+        return True
+    industry_name = str(industry or "")
+    if industry_name in NOT_FINANCIAL_INDUSTRIES:
+        return False
+    if industry_name in FINANCIAL_INDUSTRIES:
+        return True
+    text = industry_name.lower()
     return "bank" in text or "insurance" in text
 
 
@@ -459,7 +632,7 @@ def build_company_row(universe_row, raw, years, fx_rates):
     # usable_for_ev_revenue  EV/Revenue can be used. Needs only revenue > 0, so
     #                        it also covers loss-making companies (negative
     #                        EBITDA), e.g. young growth companies.
-    bank_or_insurance = is_bank_or_insurance(industry)
+    bank_or_insurance = is_bank_or_insurance(industry, raw["ticker"])
     has_positive_ebitda = bool(ebitda_ttm > 0)
     ev_ebitda_plausible = bool(not is_missing(ev_ebitda) and 0 < ev_ebitda <= config.EV_EBITDA_MAX)
     ev_revenue_plausible = bool(not is_missing(ev_revenue) and 0 < ev_revenue <= config.EV_REVENUE_MAX)
@@ -669,7 +842,9 @@ def mark_primary_listings(companies):
     the same business, so counting both would put the company twice into peer
     medians and ML training. We keep both rows (the app can show either), but
     only the main one is used for medians and models:
-      1. the share class that is in more indices (e.g. also in the STOXX 600)
+      1. the share class with more entries in source_index, the list of
+         sources that brought it into our universe (indices like the STOXX
+         600, but also "Yahoo screener"), separated by ";"
       2. if that is equal: the one with the larger market cap
     The second share class is also excluded from usable_for_multiples and
     usable_for_ev_revenue.

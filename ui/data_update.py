@@ -17,11 +17,12 @@ one of two kinds (the times are those of our own runs, see docs/data_pipeline.md
 
     Partial update   python -m data_pipeline.update
                      companies downloaded in the last 7 days come from the
-                     download cache; about 1 to 1.5 hours with the analyst
-                     estimates (IMF growth and analyst consensus, about 20-30
-                     minutes, run at the end of every update)
+                     download cache; about 1 hour (up to 1.5 hours), of which
+                     about 25 minutes are the analyst estimates (IMF growth
+                     and analyst consensus run at the end of every update)
     Full update      python -m data_pipeline.update --force-refresh
-                     everything is downloaded again; about 3 to 3.5 hours
+                     everything is downloaded again; 4 to 6 hours, and Yahoo
+                     may block us so that it has to be started again
 
 That is far too long to wait inside one click of a Streamlit button, so we
 start it as a SEPARATE Python process. The app keeps working with the old
@@ -57,8 +58,8 @@ running_update = {"process": None, "started": None, "full": False, "caches_clear
 # The two kinds of update and one short line each (the times of our own runs).
 PARTIAL = "Partial update"
 FULL = "Full update"
-UPDATE_TIMES = ["Reuses the downloads of the last 7 days. About 1 to 1.5 hours.",
-                "Downloads everything again. About 3 to 3.5 hours."]
+UPDATE_TIMES = ["Reuses the downloads of the last 7 days. About 1 hour (up to 1.5 hours).",
+                "Downloads everything again. 4 to 6 hours."]
 
 # Where the data comes from (the files in data_pipeline/). Shown when the mouse
 # is over "Data as of ...", so the pages themselves need not name the sources.

@@ -53,7 +53,8 @@ HOW TO READ THIS FILE
                                  (reduce_company_facts()) and save it in the cache
     4. build_rows()              turn the facts into one row per fiscal year.
                                  It uses annual_values() (income statement, cash
-                                 flow), instant_values() (balance sheet),
+                                 flow), revenue_by_year() (the revenue rule),
+                                 instant_values() (balance sheet),
                                  cover_page_shares() and total_debt_estimate().
     At the top of the file are the lists of XBRL tags for each of our columns.
 
@@ -88,22 +89,35 @@ logger = logging.getLogger(__name__)
 # when a new revenue accounting rule started in 2018). So for each column we
 # list several tags. The first tag that has a value is used - decided
 # separately for EVERY company AND year, otherwise we would get gaps.
-# Exception: for revenue we take the LARGEST value of the tags (see
-# LARGEST_VALUE_COLUMNS below).
+# Exception: revenue has its own, stricter rule (see revenue_by_year()).
 # Checked on AAPL, MSFT, JNJ, BRK-B, JPM, AAON, CALM and WDFC.
 # ---------------------------------------------------------------------------
+
+# Revenue tags in our order of preference (used by revenue_by_year()).
+# "Assessed tax" = taxes the company collects for the state, mainly excise
+# taxes on alcohol, tobacco and fuel. Our revenue is revenue WITHOUT them (as
+# in Yahoo), so the tag that includes them comes last.
+REVENUE_EXCLUDING_TAX_TAG = "RevenueFromContractWithCustomerExcludingAssessedTax"
+REVENUE_INCLUDING_TAX_TAG = "RevenueFromContractWithCustomerIncludingAssessedTax"
+REVENUE_TAGS = [
+    "Revenues",
+    REVENUE_EXCLUDING_TAX_TAG,
+    "SalesRevenueNet",
+    "SalesRevenueGoodsNet",
+    "SalesRevenueServicesNet",
+    REVENUE_INCLUDING_TAX_TAG,
+]
+# A revenue tag below this share of another revenue tag of the same year is a
+# sub-total, not the total revenue (Applied Industrial: "Revenues" = $20
+# million, but sales = $2.5 billion).
+REVENUE_SUBTOTAL_SHARE = 0.5
+# Two revenue tags "agree" if they differ by at most 10% (see tags_agree()).
+REVENUE_TAGS_AGREE_TOLERANCE = 0.10
 
 # Income statement and cash flow statement: values for a whole year
 # (a "duration" from the first to the last day of the fiscal year).
 DURATION_ITEMS = {
-    "revenue": [
-        "Revenues",
-        "RevenueFromContractWithCustomerExcludingAssessedTax",
-        "RevenueFromContractWithCustomerIncludingAssessedTax",
-        "SalesRevenueNet",
-        "SalesRevenueGoodsNet",
-        "SalesRevenueServicesNet",
-    ],
+    "revenue": REVENUE_TAGS,
     # EBIT = earnings before interest and taxes = operating income.
     "ebit": ["OperatingIncomeLoss"],
     # NetIncomeLoss = profit of the shareholders of the parent company.
@@ -135,7 +149,7 @@ DURATION_ITEMS = {
         "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
     ],
     # Only few companies report the total change in working capital as one
-    # number, so this column is mostly empty (see the comment in build_row).
+    # number, so this column is mostly empty (see the comment in build_rows).
     "change_in_working_capital": ["IncreaseDecreaseInOperatingCapital"],
 }
 
@@ -160,12 +174,6 @@ INSTANT_ITEMS = {
     "debt_current_total": ["DebtCurrent"],  # all debt due within one year
     "debt_short_term": ["ShortTermBorrowings", "CommercialPaper"],
 }
-
-# For these columns we do not take the first tag but the largest value of all
-# tags in a year. Reason: some companies use "Revenues" for a small part of
-# their revenue (e.g. Applied Industrial: "Revenues" = $20 million, but sales
-# = $2.5 billion). The total revenue is always the largest of these numbers.
-LARGEST_VALUE_COLUMNS = ["revenue"]
 
 # Fallback for the number of shares: the number on the cover page of the
 # 10-K (in the "dei" taxonomy). It is counted a few weeks AFTER the fiscal
@@ -467,19 +475,144 @@ def total_debt_estimate(balance, year_end):
     return add_up(long_term_noncurrent, long_term_current, short_term)
 
 
+def tags_agree(values, newer_tag, older_tag, change_date):
+    """True if two revenue tags give about the same revenue (at most
+    REVENUE_TAGS_AGREE_TOLERANCE apart) in the year closest to the change of
+    tag (change_date = the oldest year that used newer_tag) among the years
+    that have both tags. Also True if no year has both: then we cannot check.
+    values: {tag: {fiscal year end: value}}."""
+    closest_date = None
+    closest_days = None
+    for date in values[newer_tag]:
+        if date in values[older_tag]:
+            days = abs(days_between(change_date, date))
+            if closest_days is None or days < closest_days:
+                closest_date = date
+                closest_days = days
+    if closest_date is None:
+        return True
+    older_value = values[older_tag][closest_date]
+    if older_value <= 0:
+        return True
+    difference = abs(values[newer_tag][closest_date] / older_value - 1)
+    return difference <= REVENUE_TAGS_AGREE_TOLERANCE
+
+
+def revenue_by_year(facts):
+    """{fiscal year end: revenue} of one company, from its revenue tags.
+
+    Companies tag their revenue in different ways, and some tags include
+    things that are not revenue for us (excise taxes) or are only a part of
+    the revenue. The rule, in 5 steps:
+      1. Read every tag of REVENUE_TAGS (order of preference: "Revenues",
+         then "...ExcludingAssessedTax", the older "SalesRevenue..." tags, and
+         "...IncludingAssessedTax" (with excise taxes) last).
+      2. Sub-totals: in each year, a tag that is below half of another
+         revenue tag of that year is only a part of the revenue and is
+         ignored. (We compare with the tags WITHOUT excise taxes, because for
+         tobacco companies the excise taxes are more than half of the gross
+         revenue.)
+      3. Excise taxes: revenue without excise taxes can never be larger than
+         revenue with them. If a company reports both and the "including"
+         number is the smaller one, it mixed up the two tags (Molson Coors),
+         so we use the smaller number.
+      4. ONE main tag per company: the first tag (in the order above) that
+         has a value in the newest year. It is used in every year in which it
+         has a value. Only years without it take the first other tag that
+         has a value. Like this, a company does not jump between tags with
+         different definitions from year to year.
+      5. No fake growth when the tag changes: going back in time, when the
+         tag changes, the two tags must agree (at most 10% apart) in the
+         year closest to the change that both tags report. If they do
+         not, the older years measure something else (Brown-Forman before
+         2017: revenue WITH excise taxes; Worthington before its 2023
+         spin-off: the old, bigger company), so they get no revenue (they
+         stay empty; the other columns of these years are kept).
+    Before Nov 2026 we took the LARGEST of all tags, which counted excise
+    taxes as revenue for e.g. Brown-Forman (+29% vs. Yahoo) and Molson Coors.
+    """
+    # Step 1: {tag: {fiscal year end: value}} for every revenue tag.
+    values = {}
+    all_dates = set()
+    for tag in REVENUE_TAGS:
+        values[tag] = annual_values(facts, tag)
+        all_dates.update(values[tag].keys())
+    all_dates = sorted(all_dates)
+
+    # Step 2: per year, the tags that are not a sub-total: {date: {tag: value}}.
+    valid = {}
+    for date in all_dates:
+        largest = 0.0
+        for tag in REVENUE_TAGS:
+            if tag != REVENUE_INCLUDING_TAX_TAG and date in values[tag]:
+                largest = max(largest, values[tag][date])
+        valid[date] = {}
+        for tag in REVENUE_TAGS:
+            if date not in values[tag]:
+                continue
+            if largest > 0 and values[tag][date] < REVENUE_SUBTOTAL_SHARE * largest:
+                continue  # a sub-total
+            valid[date][tag] = values[tag][date]
+
+    # Step 3: "excluding tax" larger than "including tax"? Then the tags are mixed up.
+    for date in all_dates:
+        year = valid[date]
+        if REVENUE_EXCLUDING_TAX_TAG in year and REVENUE_INCLUDING_TAX_TAG in year:
+            if year[REVENUE_INCLUDING_TAX_TAG] < year[REVENUE_EXCLUDING_TAX_TAG]:
+                year[REVENUE_EXCLUDING_TAX_TAG] = year[REVENUE_INCLUDING_TAX_TAG]
+                values[REVENUE_EXCLUDING_TAX_TAG][date] = year[REVENUE_INCLUDING_TAX_TAG]
+
+    # Step 4: the main tag = the first tag with a value in the newest year.
+    main_tag = None
+    for date in reversed(all_dates):
+        if valid[date]:
+            for tag in REVENUE_TAGS:
+                if tag in valid[date]:
+                    main_tag = tag
+                    break
+            break
+
+    # Step 5: from the newest year back in time; stop where the tag changes
+    # to a tag that does not agree with the newer one.
+    revenue = {}
+    newer_tag = None
+    newer_date = None
+    for date in reversed(all_dates):
+        year = valid[date]
+        if not year:
+            continue
+        if main_tag in year:
+            tag = main_tag
+        else:
+            for candidate in REVENUE_TAGS:
+                if candidate in year:
+                    tag = candidate
+                    break
+        if newer_tag is not None and tag != newer_tag:
+            if not tags_agree(values, newer_tag, tag, newer_date):
+                break  # older years are not comparable: no revenue for them
+        revenue[date] = year[tag]
+        newer_tag = tag
+        newer_date = date
+    return revenue
+
+
 def build_rows(ticker, facts):
     """Build the rows (one per fiscal year) of one company from its reduced facts."""
     # Step 1: income statement and cash flow items. For each column:
     # {fiscal year end: value}, combined from all tags of the column.
+    # Revenue has its own rule (revenue_by_year); for all other columns the
+    # FIRST tag that has a value wins, separately for every year.
     yearly = {}
     for column, tags in DURATION_ITEMS.items():
+        if column == "revenue":
+            yearly[column] = revenue_by_year(facts)
+            continue
         combined = {}
         for tag in tags:
             for date, value in annual_values(facts, tag).items():
                 if date not in combined:
-                    combined[date] = value  # the FIRST tag that has a value wins
-                elif column in LARGEST_VALUE_COLUMNS and value > combined[date]:
-                    combined[date] = value  # revenue: the LARGEST value wins
+                    combined[date] = value
         yearly[column] = combined
 
     # Step 2: balance sheet items. For each column: {date: value}.

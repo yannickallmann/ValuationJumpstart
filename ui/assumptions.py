@@ -68,7 +68,7 @@ ASSUMPTIONS = [
     {"key": "start_growth", "group": "Revenue growth", "label": "Revenue growth, first years",
      "unit": "pct", "source": "ML growth model", "from_ml": True, "low": -10.0, "high": 30.0, "step": 0.1,
      "about": ("The average yearly revenue growth of the next 3 years that our machine-learning growth model "
-               "predicts. It learned from the history of about 3,200 listed companies how growth depends on "
+               "predicts. It learned from the history of about 2,700 listed companies how growth depends on "
                "past growth, size, margins, investment, debt, sector and interest rates. With only one year of "
                "revenue, we use the median growth of the sector instead."),
      "help": "Yearly revenue growth at the start of the forecast. Baseline: the 3-year forecast of our "
@@ -270,7 +270,7 @@ def has_baseline(baselines, assumption):
 
 
 # The look of the source tags: a small button with a thin frame, indigo for our ML models,
-# grey for the rest (the same look as source_tag in ui/style.py, but clickable). The
+# grey for the rest; a click opens a small window with the source. The
 # containers of the tags have keys that start with "abv_tag_" (ML: "abv_tag_ml_"); the
 # CSS finds them by that start. The container that holds this CSS is hidden, so it
 # takes no space on the page.
@@ -597,30 +597,3 @@ def assumption_sliders(company, keys, place=None):
         st.button("Reset to baseline", key=f"reset_{place}_{company['ticker']}", icon=":material/undo:",
                   on_click=reset_sliders, args=(company, keys), disabled=not changed_here,
                   help="Puts these sliders back to our baseline values.")
-
-
-# ---------------------------------------------------------------------------
-# For the football field tab: what did the user change?
-# ---------------------------------------------------------------------------
-
-def changed_assumptions(company):
-    """Lines of text for every own value: 'Equity risk premium: 6.5% (baseline 5.5%, Market standard)'."""
-    baselines = company_baselines(company)
-    if baselines is None:
-        return []
-    overrides = overrides_of(company)
-    lines = []
-    for assumption in ASSUMPTIONS:
-        key = assumption["key"]
-        if key not in overrides:
-            continue
-        text = f"{assumption['label']}: {as_text(to_shown(overrides[key], assumption), assumption)}"
-        if has_baseline(baselines, assumption):
-            text += (f" (baseline {as_text(to_shown(baselines[key], assumption), assumption)}, "
-                     f"{assumption['source']})")
-        lines.append(text)
-    # The peers the user picked in the Multiples tab (see ui/tab_multiples.py).
-    own_peers = st.session_state.get("peers", {}).get(company["ticker"])
-    if own_peers:
-        lines.append(f"Peers: your own list of {len(own_peers)} companies instead of the model's")
-    return lines

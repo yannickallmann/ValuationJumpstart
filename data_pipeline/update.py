@@ -24,14 +24,14 @@ none, their Yahoo rows are used. Both cases are reported as warnings.
 The Streamlit app calls run_update() from its "Update data" button.
 From the command line (in the project folder):
 
-    python -m data_pipeline.update                       # full update (~2.5 hours)
+    python -m data_pipeline.update                       # partial update: about 1 h (up to 1.5 h)
     python -m data_pipeline.update --limit 30            # small test sample
     python -m data_pipeline.update --regions US,Switzerland
     python -m data_pipeline.update --tickers AAPL,NESN.SW,ULVR.L
-    python -m data_pipeline.update --force-refresh       # ignore the cache
+    python -m data_pipeline.update --force-refresh       # full update, ignores the cache: 4 to 6 h
 
 HOW TO READ THIS FILE
-    The story is in run_steps(): read that function first, it is the seven
+    The story is in run_steps(): read that function first, it is the eight
     steps above from top to bottom. The other functions are:
     - main()                 reads the command line options, calls run_update()
     - run_update()           starts the log file, calls run_steps() and makes
@@ -345,8 +345,13 @@ def publish_staging():
         backups = sorted(backups)
         while len(backups) > config.BACKUPS_TO_KEEP:
             oldest = backups.pop(0)
-            shutil.rmtree(oldest)
-            logger.info("Deleted old backup %s", oldest.name)
+            # The new data is already live here, so a failed cleanup (e.g. a
+            # file that is open in Excel) must not count as a failed update.
+            try:
+                shutil.rmtree(oldest)
+                logger.info("Deleted old backup %s", oldest.name)
+            except Exception as error:
+                logger.warning("Could not delete the old backup %s (delete it by hand): %s", oldest, error)
 
 
 # ---------------------------------------------------------------------------
@@ -354,16 +359,17 @@ def publish_staging():
 # ---------------------------------------------------------------------------
 
 def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_time):
-    """The seven steps of the update. Returns an UpdateResult."""
+    """The eight steps of the update. Returns an UpdateResult."""
     progress_range["report"] = progress  # see step_progress() above
 
     # ----- Step 1: universe -------------------------------------------------
-    progress("Step 1/7: building the company list", 0.0)
+    progress("Step 1/8: building the company list", 0.0)
     full_universe, snapshot_used = tickers.build_universe()
     universe = select_tickers(full_universe, limit, regions, tickers_to_update)
     logger.info("Universe: %d tickers selected (snapshot used for: %s)", len(universe), snapshot_used or "none")
 
     # ----- Step 2: download company data and prices from Yahoo ---------------
+    progress("Step 2/8: downloading company data and prices from Yahoo Finance", 0.02)
     progress_range["start"] = 0.02
     progress_range["end"] = 0.70
     download_result = download.download_all(list(universe["ticker"]), force_refresh, step_progress)
@@ -385,19 +391,19 @@ def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_
     raw_index_prices = download.download_index_history(step_progress)
 
     # ----- Step 3: long annual history of US companies from SEC EDGAR --------
-    progress("Step 3/7: downloading the long annual history of US companies from SEC EDGAR", 0.78)
+    progress("Step 3/8: downloading the long annual history of US companies from SEC EDGAR", 0.78)
     progress_range["start"] = 0.78
     progress_range["end"] = 0.85
     sec_table, sec_warnings, sec_stats = download_sec_history(universe, force_refresh, step_progress)
 
     # ----- Step 4: interest rates and FX rates -------------------------------
-    progress("Step 4/7: downloading interest rates and FX rates", 0.85)
+    progress("Step 4/8: downloading interest rates and FX rates", 0.85)
     macro_table, macro_warnings = macro.download_macro()
     currencies = collect_currencies(universe)
     fx_table = macro.download_fx(currencies)
 
     # ----- Step 5: build the tables in a fresh staging folder ----------------
-    progress("Step 5/7: processing the data", 0.9)
+    progress("Step 5/8: processing the data", 0.9)
     if config.STAGING_DIR.exists():
         shutil.rmtree(config.STAGING_DIR)
     tables = process.build_tables(universe, raw_prices, fx_table, sec_table, raw_index_prices, raw_splits)
@@ -407,7 +413,7 @@ def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_
     process.save_tables(tables, config.STAGING_DIR)
 
     # ----- Step 6: check the new tables --------------------------------------
-    progress("Step 6/7: checking the data quality", 0.95)
+    progress("Step 6/8: checking the data quality", 0.95)
     report = validate.validate_staging(config.STAGING_DIR, config.CURRENT_DIR, len(universe))
     report["warnings"].extend(macro_warnings)
     report["warnings"].extend(sec_warnings)
@@ -424,12 +430,12 @@ def run_steps(limit, regions, force_refresh, progress, tickers_to_update, start_
         return UpdateResult(False, message, report)
 
     # ----- Step 7: the new data becomes the live database --------------------
-    progress("Step 7/7: replacing the database", 0.98)
+    progress("Step 7/8: replacing the database", 0.98)
     write_metadata(config.STAGING_DIR, universe, tables["companies"], download_result, report, start_time)
     publish_staging()
 
     # ----- Step 8: extras outside the checked database (optional) -----------
-    progress("Step 8: economic growth (IMF) and analyst consensus (about 20-30 minutes)", 0.99)
+    progress("Step 8/8: economic growth (IMF) and analyst consensus (about 20-30 minutes)", 0.99)
     try:
         gdp.update_gdp_file()
     except Exception as error:

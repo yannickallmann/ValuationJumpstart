@@ -47,6 +47,10 @@ to work in the future, so this is the skill we practised in this project.
 
 ## Setup
 
+You need Python 3.13 (we use 3.13.9). `requirements.txt` pins the exact
+package versions we tested with, including scikit-learn 1.9.1, with which the
+ML models in `models/` were saved, so nothing has to be pinned by hand.
+
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (Mac/Linux: source .venv/bin/activate)
@@ -66,7 +70,8 @@ app works without downloading anything). To refresh it from Yahoo Finance,
 SEC EDGAR (long history of US companies) and FRED:
 
 ```bash
-python -m data_pipeline.update                 # everything, takes 1.5-2 hours (+15 min for SEC without cache)
+python -m data_pipeline.update                 # partial update (reuses the downloads of the last 7 days): about 1 h (up to 1.5 h)
+python -m data_pipeline.update --force-refresh # full update, downloads everything again: 4 to 6 h
 python -m data_pipeline.update --limit 30      # quick test with 30 companies
 ```
 

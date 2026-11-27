@@ -50,6 +50,7 @@ from valuation import dcf
 # numbers are no longer in models/growth_model_report.json (that code was removed
 # when we simplified the training, see docs/ml_growth_model.md), so we copy them
 # from there: average error in percentage points.
+# UPDATE THESE TWO NUMBERS AFTER RETRAINING (see docs/ml_growth_model.md).
 STRICT_TEST_MAE_PP = {"model": 9.54, "sector median": 10.49}
 
 # Plain names of the inputs of the growth model (ml/growth_features.py) and how
@@ -510,7 +511,7 @@ def show_explanation(result):
     """Short explanation of the model in general (folded away)."""
     report = load_growth_report()
     companies = report.get("data", {}).get("all", {}).get("overall", {}).get("companies")
-    companies_text = f"{companies:,}" if companies else "about 1,900"
+    companies_text = f"{companies:,}" if companies else "about 2,700"
 
     with st.expander("How does the model work in general?"):
         st.markdown(
@@ -523,8 +524,8 @@ past revenue growth, size (revenue), EBITDA margin, investment (capex), debt,
 sector and the interest rate level. No share price.
 
 **How we trained it.** A gradient boosting model (many small decision trees)
-learned from the history of {companies_text} listed companies (mostly US
-companies with 10 to 15 years of SEC data).
+learned from the history of {companies_text} listed companies (most
+company-years are from US companies with 10 to 15 years of SEC data).
 
 **How good it is.** {growth_test_text(report, None)} So the model is better
 than the simple rule, but revenue growth stays hard to predict, and that is

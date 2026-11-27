@@ -1,11 +1,21 @@
+# Tested with Python 3.13.9 and exactly these versions (our .venv, Nov 2026).
+# Pinned (==) so that the app runs the same on every computer.
+
+# yfinance is NOT pinned: Yahoo changes its website from time to time and only
+# a recent yfinance can still download the data (tested with 1.8.0).
 yfinance>=1.8
-pandas>=2.2
-numpy
-requests
-lxml
-streamlit
-plotly
-scikit-learn
-joblib
+
+pandas==3.1.1
+numpy==2.5.4
+requests==2.34.2
+lxml==6.1.3            # pandas.read_html needs it (index member lists from Wikipedia)
+streamlit==1.67.0
+plotly==7.1.0
+# The ML models in models/ were saved (pickled) with scikit-learn 1.9.1: another
+# version may not load them or may give other numbers. So this pin matters most.
+scikit-learn==1.9.1
+scipy==1.18.1          # used inside scikit-learn
+joblib==1.6.0          # loads the saved models
+
 # Optional, only for the text experiment in ml/experiments.py (not needed by the app):
-# sentence-transformers
+# sentence-transformers==6.2.0

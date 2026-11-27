@@ -31,14 +31,15 @@ field that puts all methods together. Each method tab has sliders for its most
 important assumptions, so the user sees at once how the value reacts.
 
 HOW TO READ THIS FILE
-    1.-4. at the top: page settings, what is remembered, which page the user is on
+    1.-5. at the top: page settings, what is remembered, new data on disk,
+                  which page the user is on, the look
     the navigation functions (the buttons only change what is remembered)
     show_sidebar(): the app name, the three parts, the steps of the open part,
                     and the Data box at the bottom (ui/data_update.py).
                     Not on the start page: there ui/style.py draws only the app name,
                     at the same place.
     show_valuation(): the tabs of the last step
-    5. at the bottom: the screens "home", "listed", "private" and "screener"
+    6. at the bottom: the screens "home", "listed", "private" and "screener"
 
 This file only builds the frame. The content of each step and tab lives in
 its own small file in the folder ui/. See docs/streamlit_app.md.
@@ -56,7 +57,7 @@ from ui import (
     tab_screener,
 )
 from ui.assumptions import assumptions_page
-from ui.data import forget_old_results, private_valuation_bars, valuation_bars
+from ui.data import forget_old_results, load_companies, private_valuation_bars, valuation_bars
 from ui.data_update import show_data_update
 from ui.pick_company import company_of, pick_company
 from ui.private_company import private_company_form, show_inputs, stored_private_company
@@ -72,7 +73,18 @@ for name, value in STARTING_VALUES.items():
     if name not in st.session_state:
         st.session_state[name] = value
 
-# 3. Which page is the user on? A step that is not possible yet (no company chosen,
+# 3. New data or models on disk (e.g. after an update from the sidebar): load them again.
+#    If the update removed the company the user had chosen, go back to step 1 and say why
+#    (otherwise the sidebar and steps 2 and 3 would look for a company that is not there).
+forget_old_results()
+remembered_ticker = st.session_state["company_ticker"]
+if remembered_ticker is not None and remembered_ticker not in load_companies()["ticker"].tolist():
+    st.session_state["company_ticker"] = None
+    st.session_state["listed_step"] = 1
+    st.toast(f"{remembered_ticker} is no longer in our data after the update. Please choose a company.",
+             icon=":material/warning:")
+
+# 4. Which page is the user on? A step that is not possible yet (no company chosen,
 #    no figures typed in) falls back to the first step.
 screen = st.session_state["screen"]
 step = None
@@ -85,7 +97,7 @@ if screen == "private":
     if "private_form" not in st.session_state:
         step = 1
 
-# 4. The look. If the page is not the same as in the last run (a link, a button, or
+# 5. The look. If the page is not the same as in the last run (a link, a button, or
 #    "Value this company" in the screener), the old page is hidden at once instead of
 #    staying on screen greyed out while the new one loads (see HIDE_OLD_PAGE in ui/style.py).
 #    We compare the pages instead of setting a flag in every button, so this also works
@@ -93,7 +105,6 @@ if screen == "private":
 new_page = st.session_state["last_page"] != (screen, step)
 st.session_state["last_page"] = (screen, step)
 apply_style(new_page, home=screen == "home")
-forget_old_results()      # new data or models on disk -> load them again
 
 STEP_NAMES = {1: "Company", 2: "Assumptions", 3: "Valuation"}
 
@@ -238,7 +249,7 @@ def show_valuation(company, bars, error, private_inputs=None):
             tab_football_field.render(company, bars, error)
 
 
-# 5. Draw the sidebar first (it is quick), then the page the user is on.
+# 6. Draw the sidebar first (it is quick), then the page the user is on.
 #    The start page has no sidebar: ui/style.py draws the app name there instead.
 if screen != "home":
     show_sidebar(screen, step)
@@ -295,7 +306,7 @@ if screen == "home":
 
     st.space(32)
     # Where the data comes from: see the tooltip of "Data as of ..." at the bottom of the sidebar.
-    hint("The data is saved in the project, so nothing is downloaded while you use the app. This is a "
+    hint("The data is saved in the project; only an update from the sidebar downloads new data. This is a "
          "university project: the results are a first draft for learning, not investment advice.")
 
 # ---------------------------------------------------------------------------

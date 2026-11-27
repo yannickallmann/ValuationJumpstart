@@ -884,11 +884,19 @@ def show_similarity_story(company, result, metric, uses_own_peers):
 
 def show_explanation(metric, peer_method):
     """Short explanation of the model in general, with its test results (folded away)."""
-    results = load_peer_report().get(metric, {}).get("company_time_split", {})
+    report = load_peer_report().get(metric, {})
+    results = report.get("company_time_split", {})
     model = results.get(REPORT_NAMES[peer_method], {}).get("overall", {})
     baseline = results.get(REPORT_BASELINE, {}).get("overall", {})
     closer = model.get("closer_than_industry_median_pct")          # in percent, e.g. 57.2
     closer_share = closer / 100 if is_number(closer) else None
+    # The number of company-years the model learned from, rounded to hundreds
+    # (EV / EBITDA and EV / Revenue have different numbers).
+    rows = report.get("rows")
+    if is_number(rows):
+        rows_text = f"about {round(rows, -2):,.0f} company-years"
+    else:
+        rows_text = "the company-years of our data"
 
     with st.expander("How does the model work in general?"):
         st.markdown(
@@ -898,8 +906,8 @@ description and financial figures (size, margin, growth, debt) are closest to
 the company we value. "Same industry" is the classic choice: all companies of
 the same industry.
 
-**The adjustment.** We trained a Ridge regression (a linear formula) on about
-18,700 company-years. It learned how far a company's multiple usually sits
+**The adjustment.** We trained a Ridge regression (a linear formula) on
+{rows_text}. It learned how far a company's multiple usually sits
 above or below its peer median, depending on how the company differs from its
 peers: the growth forecast of our growth model, past growth, profitability,
 size, debt, investment, risk and the business description. It does not use the

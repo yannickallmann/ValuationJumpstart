@@ -25,7 +25,9 @@ HOW TO READ THIS FILE
     8. check_price_history()       most companies have monthly prices
     9. check_betas()               our own beta
    10. check_against_current()     not much smaller than the current database
-    All limits (e.g. "at least 85% downloaded") are settings in config.py.
+    Most limits (e.g. "at least 85% downloaded") are settings in config.py;
+    the few limits that only this file uses are at its top (below the
+    imports), and the list of extra bond yields to expect comes from macro.py.
 """
 
 import json
@@ -36,6 +38,17 @@ import pandas as pd
 
 import config
 from data_pipeline import macro as macro_step
+
+# Limits that only this file uses (all other limits are in config.py):
+# Share of companies that must have a monthly price history. Without it a
+# company has no historic multiples (ML training rows) and no own beta.
+# Yahoo can silently skip tickers when it throttles us (Nov 2026: 441 US
+# companies), so this is an error, not a warning.
+MIN_SHARE_WITH_PRICE_HISTORY = 0.9
+# A region where fewer companies than this have our own beta gets a loud
+# warning (usually its market index could not be downloaded, see
+# download.download_index_history).
+MIN_REGION_SHARE_WITH_BETA = 0.2
 
 # Every file that must exist in the new database and its required columns.
 REQUIRED_COLUMNS = {
@@ -300,13 +313,6 @@ def check_multiples_history(tables, report):
         )
 
 
-# Share of companies that must have a monthly price history. Without it a
-# company has no historic multiples (ML training rows) and no own beta.
-# Yahoo can silently skip tickers when it throttles us (Nov 2026: 441 US
-# companies), so this is an error, not a warning.
-MIN_SHARE_WITH_PRICE_HISTORY = 0.9
-
-
 def check_price_history(tables, report):
     """Most companies of every region have monthly prices (prices_monthly.csv)."""
     companies = tables["companies.csv"]
@@ -339,6 +345,16 @@ def check_betas(tables, report):
             report["warnings"].append(
                 f"Market index {index_ticker} ({region}) has only {months} months of prices; "
                 f"beta_regression is empty for {region} companies"
+            )
+    # A region with (almost) no betas: say it loudly. Its companies then have
+    # no own beta and the region is missing in the sector betas.
+    for region, group in companies.groupby("region"):
+        region_share = float(group["beta_regression"].notna().mean())
+        report["stats"][f"share_with_beta_regression_{region}"] = round(region_share, 3)
+        if len(group) >= config.MIN_COMPANIES_FOR_MEDIAN_CHECK and region_share < MIN_REGION_SHARE_WITH_BETA:
+            report["warnings"].append(
+                f"BETA MISSING: only {region_share:.0%} of the {len(group)} {region} companies have "
+                f"beta_regression (market index missing? see download_index_history in the log)"
             )
     # In a small test run the share can be off by chance -> only report it.
     if len(companies) >= config.MIN_COMPANIES_FOR_MEDIAN_CHECK and share < config.MIN_SHARE_WITH_BETA:

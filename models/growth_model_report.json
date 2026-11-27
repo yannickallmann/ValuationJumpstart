@@ -1,6 +1,6 @@
 {
-  "trained_at": "2026-11-23T23:15:22",
-  "duration_seconds": 118.3,
+  "trained_at": "2026-11-27T17:42:31",
+  "duration_seconds": 101.6,
   "sklearn_version": "1.9.1",
   "features": [
     "growth_1y",
@@ -19,56 +19,56 @@
   "data": {
     "all": {
       "overall": {
-        "rows": 17727,
-        "companies": 2762
+        "rows": 17053,
+        "companies": 2688
       },
       "US": {
-        "rows": 16401,
-        "companies": 1436
+        "rows": 15766,
+        "companies": 1401
       },
       "Europe": {
-        "rows": 1163,
-        "companies": 1163
+        "rows": 1128,
+        "companies": 1128
       },
       "Switzerland": {
-        "rows": 163,
-        "companies": 163
+        "rows": 159,
+        "companies": 159
       }
     },
     "train": {
       "overall": {
-        "rows": 13958,
-        "companies": 2209
+        "rows": 13440,
+        "companies": 2150
       },
       "US": {
-        "rows": 12878,
-        "companies": 1129
+        "rows": 12396,
+        "companies": 1106
       },
       "Europe": {
-        "rows": 941,
-        "companies": 941
+        "rows": 922,
+        "companies": 922
       },
       "Switzerland": {
-        "rows": 139,
-        "companies": 139
+        "rows": 122,
+        "companies": 122
       }
     },
     "test": {
       "overall": {
-        "rows": 3769,
-        "companies": 553
+        "rows": 3613,
+        "companies": 538
       },
       "US": {
-        "rows": 3523,
-        "companies": 307
+        "rows": 3370,
+        "companies": 295
       },
       "Europe": {
-        "rows": 222,
-        "companies": 222
+        "rows": 206,
+        "companies": 206
       },
       "Switzerland": {
-        "rows": 24,
-        "companies": 24
+        "rows": 37,
+        "companies": 37
       }
     }
   },
@@ -91,7 +91,7 @@
       "early_stopping": false,
       "interaction_cst": null,
       "l2_regularization": 0.0,
-      "learning_rate": 0.05,
+      "learning_rate": 0.1,
       "loss": "absolute_error",
       "max_bins": 255,
       "max_depth": null,
@@ -112,84 +112,84 @@
   },
   "results_company_split": {
     "Baseline: last year's growth continues": {
-      "overall": 15.01,
-      "US": 15.29,
-      "Europe": 10.76,
-      "Switzerland": 12.54
+      "overall": 17.25,
+      "US": 17.8,
+      "Europe": 9.08,
+      "Switzerland": 13.22
     },
     "Baseline: past 3y CAGR continues": {
-      "overall": 12.03,
-      "US": 12.11,
-      "Europe": 10.76,
-      "Switzerland": 12.54
+      "overall": 13.58,
+      "US": 13.86,
+      "Europe": 9.08,
+      "Switzerland": 13.22
     },
     "Baseline: sector median": {
-      "overall": 9.94,
-      "US": 9.87,
-      "Europe": 10.76,
-      "Switzerland": 12.54
+      "overall": 11.03,
+      "US": 11.12,
+      "Europe": 9.08,
+      "Switzerland": 13.22
     },
     "Ridge regression": {
-      "overall": 9.15,
-      "US": 8.99,
-      "Europe": 10.72,
-      "Switzerland": 18.0
+      "overall": 10.3,
+      "US": 10.3,
+      "Europe": 8.9,
+      "Switzerland": 18.15
     },
     "Gradient boosting": {
-      "overall": 7.8,
-      "US": 7.63,
-      "Europe": 9.7,
-      "Switzerland": 14.72
+      "overall": 8.75,
+      "US": 8.74,
+      "Europe": 7.6,
+      "Switzerland": 15.87
     }
   },
   "train_mae_pp": {
-    "Ridge regression": 9.98,
-    "Gradient boosting": 7.53
+    "Ridge regression": 9.37,
+    "Gradient boosting": 6.41
   },
   "range": {
-    "margin_pp": 1.81,
-    "final_margin_pp": 1.58,
-    "coverage": 0.832,
-    "coverage_without_margin": 0.762,
-    "average_width_pp": 26.4
+    "margin_pp": 2.52,
+    "final_margin_pp": 2.53,
+    "coverage": 0.79,
+    "coverage_without_margin": 0.691,
+    "average_width_pp": 26.7
   },
   "ridge_top_coefficients_pp": {
-    "log_revenue_usd": -5.12,
-    "sector_Utilities": -4.26,
-    "sector_Basic Materials": -2.63,
-    "ebitda_margin": -2.58,
-    "sector_Healthcare": 2.36,
-    "sector_Financial Services": 2.31,
-    "sector_Technology": 1.73,
-    "missingindicator_net_debt_to_ebitda": 1.65,
-    "sector_Consumer Cyclical": 1.45,
-    "growth_1y": 1.45,
-    "sector_Consumer Defensive": 1.35,
-    "capex_pct_revenue": 1.3
+    "log_revenue_usd": -4.85,
+    "sector_Utilities": -4.39,
+    "ebitda_margin": -3.39,
+    "sector_Financial Services": 2.92,
+    "sector_Basic Materials": -2.44,
+    "sector_Healthcare": 2.06,
+    "sector_Communication Services": 2.0,
+    "sector_Real Estate": -1.79,
+    "growth_1y": 1.58,
+    "capex_pct_revenue": 1.43,
+    "da_pct_revenue": 1.42,
+    "sector_Industrials": -1.39
   },
   "feature_importance_pp": {
-    "log_revenue_usd": 1.41,
-    "risk_free_rate": 0.59,
-    "growth_1y": 0.58,
-    "sector": 0.37,
-    "ebitda_margin": 0.29,
-    "growth_prev": 0.2,
-    "cagr_3y_past": 0.15,
-    "net_debt_to_ebitda": 0.15,
-    "da_pct_revenue": 0.14,
-    "capex_pct_revenue": 0.12,
+    "log_revenue_usd": 1.77,
+    "growth_1y": 0.78,
+    "risk_free_rate": 0.63,
+    "sector": 0.46,
+    "ebitda_margin": 0.35,
+    "cagr_3y_past": 0.25,
+    "growth_prev": 0.24,
+    "net_debt_to_ebitda": 0.17,
+    "da_pct_revenue": 0.15,
+    "capex_pct_revenue": 0.13,
     "margin_change": 0.06,
-    "ebitda_negative": 0.0
+    "ebitda_negative": -0.0
   },
   "time_split": {
     "train": {
       "overall": {
-        "rows": 8449,
-        "companies": 1165
+        "rows": 7988,
+        "companies": 1120
       },
       "US": {
-        "rows": 8449,
-        "companies": 1165
+        "rows": 7988,
+        "companies": 1120
       },
       "Europe": {
         "rows": 0,
@@ -202,52 +202,52 @@
     },
     "test": {
       "overall": {
-        "rows": 6878,
-        "companies": 2755
+        "rows": 6724,
+        "companies": 2683
       },
       "US": {
-        "rows": 5552,
-        "companies": 1429
+        "rows": 5437,
+        "companies": 1396
       },
       "Europe": {
-        "rows": 1163,
-        "companies": 1163
+        "rows": 1128,
+        "companies": 1128
       },
       "Switzerland": {
-        "rows": 163,
-        "companies": 163
+        "rows": 159,
+        "companies": 159
       }
     },
     "results": {
       "Baseline: last year's growth continues": {
-        "overall": 18.13,
-        "US": 20.04,
-        "Europe": 9.9,
-        "Switzerland": 11.9
+        "overall": 17.71,
+        "US": 19.54,
+        "Europe": 9.67,
+        "Switzerland": 12.04
       },
       "Baseline: past 3y CAGR continues": {
-        "overall": 13.89,
-        "US": 14.78,
-        "Europe": 9.9,
-        "Switzerland": 11.9
+        "overall": 13.51,
+        "US": 14.34,
+        "Europe": 9.67,
+        "Switzerland": 12.04
       },
       "Baseline: sector median": {
-        "overall": 10.93,
-        "US": 11.11,
-        "Europe": 9.9,
-        "Switzerland": 11.9
+        "overall": 10.69,
+        "US": 10.86,
+        "Europe": 9.67,
+        "Switzerland": 12.04
       },
       "Ridge regression": {
-        "overall": 10.44,
-        "US": 10.0,
-        "Europe": 11.52,
-        "Switzerland": 17.93
+        "overall": 10.16,
+        "US": 9.81,
+        "Europe": 10.82,
+        "Switzerland": 17.48
       },
       "Gradient boosting": {
-        "overall": 9.84,
-        "US": 9.81,
-        "Europe": 9.28,
-        "Switzerland": 14.98
+        "overall": 9.63,
+        "US": 9.63,
+        "Europe": 8.88,
+        "Switzerland": 15.16
       }
     }
   }

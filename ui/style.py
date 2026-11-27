@@ -14,7 +14,7 @@ The base colours come from .streamlit/config.toml. This file adds:
     1. APP_NAME and the colours of the charts (the same family as the theme),
     2. apply_style(): CSS that Streamlit has no setting for (and, on the start
        page, the app name in place of the sidebar),
-    3. small text helpers used on every screen (top_line, hint, group_title, source_tag),
+    3. small text helpers used on every screen (top_line, hint, group_title),
     4. style_chart(): the same quiet look for every Plotly chart.
 
 CSS = "cascading style sheets", the language that tells a browser how a web
@@ -36,7 +36,6 @@ ACCENT = "#5E6AD2"          # indigo: the main action, the base case, the DCF
 ACCENT_LIGHT = "#8D95E5"
 BLUE = "#4EA7FC"            # the multiples
 BLUE_LIGHT = "#8FC4FB"
-PINK = "#C084C6"            # the LBO
 GREEN = "#4CB782"           # raises the value / above the base case
 RED = "#EB5757"             # lowers the value / below the base case
 YELLOW = "#F2C94C"          # the market value of today
@@ -194,12 +193,11 @@ p, li {{ line-height: 1.6; }}
 .st-key-data_box [data-testid="stPopover"] button p {{ font-size: 14px; line-height: 32px; margin: 0; }}
 .st-key-data_box [data-testid="stPopover"] button:hover {{ color: {TEXT}; }}
 
-/* Input boxes, folding boxes and bordered blocks: thin lines, small corners. */
+/* Input boxes and folding boxes: thin lines, small corners. */
 [data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"] {{
     border-radius: 6px !important; border-color: {LINE} !important;
 }}
 [data-testid="stExpander"] details {{ border: 1px solid {LINE}; border-radius: 8px; background: transparent; }}
-[data-testid="stVerticalBlockBorderWrapper"] {{ border-color: {LINE} !important; border-radius: 8px; }}
 label p {{ font-size: 0.85rem !important; color: {TEXT}; }}
 hr {{ border-color: {LINE}; margin: 1.6rem 0; }}
 
@@ -223,11 +221,6 @@ hr {{ border-color: {LINE}; margin: 1.6rem 0; }}
 }}
 /* The text in a popover (e.g. the source tags of the assumptions): the same size as the "?" texts. */
 [data-testid="stPopoverBody"] p {{ font-size: 0.875rem; line-height: 1.5; }}
-.abv-source {{
-    display: inline-block; font-size: 0.74rem; color: {GREY}; border: 1px solid {LINE}; border-radius: 4px;
-    padding: 0.05rem 0.4rem; margin: 0 0 0.9rem 0;
-}}
-.abv-source.ml {{ color: {ACCENT_LIGHT}; border-color: rgba(94, 106, 210, 0.45); }}
 </style>
 """
 
@@ -243,8 +236,7 @@ HIDE_OLD_PAGE = """
 /* Bordered boxes (e.g. the cards of the start page) are not marked as old
    themselves, only their content is ("true" = old, "false" = new): hide a box
    that holds old content and nothing new yet. */
-[data-testid="stMain"] [data-testid="stVerticalBlock"]:has([data-stale="true"]):not(:has([data-stale="false"])),
-[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"]:has([data-stale="true"]):not(:has([data-stale="false"])) {
+[data-testid="stMain"] [data-testid="stVerticalBlock"]:has([data-stale="true"]):not(:has([data-stale="false"])) {
     display: none;
 }
 </style>
@@ -256,8 +248,7 @@ HIDE_OLD_PAGE = """
 # (fixed at LOGO_LEFT / LOGO_TOP, in the same size, weight and colour as in the sidebar).
 HOME_PAGE = f"""
 <style>
-[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
-[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapseButton"] {{
+[data-testid="stSidebar"], [data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapseButton"] {{
     display: none !important;
 }}
 .block-container {{ max-width: 1100px; padding-top: 136px; }}
@@ -302,17 +293,6 @@ def hint(text):
 def group_title(text):
     """A title above a group of inputs (a bit bigger than the labels of the inputs)."""
     st.markdown(f'<p class="abv-group">{text}</p>', unsafe_allow_html=True)
-
-
-# Kept for the screener page (same look as a group title).
-section_label = group_title
-
-
-def source_tag(text, from_ml=False):
-    """A small tag that says where a number comes from, e.g. 'ML growth model'.
-    Numbers that come from our machine-learning models get the accent colour."""
-    css_class = "abv-source ml" if from_ml else "abv-source"
-    st.markdown(f'<span class="{css_class}">{text}</span>', unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------

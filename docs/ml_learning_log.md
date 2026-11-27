@@ -357,6 +357,27 @@ tests of P6 and P7 (learned peer distance, better text settings) were
 separate scripts and were not repeated; they gave less than the 3% our rule
 asks for, and nothing in the new data suggests a bigger gain.
 
+### 27 Nov 2026: retrained after data fixes (no change of method)
+
+The data review found three data problems, fixed in the pipeline before
+retraining (`python -m ml.train_all`, about 20 minutes):
+* SEC revenue no longer takes the largest tag (it counted excise taxes and
+  mixed gross and net revenue, e.g. BF-B +29%, TAP +17%); see
+  `revenue_by_year()` in docs/data_pipeline.md.
+* Lenders, brokers, insurers under other labels and investment holdings are
+  now flagged as financial companies and left out of training; insurance
+  brokers are no longer left out (430 flagged primary listings, was 323).
+* Growth over a missing fiscal year is no longer counted as one-year growth.
+
+Result: growth model on 17,053 rows of 2,688 companies (was 17,727 of
+2,762). Time split test MAE 9.63 pp vs 10.69 pp for the sector median;
+the 10%-90% range holds 79.0% of the test rows. Peer model: 18,171
+EV/EBITDA company-years (was 18,678). The method and the chosen models stay
+the same. The experiment numbers in this log, in docs/ml_growth_model.md
+(strictest test 9.54 vs 10.49) and in docs/ml_peer_adjustment.md are from
+the run on the data of 23 Nov; `python -m ml.experiments` (1 to 2 hours)
+would refresh them.
+
 ## What we learned
 
 1. **Baselines first.** Every model was compared with simple rules (sector

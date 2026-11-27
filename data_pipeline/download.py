@@ -32,6 +32,8 @@ HOW TO READ THIS FILE
                                  tickers per request: download_price_chunk()
                                  -> batch_to_long_table()
     3. download_index_history()  monthly prices of the three market indices
+                                 (old_index_prices() from data/current if
+                                 Yahoo gives none for an index)
     process.py later reads the cache files with load_cached_ticker().
     make_json_safe() and statement_to_dict() only convert Yahoo's answer into
     something that can be saved as a JSON file.
@@ -434,13 +436,36 @@ def download_price_history(tickers, progress=None):
     return prices, splits
 
 
+def old_index_prices(region, index_ticker):
+    """The monthly prices of one index from the current database (empty table if none).
+
+    Used by download_index_history() when Yahoo gives no prices for an index,
+    like the SEC fallback in update.py: older index prices are much better than
+    no beta at all for every company of the region.
+    """
+    old_file = config.CURRENT_DIR / "index_prices_monthly.csv"
+    if not old_file.exists():
+        return pd.DataFrame()
+    try:
+        old = pd.read_csv(old_file)
+    except Exception as error:
+        logger.warning("Could not read the old index prices %s: %s", old_file, error)
+        return pd.DataFrame()
+    keep = (old["region"] == region) & (old["index_ticker"] == index_ticker) & old["close"].notna()
+    return old[keep]
+
+
 def download_index_history(progress=None):
     """Download the monthly history of the market indices (one request).
 
     The indices are listed in config.MARKET_INDEX_BY_REGION (one per region).
     Returns a table with the columns region, index_ticker, date, close,
-    adj_close. If Yahoo gives nothing, the table is empty (the beta columns
-    are then empty, but the update does not fail).
+    adj_close. If Yahoo gives nothing for an index (on 23 Nov 2026 this
+    happened to the S&P 500), we reuse that index's prices from
+    data/current/index_prices_monthly.csv, with a warning in the log. Only if
+    there are no old prices either, the index is missing: the beta column of
+    its region is then empty, but the update does not fail
+    (validate.check_betas warns loudly).
     """
     if progress is None:
         progress = print_progress
@@ -453,11 +478,20 @@ def download_index_history(progress=None):
     for region, index_ticker in config.MARKET_INDEX_BY_REGION.items():
         table = long_table[(long_table["ticker"] == index_ticker) & long_table["close"].notna()]
         table = table.rename(columns={"ticker": "index_ticker"})
-        if table.empty:
-            logger.warning("No price history for the %s index %s", region, index_ticker)
+        if not table.empty:
+            table.insert(0, "region", region)
+            tables.append(table)
             continue
-        table.insert(0, "region", region)
-        tables.append(table)
+        # No new prices (e.g. Yahoo blocked the request): take the old ones.
+        old_table = old_index_prices(region, index_ticker)
+        if old_table.empty:
+            logger.warning("No price history for the %s index %s and no old prices to reuse: "
+                           "beta_regression will be empty for all %s companies", region, index_ticker, region)
+            continue
+        logger.warning("No new price history for the %s index %s: reusing %d old months "
+                       "(up to %s) from data/current/index_prices_monthly.csv",
+                       region, index_ticker, len(old_table), old_table["date"].max())
+        tables.append(old_table)
     if tables:
         index_prices = pd.concat(tables, ignore_index=True)[columns]
     else:

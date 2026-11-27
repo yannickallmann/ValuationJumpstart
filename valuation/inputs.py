@@ -43,7 +43,7 @@ import numpy as np
 import pandas as pd
 
 import config
-from data_pipeline import load_data
+from data_pipeline import load_data, process
 from ml import growth_features as gf
 from ml import peer_groups as pg
 from ml import predict_growth
@@ -188,10 +188,9 @@ def complete_inputs(inputs):
     if inputs.get("name") is None:
         inputs["name"] = "Private company"
     if inputs.get("is_bank_or_insurance") is None:
-        # The same rule as the data pipeline (process.is_bank_or_insurance):
-        # Yahoo industries like "Banks - Regional" or "Insurance - Life".
-        industry_text = str(inputs.get("industry") or "").lower()
-        inputs["is_bank_or_insurance"] = "bank" in industry_text or "insurance" in industry_text
+        # The same rule as the data pipeline (process.is_bank_or_insurance, the
+        # industry lists only, as a private company has no ticker).
+        inputs["is_bank_or_insurance"] = process.is_bank_or_insurance(inputs.get("industry"))
 
     # --- 2. Last-year values from the history -------------------------------
     if inputs.get("ebitda") is None:
