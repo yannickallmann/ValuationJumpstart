@@ -390,7 +390,9 @@ def metrics_from_inputs(inputs):
     ebitda_prev = to_number(inputs.get("ebitda_prev"))
     if np.isnan(ebitda_prev) and len(ebitda_history) >= 2:
         ebitda_prev = ebitda_history[-2]
-    fx_to_usd = to_number(inputs.get("fx_to_usd", 1.0))
+    # No exchange rate = missing size (NaN), never 1.0: a CHF or EUR company
+    # must not be measured as if its revenue were in US dollars.
+    fx_to_usd = to_number(inputs.get("fx_to_usd"))
     # Revenue 1, 2 and 3 years before the latest year (NaN if not given).
     revenue_1y_ago = revenues[-2] if len(revenues) > 1 else np.nan
     revenue_2y_ago = revenues[-3] if len(revenues) > 2 else np.nan

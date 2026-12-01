@@ -578,9 +578,29 @@ def build_company_row(universe_row, raw, years, fx_rates):
     market_cap = market_cap_local * to_financial
 
     # --- Balance sheet items (already in reporting currency) --------------
-    # If Yahoo has no debt / cash value we assume 0 (often: no debt at all).
-    total_debt = first_number(info.get("totalDebt"), latest_value(years, "total_debt"), 0.0)
-    cash = first_number(info.get("totalCash"), latest_value(years, "cash"), 0.0)
+    # 1. Yahoo's summary value first, else the last balance sheet.
+    # 2. Yahoo's summary sometimes says 0 although the balance sheet shows
+    #    debt (Nov 2026: 18 companies, e.g. Schindler, Saga). Then the balance
+    #    sheet wins.
+    # 3. If neither has a value we assume 0 (usually: the company has no debt
+    #    and Yahoo leaves the line out), and mark it in debt_or_cash_missing,
+    #    so the app can tell the user.
+    debt_from_summary = to_number(info.get("totalDebt"))
+    debt_from_balance_sheet = to_number(latest_value(years, "total_debt"))
+    if debt_from_summary == 0 and debt_from_balance_sheet > 0:
+        debt_from_summary = np.nan
+    cash_from_summary = to_number(info.get("totalCash"))
+    cash_from_balance_sheet = to_number(latest_value(years, "cash"))
+    if cash_from_summary == 0 and cash_from_balance_sheet > 0:
+        cash_from_summary = np.nan
+    total_debt = first_number(debt_from_summary, debt_from_balance_sheet)
+    cash = first_number(cash_from_summary, cash_from_balance_sheet)
+    debt_or_cash_missing = is_missing(total_debt) or is_missing(cash)
+    if is_missing(total_debt):
+        total_debt = 0.0
+    if is_missing(cash):
+        cash = 0.0
+    # A missing minority interest is 0: most companies own all of their subsidiaries.
     minority_interest = first_number(latest_value(years, "minority_interest"), 0.0)
 
     # Enterprise Value (EV) = value of the whole business, for shareholders
@@ -670,6 +690,7 @@ def build_company_row(universe_row, raw, years, fx_rates):
         "market_cap": market_cap,
         "total_debt": total_debt,
         "cash": cash,
+        "debt_or_cash_missing": debt_or_cash_missing,
         "minority_interest": minority_interest,
         "enterprise_value": enterprise_value,
         "revenue_ttm": revenue_ttm,

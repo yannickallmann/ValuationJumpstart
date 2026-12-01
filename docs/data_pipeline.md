@@ -202,7 +202,8 @@ free, no API key needed.
 | price, high_52w, low_52w | Share price and 52-week range in the reporting currency |
 | shares_outstanding | Number of shares |
 | market_cap | Market capitalisation = share price x number of shares (value of the equity) |
-| total_debt, cash, minority_interest | Latest values. Missing debt/cash/minority interest are set to 0 |
+| total_debt, cash, minority_interest | Latest values: Yahoo's summary first, else the last balance sheet. If Yahoo's summary says 0 but the balance sheet shows debt (or cash), the balance sheet wins (Nov 2026: 18 companies, e.g. Schindler, Saga). Missing values are set to 0 |
+| debt_or_cash_missing | True if neither source had a debt or a cash value, so we assumed 0. The Football Field tab then shows a note |
 | enterprise_value | EV = market_cap + total_debt - cash + minority_interest. The value of the whole business for shareholders and lenders. We compute it ourselves, because Yahoo's value mixes currencies for some companies |
 | revenue_ttm, ebitda_ttm | Revenue and EBITDA of the last twelve months (TTM). Fallback: latest annual value |
 | ebit, net_income | EBIT (latest annual), net income (TTM, fallback annual) |

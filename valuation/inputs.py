@@ -113,9 +113,13 @@ def inputs_from_database(ticker):
             break
 
     # Debt, cash and minority interest of TODAY (companies.csv), the same
-    # numbers Yahoo's enterprise value uses. A missing minority interest is 0.
-    total_debt = np.nan_to_num(to_number(company["total_debt"]))
-    cash = np.nan_to_num(to_number(company["cash"]))
+    # numbers our enterprise value uses. The data pipeline always fills them
+    # (see process.py), so a missing value means a broken data file: we stop
+    # with an error instead of guessing 0. A missing minority interest is 0.
+    total_debt = to_number(company["total_debt"])
+    cash = to_number(company["cash"])
+    if np.isnan(total_debt) or np.isnan(cash):
+        raise ValueError(f"We have no debt or cash numbers for {ticker}. Please update the data.")
     minority_interest = np.nan_to_num(to_number(company["minority_interest"]))
 
     inputs = {

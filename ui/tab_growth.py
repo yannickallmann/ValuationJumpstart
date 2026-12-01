@@ -45,14 +45,6 @@ from ui.assumptions import assumption_sliders, current_value
 from ui.style import ACCENT, ACCENT_LIGHT, GREY, SURFACE, TEXT, YELLOW, style_chart
 from valuation import dcf
 
-# The strictest test of the growth model (split by company AND time: trained on
-# years up to 2016 of some companies, tested from 2019 on OTHER companies). Its
-# numbers are no longer in models/growth_model_report.json (that code was removed
-# when we simplified the training, see docs/ml_growth_model.md), so we copy them
-# from there: average error in percentage points.
-# UPDATE THESE TWO NUMBERS AFTER RETRAINING (see docs/ml_growth_model.md).
-STRICT_TEST_MAE_PP = {"model": 9.54, "sector median": 10.49}
-
 # Plain names of the inputs of the growth model (ml/growth_features.py) and how
 # to show their values: "pct" = percent, "pp" = change in percentage points,
 # "x" = times EBITDA, "usd" = money.
@@ -511,7 +503,7 @@ def show_explanation(result):
     """Short explanation of the model in general (folded away)."""
     report = load_growth_report()
     companies = report.get("data", {}).get("all", {}).get("overall", {}).get("companies")
-    companies_text = f"{companies:,}" if companies else "about 2,700"
+    companies_text = f"{companies:,}" if companies else "many"
 
     with st.expander("How does the model work in general?"):
         st.markdown(
@@ -705,15 +697,25 @@ def input_label(key):
 def growth_test_text(report, region):
     """How good the growth model is: the strictest test and the test on new companies,
     each compared with the simple rule "growth = median of the sector"."""
+    # 1. The results of the strictest test and of the test on new companies,
+    #    both from models/growth_model_report.json (written by the training).
     model_name = report.get("chosen_model")
+    strict = report.get("strict_split", {}).get("results", {})
+    strict_model = strict.get(model_name, {}).get("overall")
+    strict_baseline = strict.get("Baseline: sector median", {}).get("overall")
     new_companies = report.get("results_company_split", {})
     model = new_companies.get(model_name, {})
     baseline = new_companies.get("Baseline: sector median", {})
-    text = (f"In our strictest test (trained on older years of some companies, tested on later years of "
-            f"OTHER companies) the forecast was off by **{fmt_pp(STRICT_TEST_MAE_PP['model'])}** on average, "
-            f"the simple rule \"growth = median of the sector\" by {fmt_pp(STRICT_TEST_MAE_PP['sector median'])}. "
-            f"On companies the model had never seen (same years) it was {fmt_pp(model.get('overall'))} "
-            f"against {fmt_pp(baseline.get('overall'))}.")
+
+    # 2. The text. A report from an older training has no strictest test:
+    #    then we leave that sentence out instead of showing old numbers.
+    text = ""
+    if is_number(strict_model) and is_number(strict_baseline):
+        text = (f"In our strictest test (trained on older years of some companies, tested on later years "
+                f"of OTHER companies) the forecast was off by **{fmt_pp(strict_model)}** on average, "
+                f"the simple rule \"growth = median of the sector\" by {fmt_pp(strict_baseline)}. ")
+    text += (f"On companies the model had never seen (same years) it was {fmt_pp(model.get('overall'))} "
+             f"against {fmt_pp(baseline.get('overall'))}.")
     if region and region in model and region in baseline:
         text += (f" For companies of the region {region}: {fmt_pp(model[region])} against "
                  f"{fmt_pp(baseline[region])}.")

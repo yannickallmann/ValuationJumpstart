@@ -59,6 +59,7 @@ from ui import (
 from ui.assumptions import assumptions_page
 from ui.data import forget_old_results, load_companies, private_valuation_bars, valuation_bars
 from ui.data_update import show_data_update
+from ui.formatting import fmt_about
 from ui.pick_company import company_of, pick_company
 from ui.private_company import private_company_form, show_inputs, stored_private_company
 from ui.style import APP_NAME, apply_style, hint, top_line
@@ -271,12 +272,17 @@ if screen == "home":
          "know better.")
     st.space(32)
 
+    # How many companies the database has (each company once, see
+    # ui/pick_company.py), e.g. "about 3,200".
+    companies = load_companies()
+    number_of_companies = fmt_about((companies["is_primary_listing"] == True).sum())
+
     # The three choices: (screen to open, title, description, button text).
     # "Choose a company" starts a new company (start_new_company); the other two
     # open their part where the user left it.
     choices = [
         ("listed", "Value a listed company",
-         "Pick one of about 3,200 US, European and Swiss companies. We prepare a first draft, "
+         f"Pick one of {number_of_companies} US, European and Swiss companies. We prepare a first draft, "
          "you check and adjust the assumptions.",
          "Choose a company"),
         ("private", "Value a private company",

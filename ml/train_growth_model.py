@@ -20,7 +20,9 @@ function, train_and_save(), that runs top to bottom like a notebook:
     4. the forecast RANGE: two more boosting models for the 10% and the 90%
        quantile. The real growth should be inside this range in 80% of the cases.
     5. explain the models (largest coefficients, feature importance)
-    6. extra check, split by TIME: learn from the past, test on later years
+    6. extra checks, split by TIME: learn from the past, test on later years;
+       and the strictest check: past years of the training companies,
+       later years of the test companies (split by company AND time)
     7. train the final models on ALL data and save them
 
 Error measure: MAE = mean absolute error = the average distance between the
@@ -342,6 +344,14 @@ def train_and_save(progress=None):
     later = table[table["fiscal_year"] >= TIME_SPLIT_FIRST_TEST_YEAR]
     time_results, _ = compare_models(past, later)
 
+    # The strictest check: learn from the past of the TRAINING companies, test
+    # on the later years of the TEST companies (new years AND new companies).
+    # The Growth tab shows its result (ui/tab_growth.growth_test_text).
+    progress("Strictest check: new years of new companies", 0.7)
+    strict_past = train[train["fiscal_year"] <= TIME_SPLIT_LAST_TRAIN_YEAR]
+    strict_later = test[test["fiscal_year"] >= TIME_SPLIT_FIRST_TEST_YEAR]
+    strict_results, _ = compare_models(strict_past, strict_later)
+
     # --- 7. Final models on ALL data, and save -----------------------------
     # The test set has done its job (measuring), so the models the app uses
     # can learn from every row we have. They keep the tuned settings.
@@ -389,6 +399,11 @@ def train_and_save(progress=None):
             "test": count_rows(later),
             "results": time_results,
         },
+        "strict_split": {
+            "train": count_rows(strict_past),
+            "test": count_rows(strict_later),
+            "results": strict_results,
+        },
     }
     with open(REPORT_FILE, "w", encoding="utf-8") as file:
         json.dump(report, file, indent=2)
@@ -423,6 +438,10 @@ def print_report(report):
           f"{time_split['train']['overall']['rows']} rows, test on >= {TIME_SPLIT_FIRST_TEST_YEAR}: "
           f"{time_split['test']['overall']['rows']} rows): test MAE in percentage points")
     print_results(time_split["results"])
+    strict_split = report["strict_split"]
+    print(f"\nStrictest check (past of the training companies -> later years of the test companies: "
+          f"{strict_split['test']['overall']['rows']} rows): test MAE in percentage points")
+    print_results(strict_split["results"])
 
     forecast_range = report["range"]
     print(f"\nForecast range 10%-90%: contains {forecast_range['coverage']:.1%} of the test rows "

@@ -202,6 +202,11 @@ def show_notes(company, bars, currency, current_ev):
                    "insurers, lenders, investment holdings). They are usually valued with other "
                    "methods, for example price / book value or the sum of their holdings.")
         return
+    # The data had no debt or no cash value for this company, so we assumed 0
+    # (column debt_or_cash_missing, see data_pipeline/process.py).
+    if str(company.get("debt_or_cash_missing")) == "True":
+        st.info("We found no debt or no cash value for this company and assume 0. If it does have "
+                "debt, the market value (dashed line) is too low and our value per share too high.")
     # The warnings. Several bars can have the same warning (e.g. the two DCF bars):
     # it is shown once, with the names of all bars it belongs to.
     warnings = {}                                   # warning text -> names of the bars

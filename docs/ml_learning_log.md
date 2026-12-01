@@ -378,6 +378,32 @@ the same. The experiment numbers in this log, in docs/ml_growth_model.md
 the run on the data of 23 Nov; `python -m ml.experiments` (1 to 2 hours)
 would refresh them.
 
+### 30 Nov 2026: no more hidden fallback numbers
+
+We searched the code for places where a missing value silently became a
+typed-in number, and replaced them with the real value, a visible note or an
+error:
+
+* Debt and cash: Yahoo's summary said 0 debt for 18 companies whose balance
+  sheet shows debt (e.g. Schindler 678m CHF, Saga 647m GBP, Rockwool 276m
+  DKK). The balance sheet now wins. Companies with 0 debt: 57 -> 31. If
+  neither source has a value we still assume 0, but mark it
+  (`debt_or_cash_missing`, today only Antero Resources) and the Football
+  Field tab says so. A missing value in the database now stops the
+  valuation with an error instead of becoming 0.
+* The strictest growth test (company AND time) is computed again at every
+  training and saved in `models/growth_model_report.json`; the Growth tab
+  reads it from there instead of two typed numbers.
+* Company counts in the app texts are counted from the data.
+* A missing exchange rate stays missing instead of becoming 1.0 (USD).
+
+Retrained on the data of 30 Nov (3,243 companies): growth model on 17,057
+rows of 2,689 companies; company split 8.35 pp vs 10.62 pp for the sector
+median; time split 9.63 vs 10.68; strictest test 9.95 vs 11.27 (1,381 test
+rows of 537 companies; the older 9.54 vs 10.49 came from `ml/experiments.py`
+with its own variant settings); the 10%-90% range holds 81% of the test rows.
+Peer model: 18,184 EV/EBITDA company-years.
+
 ## What we learned
 
 1. **Baselines first.** Every model was compared with simple rules (sector

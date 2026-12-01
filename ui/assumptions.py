@@ -68,7 +68,7 @@ ASSUMPTIONS = [
     {"key": "start_growth", "group": "Revenue growth", "label": "Revenue growth, first years",
      "unit": "pct", "source": "ML growth model", "from_ml": True, "low": -10.0, "high": 30.0, "step": 0.1,
      "about": ("The average yearly revenue growth of the next 3 years that our machine-learning growth model "
-               "predicts. It learned from the history of about 2,700 listed companies how growth depends on "
+               "predicts. It learned from the history of thousands of listed companies how growth depends on "
                "past growth, size, margins, investment, debt, sector and interest rates. With only one year of "
                "revenue, we use the median growth of the sector instead."),
      "help": "Yearly revenue growth at the start of the forecast. Baseline: the 3-year forecast of our "

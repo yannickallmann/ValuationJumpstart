@@ -8,6 +8,7 @@ formatting.py - small helpers that turn numbers into readable text for the app.
     fmt_pct(0.358)                      -> "35.8%"
     fmt_multiple(18.52)                 -> "18.5x"
     money_scale(478_834_000_000)        -> (1e9, "bn")   for chart axes
+    fmt_about(3_241)                    -> "about 3,200" (a count for texts)
     is_number(float("nan"))             -> False
     exchange_name("Swiss")              -> "SIX Swiss Exchange"
     plain_markdown("Cost: $5")          -> the same text, shown as it is by st.markdown
@@ -77,6 +78,14 @@ def fmt_pct(value, signed=False):
 def fmt_multiple(value):
     """A multiple as text, e.g. 18.52 -> '18.5x'."""
     return f"{value:.1f}x" if is_number(value) else "n/a"
+
+
+def fmt_about(count):
+    """A rough count for texts, rounded down to hundreds: 3,241 -> "about 3,200".
+    Texts use it instead of a typed number, which would be wrong after a data update."""
+    if not is_number(count) or count < 100:
+        return "many"
+    return f"about {int(count) // 100 * 100:,}"
 
 
 def money_scale(largest_value):

@@ -38,7 +38,7 @@ import streamlit as st
 
 from data_pipeline import load_data
 from ui.data import completed_private_inputs, load_companies, private_default_assumptions
-from ui.formatting import fmt_money, fmt_pct
+from ui.formatting import fmt_about, fmt_money, fmt_pct
 from ui.style import RED, hint
 from valuation.inputs import DEFAULT_CURRENCY_PER_REGION
 
@@ -207,7 +207,7 @@ def private_company_form():
                                       placeholder=industry_placeholder, disabled=sector is None)
     description = st.text_area(
         "Business description", start["description"], height=170, placeholder=DESCRIPTION_PLACEHOLDER,
-        help="We compare the description with those of about 3,200 listed companies and take the most "
+        help=f"We compare the description with those of {fmt_about(len(companies))} listed companies and take the most "
              "similar ones as peers for the ML multiple and the beta.")
 
     # --- 2. Revenue and EBITDA per year -----------------------------------------------

@@ -105,6 +105,10 @@ rows are US.
   companies' base years <= 2016 and is tested on the OTHER (test) companies'
   base years >= 2019. Train: 6,611 rows; test: 1,426 rows (the training
   companies' recent years and the test companies' early years are not used).
+  Since 30 Nov 2026 `ml/train_growth_model.py` runs this check at every
+  training and saves it as `strict_split` in `models/growth_model_report.json`;
+  the Growth tab reads it from there (before, the two numbers were typed into
+  `ui/tab_growth.py` and went out of date after each retraining).
 * Settings of the models (light tuning) are chosen with a 3-fold
   cross-validation **inside** the training set, grouped by company; the test
   set is only used at the very end.
