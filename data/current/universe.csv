@@ -67,6 +67,7 @@ AKRBP.OL,Aker BP,Europe,Norway,STOXX 600; Yahoo screener,Energy
 AKSO.OL,Aker Solutions ASA,Europe,Norway,Yahoo screener,
 AKTIA.HE,Aktia Pankki Oyj,Europe,Finland,Yahoo screener,
 AKTR.AT,Aktor Societe Anonyme Holding Company Technical and Energy Projects,Europe,Greece,Yahoo screener,
+AKVA.OL,AKVA group ASA,Europe,Norway,Yahoo screener,
 AKZA.AS,AkzoNobel,Europe,Netherlands,STOXX 600; Yahoo screener,Chemicals
 ALBAV.HE,Ålandsbanken Abp,Europe,Finland,Yahoo screener,
 ALE.WA,Allegro SA,Europe,Poland,STOXX 600; Yahoo screener,Consumer Products and Services
@@ -82,7 +83,7 @@ ALLIGO-B.ST,Alligo AB (publ),Europe,Sweden,Yahoo screener,
 ALM.MC,"Almirall, S.A.",Europe,Spain,Yahoo screener,
 ALMA.HE,Alma Media Oyj,Europe,Finland,Yahoo screener,
 ALMB.CO,Alm. Brand A/S,Europe,Denmark,Yahoo screener,
-ALO.PA,Alstom,Europe,France,STOXX 600,Industrial Goods and Services
+ALO.PA,Alstom,Europe,France,STOXX 600; Yahoo screener,Industrial Goods and Services
 ALPHA.AT,Alpha Bank,Europe,Greece,STOXX 600; Yahoo screener,Banks
 ALR.WA,Alior Bank S.A.,Europe,Poland,Yahoo screener,
 ALSYDB.CO,Sydbank,Europe,Denmark,STOXX 600; Yahoo screener,Banks
@@ -214,7 +215,6 @@ BKG.L,Berkeley Group Holdings,Europe,United Kingdom,STOXX 600; Yahoo screener,Co
 BKS.VI,BKS Bank AG,Europe,Austria,Yahoo screener,
 BKT.MC,Bankinter,Europe,Spain,STOXX 600; Yahoo screener,Banks
 BLND.L,British Land,Europe,United Kingdom,STOXX 600; Yahoo screener,Real Estate
-BLUE.ST,Bluelake Mineral AB (publ),Europe,Sweden,Yahoo screener,
 BME.L,B&M,Europe,United Kingdom,STOXX 600; Yahoo screener,Retail
 BMED.MI,Banca Mediolanum,Europe,Italy,STOXX 600; Yahoo screener,Financial Services
 BMPS.MI,Banca Monte dei Paschi di Siena,Europe,Italy,STOXX 600; Yahoo screener,Banks
@@ -443,7 +443,7 @@ ELM.L,Elementis plc,Europe,United Kingdom,Yahoo screener,
 ELN.MI,EL.En. S.p.A.,Europe,Italy,Yahoo screener,
 ELO.OL,Elopak ASA,Europe,Norway,Yahoo screener,
 ELPE.AT,HELLENiQ ENERGY Holdings S.A.,Europe,Greece,Yahoo screener,
-ELUX-B.ST,AB Electrolux (publ),Europe,Sweden,Yahoo screener,
+ELUX-A.ST,AB Electrolux (publ),Europe,Sweden,Yahoo screener,
 EMBRAC-B.ST,Embracer Group AB (publ),Europe,Sweden,Yahoo screener,
 EMEIS.PA,emeis Société anonyme,Europe,France,Yahoo screener,
 EMG.L,Man Group,Europe,United Kingdom,STOXX 600; Yahoo screener,Financial Services
@@ -476,7 +476,7 @@ ERA.PA,ERAMET S.A.,Europe,France,Yahoo screener,
 ERF.PA,Eurofins Scientific,Europe,France,STOXX 600; Yahoo screener,Healthcare
 ERG.MI,ERG S.p.A.,Europe,Italy,Yahoo screener,
 ERIC-B.ST,Ericsson,Europe,Sweden,STOXX 600,Telecommunications
-ESSITY-B.ST,Essity,Europe,Sweden,STOXX 600,"Personal Care, Drug and Grocery Stores"
+ESSITY-B.ST,Essity,Europe,Sweden,STOXX 600; Yahoo screener,"Personal Care, Drug and Grocery Stores"
 ETE.AT,National Bank of Greece,Europe,Greece,STOXX 600; Yahoo screener,Banks
 ETL.PA,Eutelsat Communications S.A.,Europe,France,Yahoo screener,
 ETS.VI,EuroTeleSites AG,Europe,Austria,Yahoo screener,
@@ -508,6 +508,7 @@ FCH.L,Funding Circle Holdings plc,Europe,United Kingdom,Yahoo screener,
 FCT.MI,Fincantieri S.p.A.,Europe,Italy,Yahoo screener,
 FDJU.PA,FDJ United,Europe,France,STOXX 600; Yahoo screener,Travel and Leisure
 FDR.MC,"Fluidra, S.A.",Europe,Spain,Yahoo screener,
+FEML.L,Fidelity Emerging Markets Limited,Europe,United Kingdom,Yahoo screener,
 FER.MC,Ferrovial,Europe,Spain,STOXX 600; Yahoo screener,Construction and Materials
 FERGR.AS,Ferrari Group PLC,Europe,Netherlands,Yahoo screener,
 FEVR.L,Fevertree Drinks PLC,Europe,United Kingdom,Yahoo screener,
@@ -575,7 +576,6 @@ GJF.OL,Gjensidige,Europe,Norway,STOXX 600,Insurance
 GL9.IR,Glanbia,Europe,Ireland,STOXX 600,"Food, Beverage and Tobacco"
 GLE.PA,Société Générale,Europe,France,STOXX 600; Yahoo screener,Banks
 GLEN.L,Glencore,Europe,United Kingdom,STOXX 600; Yahoo screener,Basic Resources
-GLJ.DE,Grenke AG,Europe,Germany,Yahoo screener,
 GLO.PA,GL Events SA,Europe,France,Yahoo screener,
 GMAB.CO,Genmab,Europe,Denmark,STOXX 600,Healthcare
 GN.CO,GN Store Nord A/S,Europe,Denmark,Yahoo screener,
@@ -583,6 +583,7 @@ GNC.L,Greencore Group plc,Europe,United Kingdom,Yahoo screener,
 GNFT.PA,Genfit S.A.,Europe,France,Yahoo screener,
 GNS.L,Genus plc,Europe,United Kingdom,Yahoo screener,
 GNS.WA,Niewiadów Polska Grupa Militarna S.A.,Europe,Poland,Yahoo screener,
+GOTL-B.ST,Rederiaktiebolaget Gotland (publ),Europe,Sweden,Yahoo screener,
 GPE.L,Great Portland Estates Plc,Europe,United Kingdom,Yahoo screener,
 GPP.WA,Grupa Pracuj S.A.,Europe,Poland,Yahoo screener,
 GPW.WA,Gielda Papierów Wartosciowych w Warszawie S.A.,Europe,Poland,Yahoo screener,
@@ -647,7 +648,7 @@ HTRO.ST,Hexatronic Group AB (publ),Europe,Sweden,Yahoo screener,
 HTWS.L,Helios Towers plc,Europe,United Kingdom,Yahoo screener,
 HUFV-A.ST,Hufvudstaden AB (publ),Europe,Sweden,Yahoo screener,
 HUH1V.HE,Huhtamäki,Europe,Finland,STOXX 600; Yahoo screener,Industrial Goods and Services
-HUSQ-B.ST,Husqvarna AB (publ),Europe,Sweden,Yahoo screener,
+HUSQ-A.ST,Husqvarna AB (publ),Europe,Sweden,Yahoo screener,
 HVPE.L,HarbourVest Global Private Equity Ltd.,Europe,United Kingdom,Yahoo screener,
 HWDN.L,Howdens Joinery,Europe,United Kingdom,STOXX 600; Yahoo screener,Retail
 HYQ.DE,Hypoport SE,Europe,Germany,Yahoo screener,
@@ -655,7 +656,6 @@ IAG.L,International Airlines Group,Europe,United Kingdom,STOXX 600; Yahoo screen
 IBE.MC,Iberdrola,Europe,Spain,STOXX 600; Yahoo screener,Utilities
 ICAD.PA,Icade,Europe,France,Yahoo screener,
 ICG.L,ICG plc,Europe,United Kingdom,STOXX 600; Yahoo screener,Financial Services
-ICGC.L,Irish Continental Group plc,Europe,United Kingdom,Yahoo screener,
 ICOP.MI,ICOP S.p.A. Società Benefit,Europe,Italy,Yahoo screener,
 ICOS.MI,Intercos S.p.A.,Europe,Italy,Yahoo screener,
 IDL.PA,ID Logistics Group SA,Europe,France,Yahoo screener,
@@ -716,6 +716,7 @@ JDW.L,J D Wetherspoon plc,Europe,United Kingdom,Yahoo screener,
 JEN.BR,Jensen-Group NV,Europe,Belgium,Yahoo screener,
 JEN.DE,Jenoptik AG,Europe,Germany,Yahoo screener,
 JET2.L,Jet2 plc,Europe,United Kingdom,Yahoo screener,
+JFJ.L,JPMorgan Japanese Ord,Europe,United Kingdom,Yahoo screener,
 JHD.L,James Halstead plc,Europe,United Kingdom,Yahoo screener,
 JM.ST,JM AB (publ),Europe,Sweden,Yahoo screener,
 JMAT.L,Johnson Matthey,Europe,United Kingdom,STOXX 600; Yahoo screener,Chemicals
@@ -818,7 +819,7 @@ MEL.MC,"Meliá Hotels International, S.A.",Europe,Spain,Yahoo screener,
 MELE.BR,Melexis NV,Europe,Belgium,Yahoo screener,
 MEO2.VI,Metro AG,Europe,Austria,Yahoo screener,
 MERY.PA,Mercialys SA,Europe,France,Yahoo screener,
-METK.AT,Metlen Construction Single Member Société Anonyme,Europe,Greece,Yahoo screener,
+METK.AT,Metka S.A. Group Of Companies,Europe,Greece,Yahoo screener,
 METSA.HE,Metsä Board Oyj,Europe,Finland,Yahoo screener,
 METSO.HE,Metso,Europe,Finland,STOXX 600; Yahoo screener,Industrial Goods and Services
 MF.PA,Wendel,Europe,France,Yahoo screener,
@@ -878,7 +879,7 @@ NAS.OL,Norwegian Air Shuttle ASA,Europe,Norway,Yahoo screener,
 NAVIGO-PREF.ST,Navigo Invest AB (publ),Europe,Sweden,Yahoo screener,
 NBG6.DE,NÜRNBERGER Beteiligungs-AG,Europe,Germany,Yahoo screener,
 NCAB.ST,NCAB Group AB (publ),Europe,Sweden,Yahoo screener,
-NCC-A.ST,NCC AB (publ),Europe,Sweden,Yahoo screener,
+NCC-B.ST,NCC AB (publ),Europe,Sweden,Yahoo screener,
 NCH2.DE,thyssenkrupp nucera AG & Co. KGaA,Europe,Germany,Yahoo screener,
 NDA-FI.HE,Nordea,Europe,Finland,STOXX 600; Yahoo screener,Banks
 NDA.DE,Aurubis,Europe,Germany,STOXX 600; Yahoo screener,Basic Resources
@@ -1027,14 +1028,14 @@ RAA.DE,Rational AG,Europe,Germany,STOXX 600; Yahoo screener,Consumer Products an
 RACE.MI,Ferrari,Europe,Italy,STOXX 600; Yahoo screener,Automobiles and Parts
 RAND.AS,Randstad,Europe,Netherlands,STOXX 600; Yahoo screener,Industrial Goods and Services
 RAT.L,Rathbones Group Plc,Europe,United Kingdom,Yahoo screener,
-RATO-A.ST,Ratos AB (publ),Europe,Sweden,Yahoo screener,
+RATO-B.ST,Ratos AB (publ),Europe,Sweden,Yahoo screener,
 RAY-B.ST,RaySearch Laboratories AB (publ),Europe,Sweden,Yahoo screener,
 RBI.VI,Raiffeisen Bank International,Europe,Austria,STOXX 600,Banks
 RBREW.CO,Royal Unibrew,Europe,Denmark,STOXX 600; Yahoo screener,"Food, Beverage and Tobacco"
 RBT.PA,Robertet SA,Europe,France,Yahoo screener,
 RCO.PA,Rémy Cointreau SA,Europe,France,Yahoo screener,
 RDC.DE,Redcare Pharmacy NV,Europe,Germany,Yahoo screener,
-REC.MI,Recordati,Europe,Italy,STOXX 600; Yahoo screener,Healthcare
+REC.MI,Recordati,Europe,Italy,STOXX 600,Healthcare
 RECT.BR,Recticel SA/NV,Europe,Belgium,Yahoo screener,
 RED.MC,Red Eléctrica de España,Europe,Spain,STOXX 600; Yahoo screener,Utilities
 REINA.AS,Reinet Investments S.C.A.,Europe,Netherlands,Yahoo screener,
@@ -1077,7 +1078,7 @@ RUI.PA,Rubis,Europe,France,STOXX 600; Yahoo screener,Retail
 RUSTA.ST,Rusta AB (publ),Europe,Sweden,Yahoo screener,
 RVRC.ST,RVRC Holding AB (publ),Europe,Sweden,Yahoo screener,
 RWAY.MI,Rai Way S.p.A.,Europe,Italy,Yahoo screener,
-RWE.DE,RWE,Europe,Germany,STOXX 600,Utilities
+RWE.DE,RWE,Europe,Germany,STOXX 600; Yahoo screener,Utilities
 RWS.L,RWS Holdings plc,Europe,United Kingdom,Yahoo screener,
 RXL.PA,Rexel,Europe,France,STOXX 600; Yahoo screener,Industrial Goods and Services
 RYA.IR,Ryanair,Europe,Ireland,STOXX 600; Yahoo screener,Travel and Leisure
@@ -1107,7 +1108,7 @@ SBMO.AS,SBM Offshore,Europe,Netherlands,STOXX 600,Energy
 SBNOR.OL,Sparebanken Vest,Europe,Norway,STOXX 600; Yahoo screener,Banks
 SBRY.L,Sainsbury's,Europe,United Kingdom,STOXX 600; Yahoo screener,"Personal Care, Drug and Grocery Stores"
 SBT.PA,Oeneo SA,Europe,France,Yahoo screener,
-SCA-B.ST,SCA,Europe,Sweden,STOXX 600,Basic Resources
+SCA-B.ST,SCA,Europe,Sweden,STOXX 600; Yahoo screener,Basic Resources
 SCANFL.HE,Scanfil Oyj,Europe,Finland,Yahoo screener,
 SCATC.OL,Scatec ASA,Europe,Norway,Yahoo screener,
 SCHO.CO,Aktieselskabet Schouw & Co.,Europe,Denmark,Yahoo screener,
@@ -1133,6 +1134,7 @@ SFL.MI,Safilo Group S.p.A.,Europe,Italy,Yahoo screener,
 SFQ.DE,SAF-Holland SE,Europe,Germany,Yahoo screener,
 SGE.L,Sage Group,Europe,United Kingdom,STOXX 600; Yahoo screener,Technology
 SGL.VI,SGL Carbon SE,Europe,Austria,Yahoo screener,
+SGN.WA,Sygnity S.A.,Europe,Poland,Yahoo screener,
 SGO.PA,Saint-Gobain,Europe,France,STOXX 600; Yahoo screener,Construction and Materials
 SGRO.L,Segro,Europe,United Kingdom,STOXX 600; Yahoo screener,Real Estate
 SHA0.DE,Schaeffler AG,Europe,Germany,Yahoo screener,
@@ -1151,7 +1153,7 @@ SIX2.DE,Sixt SE,Europe,Germany,Yahoo screener,
 SJF.CO,SJF Bank A/S,Europe,Denmark,Yahoo screener,
 SK.PA,SEB SA,Europe,France,Yahoo screener,
 SKA-B.ST,Skanska,Europe,Sweden,STOXX 600; Yahoo screener,Construction and Materials
-SKF-B.ST,SKF,Europe,Sweden,STOXX 600; Yahoo screener,Basic Resources
+SKF-B.ST,SKF,Europe,Sweden,STOXX 600,Basic Resources
 SKIS-B.ST,SkiStar AB (publ),Europe,Sweden,Yahoo screener,
 SL.MI,Sanlorenzo S.p.A.,Europe,Italy,Yahoo screener,
 SLP-B.ST,Swedish Logistic Property AB (publ),Europe,Sweden,Yahoo screener,
@@ -1190,6 +1192,7 @@ SSE.L,SSE plc,Europe,United Kingdom,STOXX 600; Yahoo screener,Utilities
 SSPG.L,SSP Group plc,Europe,United Kingdom,Yahoo screener,
 STAN.L,Standard Chartered,Europe,United Kingdom,STOXX 600; Yahoo screener,Banks
 STB.OL,Storebrand,Europe,Norway,STOXX 600; Yahoo screener,Insurance
+STEF-B.ST,Stendörren Fastigheter AB (publ),Europe,Sweden,Yahoo screener,
 STERV.HE,Stora Enso,Europe,Finland,STOXX 600,Industrial Goods and Services
 STF.PA,STEF SA,Europe,France,Yahoo screener,
 STG.CO,Scandinavian Tobacco Group A/S,Europe,Denmark,Yahoo screener,
@@ -1207,7 +1210,7 @@ SVOL-A.ST,Svolder AB (publ),Europe,Sweden,Yahoo screener,
 SVS.L,Savills plc,Europe,United Kingdom,Yahoo screener,
 SVT.L,Severn Trent,Europe,United Kingdom,STOXX 600; Yahoo screener,Utilities
 SW.PA,Sodexo,Europe,France,STOXX 600; Yahoo screener,Travel and Leisure
-SWEC-B.ST,Sweco,Europe,Sweden,STOXX 600; Yahoo screener,Construction and Materials
+SWEC-B.ST,Sweco,Europe,Sweden,STOXX 600,Construction and Materials
 SWED-A.ST,Swedbank,Europe,Sweden,STOXX 600; Yahoo screener,Banks
 SY1.DE,Symrise,Europe,Germany,STOXX 600; Yahoo screener,Chemicals
 SYENS.BR,Syensqo,Europe,Belgium,STOXX 600; Yahoo screener,Basic Resources
@@ -1251,6 +1254,7 @@ TLX.DE,Talanx,Europe,Germany,STOXX 600; Yahoo screener,Insurance
 TMV.DE,TeamViewer SE,Europe,Germany,Yahoo screener,
 TNIE.DE,tonies SE,Europe,Germany,Yahoo screener,
 TOM.OL,Tomra,Europe,Norway,STOXX 600; Yahoo screener,Industrial Goods and Services
+TPE.DE,PVA TePla AG,Europe,Germany,Yahoo screener,
 TPE.WA,TAURON Polska Energia S.A.,Europe,Poland,Yahoo screener,
 TPEIR.AT,Piraeus Bank,Europe,Greece,STOXX 600; Yahoo screener,Banks
 TPK.L,Travis Perkins plc,Europe,United Kingdom,Yahoo screener,
@@ -1333,7 +1337,6 @@ VPK.AS,Vopak,Europe,Netherlands,STOXX 600; Yahoo screener,Energy
 VRC.WA,Vercom S.A.,Europe,Poland,Yahoo screener,
 VRLA.PA,Verallia Société Anonyme,Europe,France,Yahoo screener,
 VSURE.ST,Verisure,Europe,Sweden,STOXX 600; Yahoo screener,Industrial Goods and Services
-VTY.L,Vistry Group PLC,Europe,United Kingdom,Yahoo screener,
 VU.PA,Vusion S.A.,Europe,France,Yahoo screener,
 VWS.CO,Vestas,Europe,Denmark,STOXX 600; Yahoo screener,Energy
 WAC.DE,Wacker Neuson SE,Europe,Germany,Yahoo screener,
@@ -1374,7 +1377,6 @@ YATO.MC,"Atom Hoteles SOCIMI, S.A.",Europe,Spain,Yahoo screener,
 YCA.L,Yellow Cake plc,Europe,United Kingdom,Yahoo screener,
 YIT.HE,YIT Oyj,Europe,Finland,Yahoo screener,
 YNGA.L,"Young & Co.'s Brewery, P.L.C.",Europe,United Kingdom,Yahoo screener,
-YRM.MI,Rosetti Marino SpA,Europe,Italy,Yahoo screener,
 YSN.DE,secunet Security Networks Aktiengesellschaft,Europe,Germany,Yahoo screener,
 YUBICO.ST,Yubico AB (publ),Europe,Sweden,Yahoo screener,
 ZAB.WA,Żabka,Europe,Poland,STOXX 600; Yahoo screener,"Personal Care, Drug and Grocery Stores"
@@ -1706,7 +1708,7 @@ APO,Apollo Global Management,US,United States,S&P 500; Yahoo screener US,Financi
 APOG,"Apogee Enterprises, Inc.",US,United States,S&P 600,Industrials
 APP,AppLovin,US,United States,S&P 500; Yahoo screener US,Communication Services
 APPF,AppFolio,US,United States,S&P 400; Yahoo screener US,Information Technology
-APTV,Aptiv,US,United States,S&P 500; Yahoo screener US,Consumer Discretionary
+APTV,Aptiv,US,United States,S&P 500,Consumer Discretionary
 AR,Antero Resources,US,United States,S&P 400; Yahoo screener US,Energy
 ARCB,ArcBest Corp.,US,United States,S&P 600,Industrials
 ARCC,Ares Capital Corporation,US,United States,Yahoo screener US,
@@ -1786,7 +1788,6 @@ BHF,Brighthouse Financial,US,United States,S&P 400,Financials
 BIIB,Biogen,US,United States,S&P 500; Yahoo screener US,Health Care
 BILL,Bill Holdings,US,United States,S&P 400; Yahoo screener US,Information Technology
 BIO,Bio-Rad Laboratories,US,United States,S&P 400; Yahoo screener US,Health Care
-BIPC,Brookfield Infrastructure Corporation,US,United States,Yahoo screener US,
 BJ,BJ's Wholesale Club,US,United States,S&P 400; Yahoo screener US,Consumer Staples
 BJRI,"BJ's Restaurants, Inc.",US,United States,S&P 600,Consumer Discretionary
 BKE,"The Buckle, Inc.",US,United States,S&P 600,Consumer Discretionary
@@ -1977,7 +1978,7 @@ CTVA,Corteva,US,United States,S&P 400; Yahoo screener US,Materials
 CUBE,CubeSmart,US,United States,S&P 400; Yahoo screener US,Real Estate
 CUBI,"Customers Bancorp, Inc.",US,United States,S&P 600,Financials
 CURB,Curbline Properties Corp.,US,United States,S&P 600,Real Estate
-CUZ,Cousins Properties,US,United States,S&P 400,Real Estate
+CUZ,Cousins Properties,US,United States,S&P 400; Yahoo screener US,Real Estate
 CVBF,CVB Financial Corp.,US,United States,S&P 600,Financials
 CVCO,"Cavco Industries, Inc.",US,United States,S&P 600; Yahoo screener US,Consumer Discretionary
 CVI,"CVR Energy, Inc.",US,United States,S&P 600,Energy
@@ -2743,7 +2744,7 @@ PGR,Progressive Corporation,US,United States,S&P 500; Yahoo screener US,Financia
 PH,Parker Hannifin,US,United States,S&P 500; Yahoo screener US,Industrials
 PHIN,"PHINIA, Inc.",US,United States,S&P 600,Consumer Discretionary
 PHM,PulteGroup,US,United States,S&P 500; Yahoo screener US,Consumer Discretionary
-PI,"Impinj, Inc.",US,United States,S&P 600,Information Technology
+PI,"Impinj, Inc.",US,United States,S&P 600; Yahoo screener US,Information Technology
 PII,Polaris,US,United States,S&P 400,Consumer Discretionary
 PINS,Pinterest,US,United States,S&P 400; Yahoo screener US,Communication Services
 PIPR,Piper Sandler Companies,US,United States,S&P 600,Financials
@@ -2967,6 +2968,7 @@ SRRK,Scholar Rock Holding Corporation,US,United States,Yahoo screener US,
 SSB,South State Bank,US,United States,S&P 400; Yahoo screener US,Financials
 SSD,Simpson Manufacturing,US,United States,S&P 400; Yahoo screener US,Industrials
 SSNC,"SS&C Technologies Holdings, Inc.",US,United States,Yahoo screener US,
+SSRM,SSR Mining Inc.,US,United States,Yahoo screener US,
 ST,Sensata Technologies,US,United States,S&P 400; Yahoo screener US,Industrials
 STAA,STAAR Surgical Company,US,United States,S&P 600,Health Care
 STAG,STAG Industrial,US,United States,S&P 400; Yahoo screener US,Real Estate
