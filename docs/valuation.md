@@ -98,6 +98,7 @@ model's test errors. See [ml_peer_adjustment.md](ml_peer_adjustment.md).
 | Terminal growth g | 2%, but at most the risk-free rate of the currency |
 | Risk-free rate | latest 10-year government yield of the reporting currency (USD, CHF, EUR = Germany, GBP), else of the region |
 | Cost of debt | interest expense / debt (newest year with both), at least the risk-free rate, at most 15%; without data: risk-free rate + 1.5% |
+| WACC | computed with the formula above; the user can type in an own WACC (assumption `wacc`), which then replaces it. In low-rate currencies (CHF: 10-year yield about 0.5%) the computed WACC can be very low, e.g. Nestle 2.9% |
 | D&A, capex, NWC change | % of revenue, 3-year average of the company; capex at most 1.5 x D&A, NWC change between -2% and +3% of revenue (an unusual period is not assumed forever; values typed into the app are not limited) |
 
 **Bar 1 "DCF"**: the EV for every combination of WACC -1, -0.5, 0, +0.5, +1 pp

@@ -330,6 +330,7 @@ def assumption_defaults(inputs):
     defaults["lbo_interest_rate"] = inputs["risk_free_rate"] + lbo.DEBT_SPREAD
     defaults["cash_sweep"] = lbo.CASH_SWEEP
     defaults["lbo_exit_multiple"] = None          # None = the fund sells at the multiple it paid
+    defaults["wacc"] = None                       # None = computed from beta, risk premium, debt, ...
     return defaults
 
 

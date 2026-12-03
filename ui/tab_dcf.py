@@ -10,7 +10,8 @@ DCF bar), so the tab always shows the same numbers as the chart.
     1. key figures              enterprise value, value per share, WACC, terminal growth
        chart                    how the enterprise value is built (cash flows and their present values)
     2. the forecast             revenue -> EBITDA -> free cash flow, years 1-5
-    3. the WACC                 cost of equity (CAPM), cost of debt, weights
+    3. the WACC                 cost of equity (CAPM), cost of debt, weights, and a box
+                                for an own WACC (empty = computed from the parts)
     4. from EV to equity        present values, net debt, value per share
     5. sensitivity table        WACC x terminal growth (the range of the DCF bar)
     6. cross-checks             ML growth range, exit-multiple terminal value
@@ -23,7 +24,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from ui.assumptions import assumption_sliders
+from ui.assumptions import assumption_sliders, single_box
 from ui.style import ACCENT, GREY, LINE, hint, style_chart
 from ui.formatting import fmt_money, fmt_multiple, fmt_pct, is_number, money_scale
 
@@ -64,7 +65,7 @@ def render(company, bars, error):
     show_key_figures(result, currency)
     show_value_chart(result, currency)
     show_forecast(result, currency)
-    show_wacc(result)
+    show_wacc(result, company)
     show_equity_bridge(result, currency)
     show_sensitivity(result, currency)
     show_cross_checks(result, growth_bar, currency)
@@ -242,8 +243,9 @@ def show_forecast(result, currency):
 # 3. The WACC
 # ---------------------------------------------------------------------------
 
-def show_wacc(result):
-    """The WACC built up step by step, as a two-column table."""
+def show_wacc(result, company):
+    """The WACC built up step by step, as a two-column table, and below it a box
+    where the user can type in an own WACC instead."""
     parts = result["wacc_parts"]
     lines = [
         ("Risk-free rate (10-year government bond)", fmt_pct(parts["risk_free_rate"])),
@@ -256,8 +258,13 @@ def show_wacc(result):
         (f"Cost of debt ({parts['cost_of_debt_source']})", fmt_pct(parts["cost_of_debt"])),
         ("Tax rate", fmt_pct(parts["tax_rate"])),
         ("Weight of equity / debt", f"{fmt_pct(parts['weight_equity'])} / {fmt_pct(parts['weight_debt'])}"),
-        ("WACC = E/(D+E) x cost of equity + D/(D+E) x cost of debt x (1 - tax)", fmt_pct(parts["wacc"])),
     ]
+    if parts.get("wacc_from_user"):
+        lines.append(("WACC computed from the parts above", fmt_pct(parts["computed_wacc"])))
+        lines.append(("WACC we use: your own value", fmt_pct(parts["wacc"])))
+    else:
+        lines.append(("WACC = E/(D+E) x cost of equity + D/(D+E) x cost of debt x (1 - tax)",
+                      fmt_pct(parts["wacc"])))
     if parts.get("market_correlation") is not None:
         # Private company: the unlevered beta above is a TOTAL beta.
         lines.insert(2, ("Total beta: ML-adjusted peer beta / correlation with the market (private company)",
@@ -267,6 +274,15 @@ def show_wacc(result):
                               "much each provides. We build it up step by step.")
     st.dataframe(pd.DataFrame(lines, columns=["", "Value"]), hide_index=True, width="stretch",
                  height=table_height(len(lines)))
+
+    # The own WACC: an empty box means "computed from the parts" (the same box as
+    # on the assumptions page, see ui/assumptions.single_box).
+    column, _ = st.columns([1, 2])
+    with column:
+        single_box(company, "wacc", "dcf_wacc")
+    if parts.get("wacc_from_user"):
+        hint("You set the WACC yourself, so the beta and risk premium sliders above no longer change the "
+             "DCF. Click Reset to use the computed WACC again.")
 
 
 # ---------------------------------------------------------------------------

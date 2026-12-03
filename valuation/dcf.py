@@ -424,8 +424,10 @@ def run_dcf(inputs, assumptions=None):
     # Weights from D/E (market values): D/(D+E) = (D/E) / (1 + D/E).
     weight_debt = debt_to_equity / (1 + debt_to_equity)
     weight_equity = 1 - weight_debt
-    wacc = weight_equity * cost_of_equity + weight_debt * cost_of_debt * (1 - tax_rate)
-    wacc = assumptions.get("wacc", wacc)
+    computed_wacc = weight_equity * cost_of_equity + weight_debt * cost_of_debt * (1 - tax_rate)
+    # A WACC typed in by the user replaces the computed one (the parts above
+    # then no longer change the discount rate; the DCF tab says so).
+    wacc = assumptions.get("wacc", computed_wacc)
     result["wacc_parts"] = {
         "risk_free_rate": risk_free_rate,
         "equity_risk_premium": equity_risk_premium,
@@ -441,7 +443,9 @@ def run_dcf(inputs, assumptions=None):
         "tax_rate": tax_rate,
         "weight_debt": weight_debt,
         "weight_equity": weight_equity,
-        "wacc": wacc,
+        "computed_wacc": computed_wacc,               # from the parts above
+        "wacc_from_user": "wacc" in assumptions,      # True if the user typed in an own WACC
+        "wacc": wacc,                                 # the WACC the DCF uses
     }
 
     # --- 5. Discount the cash flows ---------------------------------------------

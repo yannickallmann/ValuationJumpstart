@@ -305,8 +305,12 @@ terminal value) or a market standard (equity risk premium, LBO debt).
   box). "Reset all" resets every box.
 - Besides the operating assumptions, the page has the inputs a banker would
   want to set: risk-free rate, debt / equity (target capital structure),
-  cost of debt, and for the LBO the interest rate, the cash sweep and an
-  exit multiple (empty = exit at the entry multiple).
+  cost of debt, an own **WACC** (empty = computed from its parts; a typed
+  value replaces the computed WACC, e.g. 5.5% for Nestle instead of the 2.9%
+  that the low Swiss franc rates give), and for the LBO the interest rate,
+  the cash sweep and an exit multiple (empty = exit at the entry multiple).
+  The DCF tab has the same WACC box below its WACC table; with an own WACC
+  the table shows both the computed and the used WACC.
 - On the **DCF, Growth and LBO tabs** the most important assumptions are
   sliders, so the user sees at once how the value reacts. "Back to baseline"
   resets the sliders of that tab.

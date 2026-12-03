@@ -27,6 +27,7 @@ TWO PLACES TO CHANGE THEM
                                          method, so the user sees at once how the
                                          value reacts, and one "Reset to baseline"
                                          button for them.
+    single_box(company, key, place)      one box on a result tab (the WACC on the DCF tab).
     current_value(company, key)          the value used now (own value or baseline).
 Both write to the same place, so they always agree.
 
@@ -161,6 +162,15 @@ ASSUMPTIONS = [
                "rate and 15%. Without interest data we use the risk-free rate plus 1.5%."),
      "help": "What the company pays on its debt. If there is no interest data, we use the "
                           "risk-free rate plus 1.5%."},
+    {"key": "wacc", "group": "Discount rate and terminal value", "label": "WACC",
+     "unit": "pct", "source": "Empty: computed from the parts", "from_ml": False, "low": 1.0, "high": 20.0,
+     "step": 0.1,
+     "about": ("Without a value we compute the WACC from the risk-free rate, the beta, the equity risk premium, "
+               "the cost of debt and debt / equity (the DCF tab shows each step). In low-rate currencies like "
+               "the Swiss franc this can be very low. If you type in your own WACC, it replaces the computed "
+               "one, and the beta, risk premium and the other parts no longer change the discount rate."),
+     "help": "Leave it empty to compute the WACC from its parts. Type in a value (e.g. 5.5) to use your own "
+             "discount rate instead."},
     {"key": "terminal_multiple_limit", "group": "Discount rate and terminal value",
      "label": "Terminal value cap, x EBITDA",
      "unit": "x", "source": "Peers: 75% quartile of EV/EBITDA", "from_ml": False, "low": 4.0, "high": 40.0, "step": 0.1,
@@ -434,6 +444,8 @@ def assumption_box(company, assumption, baselines):
     placeholder = None
     if key == "lbo_exit_multiple":
         placeholder = "Same as at entry"
+    if key == "wacc":
+        placeholder = "Computed"
 
     # A changed box gets a coloured frame (the CSS for "st-key-changed_" is in ui/style.py).
     frame_key = f"changed_{box_key}" if changed else f"base_{box_key}"
@@ -488,6 +500,18 @@ def assumptions_page(company):
             hint("Nothing changed yet: the valuation uses all of our baselines.")
     col_reset.button("Reset all", on_click=reset_all, args=(company,), width="stretch",
                      disabled=not overrides)
+
+
+def single_box(company, key, place):
+    """One assumption box outside the assumptions page, e.g. the WACC on the DCF tab.
+    It stores its value in the same place as the page, so both always agree."""
+    baselines = company_baselines(company)
+    if baselines is None:
+        return
+    tag_style(place)
+    for assumption in ASSUMPTIONS:
+        if assumption["key"] == key:
+            assumption_box(company, assumption, baselines)
 
 
 # ---------------------------------------------------------------------------
