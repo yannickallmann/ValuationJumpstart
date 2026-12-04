@@ -181,7 +181,7 @@ def fiscal_year_multiples(companies, multiples_history, fx_rates):
     uses the EBITDA of the last twelve months (TTM), which often differs a lot
     from the fiscal-year EBITDA (for half of the companies by more than about
     15%). With the TTM multiples the ML adjustment did NOT help (see
-    docs/ml_learning_log.md), with fiscal-year multiples it does. A private
+    docs/process_and_learnings.md), with fiscal-year multiples it does. A private
     company also types in the EBITDA of its last fiscal year.
     The TTM values are kept as ev_ebitda_ttm / ev_revenue_ttm.
     """

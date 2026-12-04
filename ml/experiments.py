@@ -2,7 +2,7 @@
 experiments.py - the extra tests behind the choices of the peer models.
 
 train_peer_models.py trains the CHOSEN setup. This file repeats the evaluation
-with other setups, to show WHY they were chosen (see docs/ml_learning_log.md):
+with other setups, to show WHY they were chosen (see docs/process_and_learnings.md):
 
     data_filter   rows with a currency mismatch or a failed share count check
                   (multiples_history.csv) left out (chosen) or kept

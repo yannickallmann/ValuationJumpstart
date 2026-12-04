@@ -1,195 +1,187 @@
 # Valuation methods
 
 The package `valuation/` computes the bars of the football field. Every bar is
-a range (low, mid, high) of **Enterprise Value (EV)**, the value of the whole
-business before debt, in the company's reporting currency.
+a range (low, mid, high) of **enterprise value (EV)** in the company's reporting
+currency. `football_field(ticker)` (or `football_field(inputs={...})` for a
+private company, with an optional `assumptions` dict of own values) returns the
+bars as dicts `{"name", "low", "mid", "high", "explanation", "details",
+"warning"}`; `python -m valuation.football_field AAPL NESN.SW` prints them. A
+bar that cannot be computed has no values and a warning that says why; a data
+error in one method never stops the other bars.
 
-```python
-from valuation.football_field import football_field
-bars = football_field("NESN.SW")                       # listed company
-bars = football_field(inputs={...})                     # private company, see below
-bars = football_field("NESN.SW", assumptions={"equity_risk_premium": 0.06, "terminal_growth": 0.01})
-```
+| # | Bar | Low | Mid | High |
+|---|---|---|---|---|
+| 0 | 52-week trading range | EV at the 52-week low | EV today | EV at the 52-week high |
+| 1 | Industry multiple | 25% quartile of the peers x base | median x base | 75% quartile x base |
+| 2 | Adjusted multiple (ML) | low end of the 50% interval x base | ML-adjusted multiple x base | high end x base |
+| 3 | DCF | smallest EV of the sensitivity table | base case | largest EV of the table |
+| 4 | DCF with ML growth uncertainty | DCF at the 10% growth quantile | base case | DCF at the 90% quantile |
+| 5 | LBO | highest price for a 25% IRR | 22.5% IRR | 20% IRR |
+| 6 | Analyst price targets | lowest target | median target | highest target |
 
-```bash
-python -m valuation.football_field AAPL NESN.SW         # prints the bars
-```
-
-Each bar is a dict `{"name", "low", "mid", "high", "details", "warning"}`. A bar
-that cannot be computed has `low = mid = high = None` and a `warning` text.
+"Base" is the EBITDA of the last fiscal year, or its revenue when EV/Revenue is
+used. Bars 0, 1, 2 and 6 are in `market_bars.py`, 3 and 4 in `dcf.py`, 5 in
+`lbo.py`.
 
 ## Inputs (`inputs.py`)
 
-One plain dict per company. For a listed company `inputs_from_database(ticker)`
-reads `companies.csv` (market data, debt, cash, ratios) and
-`financials_history.csv` (last 4 fiscal years, **the same rows as the ML
-models**: SEC filings for US companies, Yahoo for the others). Using the same
-rows keeps the base year of the DCF equal to the base year of the growth
-forecast, and the EBITDA equal to the EBITDA the multiples were computed with.
+All methods start from one dict per company. For a listed company
+`inputs_from_database(ticker)` reads `companies.csv` (market data, debt, cash,
+minority interest, 3-year ratios) and the last four fiscal years of
+`financials_history.csv`: **the same rows the ML models use** (SEC filings for
+US companies, Yahoo for the others), converted into the reporting currency. So
+the DCF starts from the base year of the growth forecast, and the multiples are
+applied to the EBITDA they were computed with. Missing debt or cash stops with
+an error instead of a guessed zero.
 
-A private company types in at least:
+A private company gives at least sector, industry, region, revenue and EBITDA
+history and net debt. `complete_inputs()` fills the rest and lists it in
+`inputs["filled_in"]`: D&A, capex, working-capital change, tax rate and
+debt / equity from the **industry median** (sector if fewer than 8 companies
+of the industry have a value; financial companies left out), a 25% tax rate if still
+missing, the currency from the region, and the latest 10-year government yield
+of the currency as risk-free rate.
 
-```python
-{"name": "Example Machines AG", "sector": "Industrials",
- "industry": "Specialty Industrial Machinery", "region": "Switzerland",
- "revenue_history": [80e6, 90e6, 100e6], "ebitda_history": [12e6, 14e6, 15e6],
- "net_debt": 20e6}
-```
+## Market bars (`market_bars.py`)
 
-`complete_inputs()` fills the rest: D&A, capex and working-capital change in %
-of revenue, the tax rate and debt/equity from the **median of the industry**
-(of the sector if the industry has fewer than 8 companies), the currency from
-the region, and the risk-free rate. Everything filled in is listed in
-`inputs["filled_in"]`.
-
-## 52-week range (`market_bars.py`)
+**52-week range** (listed companies only), for the low, today's and the high price:
 
     EV = market cap x (price / today's price) + total debt - cash + minority interest
 
-with the lowest, today's and the highest price of the last 52 weeks. At
-today's price this is exactly the `enterprise_value` of `companies.csv`.
-Scaling today's market cap (instead of price x shares) is correct also for
-companies with several share classes, where the share count in the database
-covers only one class. Listed companies only.
+Scaling the market cap instead of using price x shares is also right for
+companies with several share classes, where the share count covers one class.
 
-## EV/EBITDA or EV/Revenue? (`market_bars.choose_multiple`)
+**EV/EBITDA or EV/Revenue.** Both multiple bars use EV/EBITDA unless the EBITDA
+of the last fiscal year is not positive or, for a listed company, the EBITDA of
+the last twelve months is not positive or its own EV/EBITDA is above 100x
+(EBITDA unusually low). Then both use EV/Revenue and say why. The rule is
+fixed and does not follow the switch in the Multiples tab.
 
-Both multiple bars use EV/EBITDA, unless it is not meaningful: the EBITDA of
-the last fiscal year (or, for listed companies, of the last twelve months)
-is not positive, or the company's own EV/EBITDA is above 100x (EBITDA
-unusually low, e.g. write-downs). Then they use EV/Revenue with the revenue
-of the last fiscal year, and the bar's warning says why.
+**Industry multiple.** Peers are the same industry if at least 8 companies
+have a usable multiple, else the same sector; the company itself and financial companies are
+excluded. The multiples are "EV today / value of the last fiscal year".
 
-## Industry EV/EBITDA (`market_bars.py`)
+**ML-adjusted multiple.** The median of the most similar companies, adjusted
+by the Ridge model for how the company differs from them. The range is the 25%
+to 75% quantile of the model's test errors, a 50% prediction interval (see
+[ml_peer_adjustment.md](ml_peer_adjustment.md)). Own peers from the Multiples
+tab (`assumptions["peer_tickers"]`) replace the peers of both multiple bars.
 
-    EV = peer EV/EBITDA x EBITDA of the last fiscal year
-
-Peers: same industry if there are at least 8 usable companies, else same
-sector (`ml.peer_groups.select_peers`); the company itself is excluded.
-Low / mid / high = 25% quartile / median / 75% quartile of the peer
-multiples. The multiples are "EV today / EBITDA of the last fiscal year", so
-they are applied to the company's last fiscal-year EBITDA.
-
-## Adjusted EV/EBITDA, ML (`market_bars.py`)
-
-    EV = (peer median x ML adjustment) x EBITDA of the last fiscal year
-
-From `ml.predict_peer.adjusted_multiple`. Range: the 25%-75% band of the
-model's test errors. See [ml_peer_adjustment.md](ml_peer_adjustment.md).
+**Analyst price targets.** The lowest, median and highest 12-month target from
+Yahoo Finance (`data_pipeline/analysts.py`), turned into an EV like the
+52-week range (target / price on the day of the targets). It is an outside
+reference, not one of our methods: a target is a price in a year, not a value
+today.
 
 ## DCF (`dcf.py`)
 
-    revenue_t      = revenue_t-1 x (1 + growth_t)      growth: ML forecast (3 years), fade to g in years 4-5 (both adjustable)
-    EBITDA_t       = revenue_t x EBITDA margin         margin: average of the last 3 fiscal years
-    FCF_t          = EBITDA_t - tax rate x EBIT_t - capex_t - increase in NWC_t
-    cost of equity = risk-free rate + beta x ERP        beta: ML-adjusted peer unlevered beta, relevered
+    FCF_t          = EBITDA_t - tax x max(EBIT_t, 0) - capex_t - increase in NWC_t
     beta           = unlevered beta x (1 + (1 - tax) x D/E)
+    cost of equity = risk-free rate + beta x equity risk premium
     WACC           = E/(D+E) x cost of equity + D/(D+E) x cost of debt x (1 - tax)
-    TV             = FCF_5 x (1 + g) / (WACC - g)
-    EV             = sum of FCF_t / (1 + WACC)^t  +  TV / (1 + WACC)^5
-    equity value   = EV - net debt - minority interest
+    TV             = min( FCF_N x (1 + g) / (WACC - g) ,  EBITDA_N x cap multiple )
+    EV             = sum of FCF_t / (1 + WACC)^t  +  TV / (1 + WACC)^N
+
+Revenue grows at the ML forecast in the first years, then in equal steps
+towards g (15% with g = 2% gives 15, 15, 15, 10.7, 6.3%). EBITDA, D&A, capex
+and NWC change are constant shares of revenue.
 
 | Assumption | Default |
 |---|---|
+| Revenue growth | ML growth model, 3-year forecast |
+| Forecast years / years at the ML growth | 5 / 3 (app: up to 15) |
+| EBITDA margin | average of the last 3 fiscal years |
+| D&A, capex, NWC change | company's 3-year average in % of revenue; capex at most 1.5 x D&A, NWC change between -2% and +3% |
+| Tax rate | company's 3-year effective rate, else industry median, else 25% |
+| Terminal growth g | 2%, at most the risk-free rate |
+| Risk-free rate | latest 10-year government yield of the reporting currency (EUR: Germany) |
 | Equity risk premium | 5.5% |
-| Beta of a private company | total beta = ML-adjusted peer beta / correlation with the market (see below) |
-| Highest terminal value | EBITDA of the last forecast year x 75% quartile of the peers' EV/EBITDA (see below) |
-| Forecast years / years at the ML growth | 5 / 3; in the remaining years the growth fades in equal steps to g (sliders in the app, 5-15 forecast years) |
-| Terminal growth g | 2%, but at most the risk-free rate of the currency |
-| Risk-free rate | latest 10-year government yield of the reporting currency (USD, CHF, EUR = Germany, GBP), else of the region |
-| Cost of debt | interest expense / debt (newest year with both), at least the risk-free rate, at most 15%; without data: risk-free rate + 1.5% |
-| WACC | computed with the formula above; the user can type in an own WACC (assumption `wacc`), which then replaces it. In low-rate currencies (CHF: 10-year yield about 0.5%) the computed WACC can be very low, e.g. Nestle 2.9% |
-| D&A, capex, NWC change | % of revenue, 3-year average of the company; capex at most 1.5 x D&A, NWC change between -2% and +3% of revenue (an unusual period is not assumed forever; values typed into the app are not limited) |
+| Unlevered beta | ML-adjusted peer beta; private company: total beta; no peers: 1.0 |
+| Debt / equity | market values today; private company: industry median |
+| Cost of debt | interest expense / debt, between the risk-free rate and 15%; no data: risk-free + 1.5% |
+| Terminal value cap | 75% quartile of the industry peers' EV/EBITDA |
 
-**Bar 1 "DCF"**: the EV for every combination of WACC -1, -0.5, 0, +0.5, +1 pp
-and g -0.5, -0.25, 0, +0.25, +0.5 pp. Bar = smallest to largest value, mid =
-base case. Combinations with WACC - g below 1 pp are left out.
+Every default can be overridden in the `assumptions` dict (constant names in
+lower case). Values set by the user are not limited.
 
-**Bar 2 "DCF with ML growth uncertainty"**: the same DCF with the low (10%
-quantile) and high (90% quantile) growth forecast of the ML model.
+**The two bars.** "DCF" covers WACC -1 to +1 pp and g -0.5 to +0.5 pp (a 5 x 5
+table; cells with WACC - g below 1 pp are left out). "DCF with ML growth
+uncertainty" reruns the DCF with the 10% and 90% growth quantiles.
 
-### Two safeguards
+**Safeguards.**
 
-**1. Total beta (private companies only).** Beta only measures the risk that
-moves with the whole market. The CAPM ignores the rest (a lost customer, a
-failed product), because an investor who owns hundreds of shares hardly feels
-it. The owner of a private company cannot spread the risk like that: most of
-their money is in this one company, so they carry all of its risk and need a
-return for all of it. The "total beta" (Aswath Damodaran) scales the beta up:
+* **Terminal growth at most the risk-free rate.** The 10-year yield stands for
+  the long-run nominal growth of that currency; in Swiss francs (about 0.5%) a
+  2% growth forever would be implausible and push WACC - g towards zero.
+* **Terminal value cap.** TV / EBITDA_N is the multiple at which the business
+  would be sold in year N. It may not exceed what the most expensive quarter
+  of the industry peers trades at. Most companies stay below; if the cap is
+  used, the DCF shows a warning.
+* **Reinvestment limits**, so one unusual year is not repeated forever.
+* **Total beta** (private companies). Their owners cannot diversify and carry
+  all of the risk. Total beta = beta / correlation with the market; the
+  correlation is the square root of the peers' median R-squared from
+  `data_pipeline/beta.py`, at least 0.3 (peer beta 0.8, correlation 0.4: 2.0).
 
-    total beta = beta / correlation with the market
-
-The correlation says how much of a company's ups and downs come from the
-market. We take it from the peers: `data_pipeline/beta.py` stores the
-R-squared of every listed company's beta calculation, correlation = square
-root of R-squared, and we use the median of the peers (at least 0.3). Example:
-peer beta 0.8, correlation 0.4 -> total beta 2.0. Small companies have a low
-correlation, so the adjustment is automatically larger for them. Listed
-companies keep the normal beta: their shareholders can diversify.
-
-**2. Limit on the terminal value.** The terminal value stands for all years
-after the forecast, and its formula divides by (WACC - g). If that gap is
-small (low interest rates, low beta), the value explodes. A simple test: divide
-the terminal value by the EBITDA of the last forecast year. That is the
-EV/EBITDA the business would have to be sold for in that year. If the formula
-says 40x while similar companies trade at 8-15x, it promises a price nobody
-pays. So the terminal value may be at most
-
-    EBITDA of the last forecast year x 75% quartile of the peers' EV/EBITDA
-
-(the multiple of the most expensive quarter of the industry peers). For most
-companies the formula stays below the limit and nothing changes; when the
-limit is used the DCF shows a warning and the DCF tab says so. The limit can
-be changed in the sidebar ("Highest terminal value").
-
-**Cross-check (not a bar)**: terminal value = EBITDA of year 5 x industry median
-EV/EBITDA. The details also show which EV/EBITDA the Gordon terminal value
-implies.
+**Own WACC.** A WACC typed into the app (`assumptions["wacc"]`) replaces the
+computed one; beta, risk premium and the other parts then no longer move the
+discount rate. A cross-check (not a bar) values the terminal value at the
+industry median EV/EBITDA.
 
 ## LBO (`lbo.py`)
 
-    debt at entry   = 5 x EBITDA of the last fiscal year
-    equity at entry = entry EV - debt
-    each year:        FCF = EBITDA - interest - tax x (EBIT - interest) - capex - increase in NWC
-                      100% of FCF repays debt (cash sweep)
-    exit (year 5):    exit EV = entry EV / EBITDA_0 x EBITDA_5   (exit multiple = entry multiple)
-                      equity at exit = exit EV - remaining debt + cash
-    IRR             = (equity at exit / equity at entry)^(1/5) - 1
+    debt at entry = 5 x EBITDA of the last fiscal year
+    each year:      interest = debt at start of year x (risk-free rate + 4%)
+                    FCF = EBITDA - interest - tax x max(EBIT - interest, 0) - capex - NWC increase
+                    100% of a positive FCF repays debt; a shortfall is borrowed
+    exit (year 5):  exit EV = entry multiple x EBITDA (or an own exit multiple)
+    IRR           = ((exit EV - debt + cash) / (entry EV - debt at entry))^(1/years) - 1
 
-The operating forecast is the one of the DCF. Interest rate on the LBO debt:
-risk-free rate + 4%. For each target IRR, **bisection** finds the highest
-entry EV that still gives this IRR (100 halvings between 5x and 100x EBITDA).
-Bar: low = price for 25% IRR, mid = 22.5%, high = 20%.
+The forecast is the DCF's. A bisection (100 halvings between just above 5x and
+100x EBITDA) finds the highest entry EV for each target IRR. Debt multiple,
+interest, cash sweep, holding period (3 to 10 years), target IRRs and exit
+multiple can be changed.
 
-## When a bar has a warning
+## Warnings and financial companies
 
 | Case | Bars affected |
 |---|---|
-| Bank or insurer | all (EV methods are not meaningful, use P/E or P/B) |
-| Private company | 52-week range |
-| Last fiscal-year EBITDA not positive | LBO; the multiple bars switch to EV/Revenue (with a note) |
-| EBITDA of the last twelve months not positive, or own EV / EBITDA above 100x | the multiple bars switch to EV/Revenue (with a note) |
-| Average EBITDA margin of the last 3 years not positive | both DCF bars |
-| WACC - g below 1 pp | both DCF bars |
-| Company cannot carry 5x EBITDA of debt | LBO |
-| Any other missing number | the bar of that method ("Could not be computed: ...") |
+| Financial company (bank, insurer, lender, holding) | all (no values; "use P/E or P/B") |
+| Private company | 52-week range, analyst targets |
+| EBITDA not positive, or own EV/EBITDA above 100x | multiple bars switch to EV/Revenue; LBO not possible if fiscal-year EBITDA is not positive |
+| Fewer than 8 peers | industry multiple |
+| 3-year EBITDA margin not positive, or WACC - g below 1 pp | both DCF bars (no DCF) |
+| Terminal value cap or reinvestment limit used | both DCF bars (values still shown) |
+| 5x EBITDA of debt cannot reach the target IRR | LBO |
+
+For financial companies debt and deposits are raw material, not financing, so EV
+and EBITDA mean nothing; their valuation is outside the project.
+
+**Example** (Nestle, CHF bn, data of 30 Nov 2026): 52-week range 237.7 to 284.4
+(today 274.9), industry multiple 112.0 to 227.1, ML-adjusted 161.4 to 298.1,
+DCF 234.7 to 260.3, DCF with ML growth 198.4 to 334.1, LBO 100.1 to 107.6,
+analyst targets 242.1 to 314.2. The computed WACC is 2.9% (risk-free 0.5%), so
+the Gordon terminal value would be 22.5x EBITDA; the cap of 14.0x holds in
+almost every cell of the table, which keeps the DCF bar narrow.
 
 ## Known limitations
 
-- No size premium table: a first version added 1-3% to the cost of equity of
-  small companies (published size premia, e.g. Kroll / Duff & Phelps). We
-  replaced it on 16 Nov 2026 by the two safeguards above, which need no
-  hand-made table: the total beta for private companies and the limit on the
-  terminal value. A small LISTED company still gets the plain CAPM.
-- The DCF is conservative compared with today's market: for 178 random
-  companies the median DCF is about half of the market enterprise value. With
-  a WACC around 9-10% and 2% terminal growth a DCF gives about 8x EBITDA; the
-  market pays about 13.6x. We did not tune the assumptions to match the market.
-- In low-rate currencies (CHF) the cost of equity can be very low (Nestle
-  3.5%: risk-free 0.6% + beta 0.53 x 5.5%), which makes the DCF high and very
-  sensitive to the WACC. The peer betas are measured against each region's
-  own index.
-- The FCF uses the working-capital change in % of revenue (not of the revenue
-  increase), as in the data pipeline.
-- The LBO has no transaction fees, no minimum cash and no dividends; interest
-  is paid on the debt at the start of each year.
+- The DCF tends to be below the market. With a WACC of 9 to 10% and 2% growth
+  a Gordon terminal value is roughly 8x EBITDA, while the median company in our
+  database trades at about 13x. We did not tune the assumptions to the market.
+- In low-rate currencies the computed WACC is very low and the DCF rests on the
+  cap; the own WACC is the way out.
+- No size premium for small listed companies; NWC change in % of revenue, not
+  of the revenue increase; the LBO has no fees, minimum cash or dividends.
+
+## How we got here
+
+The first DCF added a size premium of 1 to 3% from a published table. We
+replaced it with rules that need no hand-made table: the total beta for
+private companies, whose owners cannot diversify, and the terminal value cap.
+The cap, the limit of terminal growth to the risk-free rate and later the own
+WACC all came from companies in low-rate currencies, where WACC - g was so
+small that the terminal value implied far higher multiples than any peer
+trades at. The analyst bar was added as an outside reference next to the
+market's 52-week range, without mixing the analysts' view into our methods.
+More in [process_and_learnings.md](process_and_learnings.md).

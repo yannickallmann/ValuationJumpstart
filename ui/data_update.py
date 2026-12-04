@@ -33,7 +33,7 @@ Its console output goes to data/logs/app_update_console.txt, which the box shows
 When the process has finished, we forget everything the app has loaded
 (st.cache_data.clear() and the data of the peer model), so the next page uses
 the new data. The ML models are NOT retrained (that is
-python -m ml.train_all, see docs/ml_learning_log.md).
+python -m ml.train_all, see docs/process_and_learnings.md).
 """
 
 import json

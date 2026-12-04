@@ -30,7 +30,7 @@ features (the dimensions are sorted by importance), the peer finder uses all 50.
 
 Why TF-IDF + SVD and not a modern "sentence embedding" (a neural network that
 turns text into a vector, e.g. all-MiniLM-L6-v2)? We tested both (see
-docs/ml_peer_adjustment.md, stage C). TF-IDF + SVD only needs scikit-learn,
+docs/ml_peer_adjustment.md, "How we got here"). TF-IDF + SVD only needs scikit-learn,
 is small (a few MB), fast, and works on Streamlit Community Cloud and for the
 description of a private company typed into the app.
 

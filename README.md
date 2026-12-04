@@ -1,112 +1,92 @@
 # Valuation Jumpstart
 
-HSG Computer Science group project. A Streamlit app that builds a valuation
-**football field** for a company: the value of the business according to
-several methods, shown as horizontal bars next to each other.
+A Streamlit app that produces a first valuation draft for a company in a few
+seconds. It collects the figures, lets our machine-learning models suggest the
+revenue growth, the peer multiple and the beta, and brings several methods
+together on one **football field**: the value of the business according to
+each method, shown as horizontal bars side by side. The user then checks every
+assumption and changes it where they know better.
 
-Planned bars (all as Enterprise Value):
+HSG Computer Science group project, autumn 2026.
+
+## What the app covers
+
+About 3,200 listed companies from the US (S&P 500, 400 and 600 plus large
+companies outside these indices), Europe (STOXX Europe 600 plus mid and small
+caps) and Switzerland (SPI). Private companies can be valued as well: the user
+types in the figures they have, and the app fills the gaps with figures of
+listed companies in the same industry. A screener finds companies by their
+reported figures.
+
+The football field shows these bars, all as enterprise value:
 
 | Bar | Method |
 |---|---|
-| 52-week range | Share price range of the last year, converted to EV |
-| Industry multiple | Median EV/EBITDA of the industry (25%–75% quartile range) |
-| Adjusted multiple (ML) | Industry median adjusted for growth, margin and size, weights learned by ML |
-| DCF | Discounted cash flows, range from a WACC / terminal growth sensitivity table |
-| LBO | Maximum price a private equity investor can pay for a 20–25% IRR |
+| 52-week trading range | Lowest and highest share price of the last year, converted to enterprise value |
+| Analyst price targets | Lowest to highest 12-month price target of the analysts, converted the same way |
+| Industry multiple | EV/EBITDA (or EV/Revenue) of the industry peers, 25% to 75% quartile |
+| Adjusted multiple (ML) | The peer median, adjusted for how the company differs from its peers in growth, margin, size and debt |
+| DCF | Discounted cash flows with the ML growth forecast; range from a WACC and terminal growth sensitivity |
+| DCF with ML growth uncertainty | The same DCF with the low and high end of the growth forecast |
+| LBO | The highest price a private-equity fund can pay for a 20% to 25% yearly return |
 
-## Status
-
-- [x] Data pipeline: about 3,200 listed companies (S&P 500/400/600 plus large US companies outside the S&P from Yahoo's screener, STOXX Europe 600 plus European mid and small caps from the screener, SPI), see [docs/data_pipeline.md](docs/data_pipeline.md)
-- [x] Long annual history (10-15+ years) of the US companies from SEC EDGAR for ML training
-- [x] Historic multiples (EV/EBITDA, EV/Revenue per company and fiscal year, split-adjusted) for ML training: `multiples_history.csv`
-- [x] ML models: revenue growth forecast ([docs/ml_growth_model.md](docs/ml_growth_model.md)) and peer-adjusted EV/EBITDA, EV/Revenue and beta with similarity peers (business description + financials) trained on the multiples panel ([docs/ml_peer_adjustment.md](docs/ml_peer_adjustment.md)); retrain with `python -m ml.train_all`. How the models evolved: [docs/ml_learning_log.md](docs/ml_learning_log.md)
-- [x] Valuation modules: 52-week range, industry EV/EBITDA, ML-adjusted EV/EBITDA, DCF (with ML growth and a WACC x growth sensitivity), DCF with ML growth uncertainty, LBO (price for a 20-25% IRR); listed and private companies, see [docs/valuation.md](docs/valuation.md). Try it: `python -m valuation.football_field AAPL NESN.SW`
-- [x] Streamlit app: football field chart, Overview, Growth, Multiples, DCF and LBO tabs, editable assumptions, see [docs/streamlit_app.md](docs/streamlit_app.md)
-- [x] Private companies in the app: a form for the numbers, the rest is filled in from the industry medians
-- [x] Screener: find companies by reported figures, with a switch and "at least" / "at most" limits for each criterion
-- [ ] Deployment on Streamlit Community Cloud
-
-## How we used AI
-
-All code in this repository was generated with Claude Code (Anthropic). Our
-group did not write the code by hand. What we did:
-
-- we decided what the app should do and which methods and assumptions it uses
-  (the valuation methods, the ML targets, the tests),
-- we read all of the code and the documentation, checked that the results are
-  correct and that everything works, and made sure we understand it,
-- we had the code checked and simplified until we could follow it; results
-  before and after each change were compared (see
-  [docs/ml_learning_log.md](docs/ml_learning_log.md)).
-
-We do not think it makes sense to type this code ourselves: with Claude we
-could build much more in the same time than we could have alone (a data
-pipeline for about 3,200 companies, two groups of ML models, five valuation methods
-and the app). Using AI efficiently and checking its work is the way we expect
-to work in the future, so this is the skill we practised in this project.
+Financial companies (banks, insurers, lenders, investment holdings) are not
+valued with these methods, because enterprise value does not mean much for
+them; the app says so instead.
 
 ## Setup
 
-You need Python 3.13 (we use 3.13.9). `requirements.txt` pins the exact
-package versions we tested with, including scikit-learn 1.9.1, with which the
-ML models in `models/` were saved, so nothing has to be pinned by hand.
+You need Python 3.13. `requirements.txt` pins the package versions we tested
+with, including scikit-learn 1.9.1, which the saved models in `models/` need.
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (Mac/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
-```
-
-Start the app (opens in the browser; the first company takes about a minute, because the database and the ML models are loaded once):
-
-```bash
 streamlit run app.py
 ```
 
-## Data
+The app opens in the browser. The first valuation takes about a minute,
+because the database and the models are loaded once.
 
-The database lives in `data/current/` (CSV files, committed to GitHub so the
-app works without downloading anything). To refresh it from Yahoo Finance,
-SEC EDGAR (long history of US companies) and FRED:
+## Data and models
+
+The database is a set of CSV files in `data/current/`, committed to the
+repository, so the app works without downloading anything. It can be refreshed
+from Yahoo Finance, SEC EDGAR, FRED and the IMF, either from the sidebar of the
+app or on the command line:
 
 ```bash
-python -m data_pipeline.update                 # partial update (reuses the downloads of the last 7 days): about 1 h (up to 1.5 h)
-python -m data_pipeline.update --force-refresh # full update, downloads everything again: 4 to 6 h
-python -m data_pipeline.update --limit 30      # quick test with 30 companies
+python -m data_pipeline.update                 # partial update, reuses recent downloads: about 1 hour
+python -m data_pipeline.update --force-refresh # full update: 4 to 6 hours
+python -m ml.train_all                         # retrain all models: about 20 minutes
 ```
 
-New data only replaces `data/current/` if it passes all quality checks;
-the previous version is kept in `data/backups/`. Details:
-[docs/data_pipeline.md](docs/data_pipeline.md).
-
-In Python code, read the data like this:
-
-```python
-from data_pipeline.load_data import load_companies, load_financials, load_financials_history, load_multiples_history
-
-companies = load_companies()             # one row per company
-financials = load_financials()           # annual statements from Yahoo (last 4-5 years)
-history = load_financials_history()      # long history for ML: SEC (US, 10-15+ years) + Yahoo (others)
-multiples = load_multiples_history()     # EV/EBITDA and EV/Revenue per company and fiscal year
-```
-
-`financials_history.csv` has a column `source` ("SEC" or "Yahoo"). SEC data
-only exists for US companies; see the limitations in
-[docs/data_pipeline.md](docs/data_pipeline.md). For training use only the
-rows of `multiples_history.csv` with `usable_for_multiples` (EV/EBITDA) or
-`usable_for_ev_revenue` (EV/Revenue, also for loss-making companies).
+New data only replaces `data/current/` if it passes the quality checks; the
+previous version is kept in `data/backups/`.
 
 ## Project structure
 
 ```
-app.py                 the Streamlit app (start page: title, sidebar, tabs)
-ui/                    the parts of the app: one file per tab, sidebar, assumptions
-config.py              all settings (paths, delays, thresholds)
-data_pipeline/         download + process + validate the data
+app.py                 the Streamlit app: start page, sidebar, the flow of screens
+ui/                    one file per tab and screen, plus assumptions, styling, data loading
+valuation/             the valuation methods behind the bars of the football field
+ml/                    the ML models: growth forecast, peer multiples and beta
+models/                the trained models and their test reports
+data_pipeline/         download, process and check the data
 data/current/          the live database (CSV)
-data/tickers/          fallback list of all tickers
-ml/                    machine learning: growth forecast, peer-adjusted multiple and beta
-models/                the trained ML models
-valuation/             the valuation methods (bars of the football field)
+config.py              settings (paths, thresholds)
 docs/                  documentation
 ```
+
+## Documentation
+
+- [docs/streamlit_app.md](docs/streamlit_app.md): the app, its screens and design decisions
+- [docs/valuation.md](docs/valuation.md): the valuation methods, formulas and default assumptions
+- [docs/ml_growth_model.md](docs/ml_growth_model.md): the revenue growth forecast
+- [docs/ml_peer_adjustment.md](docs/ml_peer_adjustment.md): peer selection and the ML-adjusted multiples and beta
+- [docs/data_pipeline.md](docs/data_pipeline.md): data sources, processing rules and the files in `data/current/`
+- [docs/process_and_learnings.md](docs/process_and_learnings.md): how we built the project and what we learned
+- [docs/use_of_ai.md](docs/use_of_ai.md): how we used AI
+
+The results are a first draft for learning purposes, not investment advice.

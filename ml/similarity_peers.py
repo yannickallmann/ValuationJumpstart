@@ -26,7 +26,7 @@ take the k companies with the smallest distance (the "k nearest neighbours"):
 The weights (w_text, sector_penalty) and the number of peers k are TUNED: we
 try all combinations of the grid below and keep the one whose peer median is
 closest to the actual multiple of the company (leave-one-out, in logs), see
-train_peer_models.py and docs/ml_peer_adjustment.md (stage D).
+train_peer_models.py and docs/ml_peer_adjustment.md ("The two peer methods").
 """
 
 import warnings

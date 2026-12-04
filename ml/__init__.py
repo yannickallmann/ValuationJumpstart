@@ -40,5 +40,5 @@ both the training and the prediction call it (make_feature_row), so the two can
 never disagree.
 
 Explanations in plain English: docs/ml_growth_model.md,
-docs/ml_peer_adjustment.md and docs/ml_learning_log.md.
+docs/ml_peer_adjustment.md and docs/process_and_learnings.md.
 """
