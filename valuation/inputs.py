@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
 inputs.py - collect everything the valuation needs about ONE company in one plain dict.
 

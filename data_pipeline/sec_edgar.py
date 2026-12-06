@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
 sec_edgar.py - STEP 3 of the data pipeline: long annual history from SEC EDGAR.
 

@@ -1,4 +1,4 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic, Claude Opus 5.5).
+# AI notice: Created with the assistance of Claude Code (Anthropic).
 # Reviewed and adapted by the project team.
 """
 tab_lbo.py - the "LBO" tab: leveraged buyout valuation.

@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
 train_growth_model.py - trains, evaluates and saves the revenue growth model.
 

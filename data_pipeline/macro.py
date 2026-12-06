@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
 macro.py - STEP 4 of the data pipeline: interest rates and currency rates.
 

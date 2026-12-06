@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
 relative_features.py - how does a company differ from its peers? (the features
 of the peer adjustment models)

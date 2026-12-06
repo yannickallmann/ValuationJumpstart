@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
 process.py - STEP 5 of the data pipeline: turn raw data into clean tables.
 
