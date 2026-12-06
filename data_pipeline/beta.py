@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
 beta.py - our own beta calculation (used by process.py).
 

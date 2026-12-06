@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
 text_features.py - the business description of a company as numbers.
 

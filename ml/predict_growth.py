@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
 predict_growth.py - forecast the revenue growth of one company with the saved model.
 

@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
 panel.py - the training data of the peer models: one row per company and fiscal year.
 

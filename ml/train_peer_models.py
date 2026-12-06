@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
 train_peer_models.py - trains and evaluates the "peer median + ML adjustment" models.
 

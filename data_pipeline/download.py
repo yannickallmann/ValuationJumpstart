@@ -1,3 +1,5 @@
+# AI notice: Created with the assistance of Claude Code (Anthropic).
+# Reviewed and adapted by the project team.
 """
 download.py - STEP 2 of the data pipeline: download raw data from Yahoo Finance.
 
