@@ -15,7 +15,7 @@ waiting times, thresholds, URLs) are in `config.py`.
 | Source | What we take |
 |---|---|
 | Yahoo Finance (`yfinance` 1.8.0) | Company info, the last 4-5 annual statements, 20 years of monthly prices, stock splits, market indices, FX rates, analyst consensus, stock screener |
-| SEC EDGAR (XBRL "companyfacts") | Annual statements of US companies since about 2009 (median 17 years) |
+| SEC EDGAR (XBRL "companyfacts") | Annual statements of US companies, mostly since 2007-2009 (median 17 years) |
 | FRED | 10-year government bond yields (risk-free rate) |
 | IMF World Economic Outlook (via DBnomics) | Real and nominal GDP growth per region, past and forecast |
 | Wikipedia | Member lists of the indices |
@@ -33,7 +33,7 @@ only from the screeners.
 From the project folder, with the virtual environment active:
 
 ```
-python -m data_pipeline.update                      # partial update: about 1 h, reuses downloads of the last 7 days
+python -m data_pipeline.update                      # partial update: about 1.5 h, reuses downloads of the last 7 days
 python -m data_pipeline.update --force-refresh      # full update: downloads everything again, 4 to 6 h
 python -m data_pipeline.update --limit 30           # quick test with about 30 companies
 python -m data_pipeline.update --regions US,Switzerland --tickers AAPL,NESN.SW
@@ -44,7 +44,8 @@ The app can start the same update with `run_update(progress=...)` from
 `data_pipeline/update.py`. If Yahoo blocks us ("too many requests"), the run stops with
 "rate limited - run again later, progress is saved". Every company already downloaded in the
 last 7 days is taken from the cache (`data/raw_cache/`), so the next run continues where the
-last one stopped. The last update took 64 minutes, the analyst estimates included.
+last one stopped. The last update took about 1.5 hours: 64 minutes for the database and about 25 more for
+the analyst estimates.
 
 ## The 8 steps
 
@@ -94,7 +95,7 @@ per year, latest-year EV close to today's EV for at least 60% of companies).
 * prices_monthly.csv: trading currency, UK pence converted to GBP.
 * multiples_history.csv: currency of the statements of that row. The market cap is converted
   from the trading currency with **today's** FX rate (we have no historic rates);
-  `currency_mismatch = True` marks these rows (687 of 30,324).
+  `currency_mismatch = True` marks these rows (687 of 30,020).
 * Multiples and ratios have no currency. Reporting currencies in the data: USD, EUR, GBP,
   CHF, SEK, PLN, NOK, DKK and GEL.
 
@@ -157,8 +158,8 @@ beta_relevered  = beta_unlevered x (1 + (1 - tax) x D/E of the valued company)
 ```
 
 The tax rate is the company's own (fallback 25%). `sector_betas.csv` holds the median
-unlevered beta per group, which the app relevers in the DCF (`beta.unlever_beta()`,
-`beta.relever_beta()`). 94% of the companies have a regression beta.
+unlevered beta per group, for reference; the DCF uses the ML-adjusted peer beta (see
+ml_peer_adjustment.md), relevered with `beta.relever_beta()`. 94% of the companies have a regression beta.
 
 ## Files in data/current
 
@@ -189,7 +190,7 @@ unlevered beta per group, which the app relevers in the DCF (`beta.unlever_beta(
 | usable_for_multiples | Not financial, primary listing, positive EBITDA, plausible EV/EBITDA, market cap, EV and sector present (2,606 companies) |
 | usable_for_ev_revenue | The same with revenue > 0 and a plausible EV/Revenue, so it includes loss-making companies (2,732 companies) |
 
-### financials_history.csv (one row per company and fiscal year, 30,324 rows)
+### financials_history.csv (one row per company and fiscal year, 30,020 rows)
 
 The long history for ML training. Columns: `ticker, fiscal_year, fiscal_year_end, currency`,
 the statement items `revenue, ebitda, ebit, net_income, pretax_income, tax_provision,
@@ -197,11 +198,16 @@ interest_expense, depreciation_amortization, capex, change_in_working_capital,
 operating_cash_flow, free_cash_flow, total_debt, cash, total_equity, total_assets,
 minority_interest, shares_outstanding`, and `source`.
 
-* `source = "SEC"` (23,507 rows, 1,517 US companies): US companies with at least 4 SEC years
-  with revenue, usually from 2009-2011 until today, in USD. The median US company has 17
+* `source = "SEC"` (23,113 rows, 1,494 US companies): US companies with at least 4 SEC years
+  with revenue whose newest SEC year is at most one year older than their newest Yahoo year,
+  in USD. Most histories start between 2007 and 2009 (XBRL filings start in 2009, 2011 for
+  small companies, but include earlier comparison years). The median US company has 17
   years with revenue.
-* `source = "Yahoo"` (6,817 rows): all European and Swiss companies and the US companies the
-  SEC could not cover; the same 4-5 years as `financials.csv`.
+* `source = "Yahoo"` (6,907 rows): all European and Swiss companies and the US companies the
+  SEC could not cover; the same 4-5 years as `financials.csv`. This includes 23 US companies
+  whose SEC revenue stops years ago (e.g. DTE Energy in 2017, after a change of the revenue
+  tag): without this rule their valuation would start from these old figures. The saved ML
+  models were trained before this rule was added (on 30,324 rows) and are unchanged.
 * One company never mixes both sources, because they define some items differently.
 * `fiscal_year` is the calendar year in which the fiscal year ends (Apple's year ending
   2024-09-28 is 2024; a 52/53-week year ending in the first 7 days of January counts for the
@@ -215,11 +221,11 @@ minority_interest, shares_outstanding`, and `source`.
   splits. The tag lists are the dictionaries `DURATION_ITEMS` and `INSTANT_ITEMS` in
   `sec_edgar.py`.
 
-### multiples_history.csv (one row per company and fiscal year, 30,324 rows)
+### multiples_history.csv (one row per company and fiscal year, 30,020 rows)
 
 EV/EBITDA and EV/Revenue of every company at the end of each fiscal year of
 `financials_history.csv`. This gives the peer models about seven times more usable training
-rows than `companies.csv`. 19,241 rows are usable for EV/EBITDA and 20,842 for EV/Revenue.
+rows than `companies.csv`. 19,220 rows are usable for EV/EBITDA and 20,831 for EV/Revenue.
 
 | Column | Meaning |
 |---|---|
@@ -256,7 +262,7 @@ mean, high, number of analysts, recommendation) and the expected revenue growth 
 next fiscal year. The price targets come from the download cache; the revenue estimates need
 one extra Yahoo request per company (about 20-30 minutes). If the request for a company
 fails, its old estimates are kept with their own `estimates_date`, so a blocked run does not
-wipe the file. The current file has price targets for 3,075 and revenue estimates for 3,093
+wipe the file. The current file has price targets for 3,075 and revenue estimates for 3,094
 companies. The app turns the targets into an enterprise value for the football field and
 compares the estimates with the ML growth forecast.
 
@@ -269,8 +275,7 @@ region and year from the IMF, including its 5-year forecasts.
   Yahoo throttles heavy use (a full download may need several starts).
 * Index members, sectors and FX rates are today's, also in historic rows, so the history has
   survivorship bias.
-* Only US companies have the long SEC history (from 2009 for large and 2011 for small
-  companies); European and Swiss companies have 4-5 Yahoo years.
+* Only US companies have the long SEC history (mostly from 2007-2009); European and Swiss companies have 4-5 Yahoo years.
 * SEC and Yahoo differ for some items (on about 2,300 company-years: revenue within 2% for
   91%, EBIT 38% because of the definition, total debt 28% because of leases). Today's EV
   uses Yahoo's debt with leases, the history the SEC balance sheet without them; the ML

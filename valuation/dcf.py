@@ -458,7 +458,10 @@ def run_dcf(inputs, assumptions=None):
     # The limit on the terminal value (see the settings at the top): the
     # EBITDA of the last forecast year x the 75% quartile of the peers' EV/EBITDA.
     region_filter = assumptions.get("region_filter", market_bars.REGION_FILTER)
-    peer_multiples = market_bars.industry_peer_multiples(inputs, "ev_ebitda", region_filter)
+    # Own peers chosen on the Multiples tab (if any) are used here too, so the
+    # limit always comes from the same peers as the industry multiple bar.
+    peer_multiples = market_bars.industry_peer_multiples(inputs, "ev_ebitda", region_filter,
+                                                         assumptions.get("peer_tickers"))
     last_ebitda = forecast["rows"][-1]["ebitda"]
     multiple_limit = assumptions.get("terminal_multiple_limit", peer_multiples["quartile_high"])
     if np.isnan(multiple_limit):
@@ -487,17 +490,25 @@ def run_dcf(inputs, assumptions=None):
     # Shareholders get what is left after the lenders (net debt) and the
     # minority owners of subsidiaries.
     equity_value = enterprise_value - inputs["net_debt"] - inputs["minority_interest"]
+    # Number of shares: market cap / price, like the 52-week bar (market_bars.py).
+    # The share count in the database covers only one class for companies with
+    # several share classes, so equity / that count would be far too high.
+    shares = inputs.get("shares_outstanding")
+    market_cap = inputs.get("market_cap")
+    price = inputs.get("price")
+    if market_cap is not None and price is not None and market_cap > 0 and price > 0:
+        shares = market_cap / price
     result["equity_bridge"] = {
         "enterprise_value": enterprise_value,
         "minus_net_debt": inputs["net_debt"],
         "minus_minority_interest": inputs["minority_interest"],
         "equity_value": equity_value,
-        "shares_outstanding": inputs.get("shares_outstanding"),
+        "shares_outstanding": shares,
         "value_per_share": None,
-        "price": inputs.get("price"),
+        "price": price,
     }
-    if inputs.get("shares_outstanding"):
-        result["equity_bridge"]["value_per_share"] = equity_value / inputs["shares_outstanding"]
+    if shares is not None and shares > 0:
+        result["equity_bridge"]["value_per_share"] = equity_value / shares
 
     # --- 7. Cross-check: terminal value with an exit multiple --------------------
     # Instead of "grows forever", assume the business is sold after the last forecast year at
@@ -584,7 +595,10 @@ def dcf_bars(inputs, assumptions=None):
     explanation = (f"The same DCF, once with the low ({growth_range['growth_low']['growth_3y']:.1%}) and once "
                    f"with the high ({growth_range['growth_high']['growth_3y']:.1%}) 3-year growth forecast of "
                    f"our ML model (10% and 90% quantile).")
-    growth_bar = {"name": names[1], "low": min(low_value, high_value), "mid": result["enterprise_value"],
-                  "high": max(low_value, high_value), "explanation": explanation,
+    # If the user typed an own growth rate, the base case (mid) can lie outside
+    # the ML range: then the bar is stretched to include it.
+    mid_value = result["enterprise_value"]
+    growth_bar = {"name": names[1], "low": min(low_value, high_value, mid_value), "mid": mid_value,
+                  "high": max(low_value, high_value, mid_value), "explanation": explanation,
                   "details": growth_range, "warning": warning}
     return [sensitivity_bar, growth_bar]

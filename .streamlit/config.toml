@@ -13,3 +13,9 @@ font = "sans serif"
 
 [client]
 toolbarMode = "minimal"                  # hides Streamlit's developer menu
+
+[server]
+showEmailPrompt = false                  # no "Email:" question in the terminal at the first start
+
+[browser]
+gatherUsageStats = false                 # do not send usage statistics to Streamlit

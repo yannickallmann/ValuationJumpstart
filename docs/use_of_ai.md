@@ -2,7 +2,7 @@
 
 We wrote the code of this project with Claude Code (Anthropic), an AI coding
 assistant. Our group did not type the code by hand. This applies to the whole
-repository, including the files that have no AI notice at the top.
+project, including the files that have no AI notice at the top.
 
 ## What we did ourselves
 

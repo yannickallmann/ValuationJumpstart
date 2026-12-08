@@ -1,7 +1,7 @@
 # Streamlit app
 
 The app, **Valuation Jumpstart**, is the part of the project the user sees. It
-brings the data pipeline, the two ML models and the valuation package together
+brings the data pipeline, the ML models and the valuation package together
 and shows the result as a **football field**: the enterprise value of a company
 according to several methods, as horizontal bars side by side. The app is meant
 as a fast first draft that an analyst then checks, not as a finished valuation.
@@ -148,17 +148,15 @@ Two assumptions are empty by default and change the method when set:
 
 ## How to start the app
 
-You need Python 3.13. In a terminal in the project folder:
-
-```bash
-pip install -r requirements.txt
-streamlit run app.py
-```
+You need Python 3.13. The README ("Starting the app") gives the exact
+commands for Windows and Mac: they create a virtual environment `.venv` in the
+project folder, install the packages into it and start the app with
+`streamlit run app.py`.
 
 The app opens in the browser. The data (`data/current/`) and the trained
-models (`models/`) are in the repository, so nothing has to be downloaded.
+models (`models/`) are included in the project folder, so nothing has to be downloaded.
 `requirements.txt` pins the versions; the models were saved with scikit-learn
-1.9.1, and another version prints `InconsistentVersionWarning` messages. After
+1.9.1, and another version may not load them or may give other numbers. After
 a change in the code, restart the app (`Ctrl + C`, then start it again).
 
 ## How the code is organised

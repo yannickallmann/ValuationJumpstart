@@ -183,7 +183,11 @@ def private_company_form():
                                   placeholder="Choose a region",
                                   help="We use it for the risk-free interest rate and the default currency.")
     # The currencies we have an exchange rate for (the growth model needs revenue in USD).
+    # "GBp" (UK pence) is only a quoting unit of share prices, not a currency of
+    # financial statements, so it is left out.
     currencies = sorted(load_data.load_fx()["currency"].unique())
+    if "GBp" in currencies:
+        currencies.remove("GBp")
     currency_default = start["currency"]
     if currency_default is None and region is not None:
         currency_default = DEFAULT_CURRENCY_PER_REGION[region]

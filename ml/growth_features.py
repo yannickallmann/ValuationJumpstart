@@ -87,6 +87,11 @@ FEATURE_COLUMNS = NUMERIC_FEATURES + ["sector", "region"]
 # company. The assumption behind this: the rules are similar in all regions.
 # We still keep the region to report the error per region, which shows
 # whether the rules also work for Europe and Switzerland.
+# Limitation: the European and Swiss training rows have no past growth (their
+# base year 2022 is the first Yahoo year), so these features are empty for
+# them. The model can still notice "no past growth = probably not US", and the
+# Europe/Switzerland test error is measured on such rows only. In the app,
+# European companies do have past growth, so that case is less well tested.
 MODEL_CATEGORICAL_FEATURES = ["sector"]
 MODEL_FEATURES = NUMERIC_FEATURES + MODEL_CATEGORICAL_FEATURES
 

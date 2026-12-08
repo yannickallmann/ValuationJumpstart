@@ -29,7 +29,7 @@ from ui.style import YELLOW, hint, style_chart
 
 # Colour of each kind of bar: the first entry whose text the bar name starts
 # with wins (so "DCF with" must come before "DCF"). Market data grey, the two
-# multiples light and dark blue (meant to be compared), DCF green, LBO orange.
+# multiples light and dark blue (meant to be compared), DCF indigo, LBO pink.
 COLORS = [
     ("52-week", "#6B6F76"),         # greys: the market and the analysts, for reference
     ("Analyst", "#A3A8B0"),

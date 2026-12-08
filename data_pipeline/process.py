@@ -367,7 +367,8 @@ def build_financials_history(financials, sec_financials, companies):
     companies:      companies.csv (to know which companies are in the US)
 
     A US company gets its SEC rows if the SEC has at least
-    config.SEC_MIN_YEARS_WITH_REVENUE years with revenue. All other companies
+    config.SEC_MIN_YEARS_WITH_REVENUE years with revenue and its newest SEC
+    year is at most one year older than its newest Yahoo year. All other companies
     (Europe, Switzerland, and US companies the SEC could not cover) get their
     Yahoo rows. We never mix both sources for one company, because the two
     sources define some items a bit differently (e.g. total debt).
@@ -384,6 +385,17 @@ def build_financials_history(financials, sec_financials, companies):
         sec = sec_financials[sec_financials["ticker"].isin(us_tickers)]
         years_with_revenue = sec.dropna(subset=["revenue"]).groupby("ticker").size()
         sec_tickers = set(years_with_revenue[years_with_revenue >= config.SEC_MIN_YEARS_WITH_REVENUE].index)
+
+        # The SEC history must also be up to date. For some companies the SEC
+        # revenue stops years ago (e.g. DTE Energy in 2017), because they changed
+        # the tag they report revenue under. Their valuation would then start from
+        # old figures, so they get their recent Yahoo rows instead. We allow one
+        # year of difference (the SEC filing can come a little later than Yahoo).
+        newest_sec_year = sec.dropna(subset=["revenue"]).groupby("ticker")["fiscal_year"].max()
+        newest_yahoo_year = yahoo.dropna(subset=["revenue"]).groupby("ticker")["fiscal_year"].max()
+        for ticker in list(sec_tickers):
+            if ticker in newest_yahoo_year.index and newest_sec_year[ticker] < newest_yahoo_year[ticker] - 1:
+                sec_tickers.remove(ticker)
         sec = sec[sec["ticker"].isin(sec_tickers)]
     else:
         sec = pd.DataFrame(columns=FINANCIALS_HISTORY_COLUMNS)

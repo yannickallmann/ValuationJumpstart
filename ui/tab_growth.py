@@ -627,7 +627,7 @@ def pa_suffix(rate):
 
 
 def growth_path_for(cagr, result):
-    """Growth path (5 yearly rates) for another 3-year growth rate, same fade as the forecast.
+    """Growth path (one rate per forecast year) for another 3-year growth rate, same fade as the forecast.
 
     The forecast path is: 3 years at the forecast, then a linear fade towards
     the terminal growth. The same rule is applied to the low and high end, so

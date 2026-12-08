@@ -9,7 +9,7 @@ DCF bar), so the tab always shows the same numbers as the chart.
 
     1. key figures              enterprise value, value per share, WACC, terminal growth
        chart                    how the enterprise value is built (cash flows and their present values)
-    2. the forecast             revenue -> EBITDA -> free cash flow, years 1-5
+    2. the forecast             revenue -> EBITDA -> free cash flow, every forecast year
     3. the WACC                 cost of equity (CAPM), cost of debt, weights, and a box
                                 for an own WACC (empty = computed from the parts)
     4. from EV to equity        present values, net debt, value per share

@@ -75,7 +75,8 @@ range. An early version
 used the region as a feature. Because European and Swiss companies only had
 recent Yahoo years, "Switzerland" in fact meant "after COVID", and the model
 showed a large offset for Swiss companies. We removed the region feature and
-kept the regional interest rate. A test input with one year of history gave
+kept the interest rate as a feature (today the rate of the company's
+reporting currency). A test input with one year of history gave
 a forecast of 71%, so the model now needs at least two years of revenue and
 otherwise returns the sector median with a warning. On the strict test it
 beats the sector median by about 1.3 pp (9.95 pp against 11.27 pp), but not
@@ -88,7 +89,7 @@ panel data: one row per company and fiscal year (about 18,000 EV/EBITDA rows
 today) instead of one date, plus EV/Revenue for loss-making companies.
 Second, the business description as TF-IDF, compressed with SVD. As a
 regression feature it added nothing, but for finding peers it helped a lot.
-Third, similarity peers: the ten companies closest in a mix of description
+Third, similarity peers: the 8 to 12 companies closest (10 for EV/EBITDA) in a mix of description
 and financial figures (size, margin, growth, debt), instead of the whole
 industry. On the strict test the EV/EBITDA error fell from 6.89x (industry
 median) to 6.08x (similarity peer median) and 5.98x (with the Ridge

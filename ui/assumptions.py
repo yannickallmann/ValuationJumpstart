@@ -360,6 +360,10 @@ def set_own_value(company, assumption, shown_value):
     overrides = overrides_of(company)
     if assumption["unit"] == "years":
         shown_value = max(int(round(shown_value)), 1)
+    if assumption["key"] == "forecast_years":
+        # At least 2 forecast years: the slider "years at the first growth" goes
+        # from 1 to the forecast years, and a slider from 1 to 1 cannot be drawn.
+        shown_value = max(shown_value, 2)
     same_as_baseline = (has_baseline(baselines, assumption)
                         and abs(shown_value - to_shown(baselines[assumption["key"]], assumption)) < 1e-9)
     if same_as_baseline:

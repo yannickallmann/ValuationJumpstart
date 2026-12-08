@@ -35,7 +35,7 @@ whose steps add up exactly.
 ## The two peer methods
 
 Industry peers (`peer_method="industry"`): the same Yahoo industry if it has at least 8 usable
-peers, else the same sector. This is the classic analyst rule.
+peers, else the same sector, else all companies. This is the classic analyst rule.
 
 Similarity peers (`peer_method="similarity"`, the default for all three targets): the k
 companies with the smallest distance
@@ -192,7 +192,7 @@ most about 0.02 per step). All effects are listed in `coefficients_in_words` of 
 
 ## How the app uses it
 
-* The Multiples (ML) tab (`ui/tab_multiples.py`) shows the peers (table and map), switches for
+* The Multiples tab (`ui/tab_multiples.py`) shows the peers (table and map), switches for
   the peer method and for EV/EBITDA vs EV/Revenue, the waterfall and the range. The user can
   change the peers or the description; the model then starts from the median of those peers.
 * The football field (`valuation/market_bars.py`) shows adjusted multiple x last fiscal-year

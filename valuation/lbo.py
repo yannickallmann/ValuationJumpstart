@@ -139,7 +139,9 @@ def solve_entry_value(target_irr, entry_ebitda, rows, settings):
     """
     # Lowest possible price: just above the debt (the fund puts in almost no
     # equity, so its IRR is huge, unless the company cannot carry the debt).
-    low = settings["leverage_multiple"] * entry_ebitda * 1.000001
+    # (At least 0.01x EBITDA, so that a buyout without debt still has a price
+    # where the fund puts in some equity and the IRR can be computed.)
+    low = max(settings["leverage_multiple"], 0.01) * entry_ebitda * 1.000001
     high = MAX_ENTRY_MULTIPLE * entry_ebitda
     irr_at_low = lbo_returns(low, entry_ebitda, rows, settings)["irr"]
     irr_at_high = lbo_returns(high, entry_ebitda, rows, settings)["irr"]
@@ -194,6 +196,10 @@ def lbo_bar(inputs, assumptions=None):
     }
     target_low_value = assumptions.get("target_irr_low_value", TARGET_IRR_LOW_VALUE)
     target_high_value = assumptions.get("target_irr_high_value", TARGET_IRR_HIGH_VALUE)
+    # The low end of the value needs the HIGHER return target (the fund pays less).
+    # If the user typed them the other way round, swap them.
+    if target_low_value < target_high_value:
+        target_low_value, target_high_value = target_high_value, target_low_value
     target_mid = (target_low_value + target_high_value) / 2
 
     # --- 2. Solve for the three entry prices -----------------------------------

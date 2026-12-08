@@ -34,32 +34,57 @@ Financial companies (banks, insurers, lenders, investment holdings) are not
 valued with these methods, because enterprise value does not mean much for
 them; the app says so instead.
 
-## Setup
+## Starting the app
 
-You need Python 3.13. `requirements.txt` pins the package versions we tested
-with, including scikit-learn 1.9.1, which the saved models in `models/` need.
+You need [Python 3.13](https://www.python.org/downloads/) (on Windows, tick
+"Add python.exe to PATH" in the installer). The data and the
+trained models are included in this folder, so nothing else has to be
+downloaded.
 
-```bash
+1. Open a terminal in this folder (the one that contains `app.py`).
+   - Windows: open the folder in File Explorer, click into the address bar,
+     type `powershell` and press Enter.
+   - Mac: open the Terminal app, type `cd ` (with a space), drag the folder
+     into the Terminal window and press Enter.
+2. Copy the block for your system into the terminal. It installs the packages
+   into a separate environment inside the folder (a few minutes) and opens the
+   app in the browser.
+
+**Windows (PowerShell)**
+
+```powershell
 python -m venv .venv
-.venv\Scripts\activate          # Windows  (Mac/Linux: source .venv/bin/activate)
-pip install -r requirements.txt
-streamlit run app.py
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m streamlit run app.py
 ```
 
-The app opens in the browser. The first valuation takes about a minute,
-because the database and the models are loaded once.
+**Mac / Linux**
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m streamlit run app.py
+```
+
+To start the app again later, open a terminal in the folder and run only the
+last line. The first valuation takes about a minute, because the database and
+the models are loaded once.
+
+`requirements.txt` pins the package versions we tested with, including
+scikit-learn 1.9.1, which the saved models in `models/` need.
 
 ## Data and models
 
-The database is a set of CSV files in `data/current/`, committed to the
-repository, so the app works without downloading anything. It can be refreshed
+The database is a set of CSV files in `data/current/`, included in the
+project, so the app works without downloading anything. It can be refreshed
 from Yahoo Finance, SEC EDGAR, FRED and the IMF, either from the sidebar of the
-app or on the command line:
+app or on the command line (on Windows write `.venv\Scripts\python` instead of
+`.venv/bin/python`):
 
 ```bash
-python -m data_pipeline.update                 # partial update, reuses recent downloads: about 1 hour
-python -m data_pipeline.update --force-refresh # full update: 4 to 6 hours
-python -m ml.train_all                         # retrain all models: about 20 minutes
+.venv/bin/python -m data_pipeline.update                 # partial update, reuses recent downloads: about 1.5 hours
+.venv/bin/python -m data_pipeline.update --force-refresh # full update: 4 to 6 hours
+.venv/bin/python -m ml.train_all                         # retrain all models: about 20 minutes
 ```
 
 New data only replaces `data/current/` if it passes the quality checks; the

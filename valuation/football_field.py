@@ -27,7 +27,7 @@ From the command line (prints the bars):
     python -m valuation.football_field AAPL NESN.SW
 
 HOW TO READ THIS FILE
-    football_field() builds the bars in 6 numbered steps:
+    football_field() builds the bars in 7 numbered steps:
         1. the inputs                      inputs.py
         2. banks and insurers: no EV bars
         3. 52-week range                   market_bars.py

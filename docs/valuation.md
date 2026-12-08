@@ -34,8 +34,8 @@ the DCF starts from the base year of the growth forecast, and the multiples are
 applied to the EBITDA they were computed with. Missing debt or cash stops with
 an error instead of a guessed zero.
 
-A private company gives at least sector, industry, region, revenue and EBITDA
-history and net debt. `complete_inputs()` fills the rest and lists it in
+A private company gives at least its name, region, sector, industry, revenue
+and EBITDA of the latest year (up to three earlier years are optional), debt and cash. `complete_inputs()` fills the rest and lists it in
 `inputs["filled_in"]`: D&A, capex, working-capital change, tax rate and
 debt / equity from the **industry median** (sector if fewer than 8 companies
 of the industry have a value; financial companies left out), a 25% tax rate if still
