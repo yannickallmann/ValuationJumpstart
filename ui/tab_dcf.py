@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 tab_dcf.py - the "DCF" tab: discounted cash flow valuation.
 

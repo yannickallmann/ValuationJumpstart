@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 valuation - the valuation methods of the football field.
 

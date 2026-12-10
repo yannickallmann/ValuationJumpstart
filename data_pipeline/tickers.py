@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 tickers.py - STEP 1 of the data pipeline: build the company "universe".
 

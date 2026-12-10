@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 sec_edgar.py - STEP 3 of the data pipeline: long annual history from SEC EDGAR.
 
@@ -43,7 +41,10 @@ Cache (same idea as the Yahoo cache in download.py):
     If a download fails but an older cache file exists, we use the old file.
 
 Rules of the SEC (fair access): every request must say who we are
-(config.SEC_USER_AGENT), and we must stay below 10 requests per second.
+(the environment variable SEC_USER_AGENT, for example
+"Your Name your.name@example.com"), and we must stay below 10 requests per
+second. Without it, this step stops with an error and the update goes on
+with Yahoo figures only.
 
 HOW TO READ THIS FILE
     Start at the bottom: download_sec_financials() is the main function. For
@@ -65,6 +66,7 @@ Run it alone (for tests), e.g.:
 """
 
 import json
+import os
 import logging
 import sys
 import time
@@ -710,8 +712,14 @@ def download_sec_financials(tickers, force_refresh=False, progress=None):
     }
     # A "session" keeps the connection open and sends our User-Agent (who we
     # are, required by the SEC) with every request.
+    user_agent = os.environ.get("SEC_USER_AGENT", "")
+    if user_agent == "":
+        raise RuntimeError(
+            "The SEC needs a contact for downloads. Set the environment variable "
+            "SEC_USER_AGENT to your name and email, then run the update again."
+        )
     session = requests.Session()
-    session.headers.update({"User-Agent": config.SEC_USER_AGENT, "Accept-Encoding": "gzip, deflate"})
+    session.headers.update({"User-Agent": user_agent, "Accept-Encoding": "gzip, deflate"})
 
     # Step 1: the SEC list ticker -> CIK.
     ticker_to_cik = load_ticker_to_cik(session, force_refresh)

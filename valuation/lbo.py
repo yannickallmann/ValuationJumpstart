@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 lbo.py - Leveraged Buyout (LBO): what could a private-equity investor pay?
 

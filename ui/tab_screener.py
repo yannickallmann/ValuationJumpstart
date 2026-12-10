@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 tab_screener.py - the Screener page: find companies by their figures or by a description.
 

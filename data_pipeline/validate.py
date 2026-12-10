@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 validate.py - STEP 6 of the data pipeline: quality checks on the new data.
 

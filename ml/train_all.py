@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 train_all.py - trains ALL ML models in the right order (the app's "Retrain model" button).
 

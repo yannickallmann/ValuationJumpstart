@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 analysts.py - what the analysts of the banks expect: price targets and revenue estimates.
 

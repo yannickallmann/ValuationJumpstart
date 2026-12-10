@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 assumptions.py - the valuation assumptions: where they come from and how the user changes them.
 

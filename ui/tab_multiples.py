@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 tab_multiples.py - the "Multiples (ML)" tab: peer median and ML-adjusted peer multiple.
 

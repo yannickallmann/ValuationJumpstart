@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 data_update.py - the Data box at the very bottom of the sidebar: how old the data
 is, and a small "Update" menu that downloads new data from Yahoo Finance,

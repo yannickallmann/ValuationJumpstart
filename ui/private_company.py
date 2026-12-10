@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 private_company.py - the input form for a PRIVATE company and the Inputs tab.
 

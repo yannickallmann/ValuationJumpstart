@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 peer_groups.py - which companies are the "peers" (comparable companies) of a company.
 

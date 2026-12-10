@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 predict_peer.py - peer median + ML adjustment for one company (used by the app).
 

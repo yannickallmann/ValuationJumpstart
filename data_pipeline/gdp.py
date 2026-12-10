@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 gdp.py - economic growth (GDP) per region, as a yardstick for the revenue growth.
 

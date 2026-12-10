@@ -1,5 +1,3 @@
-# AI notice: Created with the assistance of Claude Code (Anthropic).
-# Reviewed and adapted by the project team.
 """
 pick_company.py - step 1 of the "listed company" screen: which company should be valued?
 
