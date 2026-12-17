@@ -20,8 +20,8 @@ HSG Computer Science group project, autumn 2026.
 **Windows**
 
 ```powershell
-git clone https://github.com/yannickallmann/automatic-business-valuation.git
-cd automatic-business-valuation
+git clone https://github.com/yannickallmann/ValuationJumpstart.git
+cd ValuationJumpstart
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m streamlit run app.py
@@ -30,15 +30,15 @@ python -m venv .venv
 **Mac / Linux**
 
 ```bash
-git clone https://github.com/yannickallmann/automatic-business-valuation.git
-cd automatic-business-valuation
+git clone https://github.com/yannickallmann/ValuationJumpstart.git
+cd ValuationJumpstart
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m streamlit run app.py
 ```
 
 To open the app again later, open a terminal in the
-`automatic-business-valuation` folder and run only the last line.
+`ValuationJumpstart` folder and run only the last line.
 The data and the trained models are included, so no account or download is
 needed. The first valuation takes about a minute while the data loads; after
 that, each company takes a few seconds. A good first try: search for
