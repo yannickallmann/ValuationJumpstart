@@ -41,10 +41,10 @@ Cache (same idea as the Yahoo cache in download.py):
     If a download fails but an older cache file exists, we use the old file.
 
 Rules of the SEC (fair access): every request must say who we are
-(the environment variable SEC_USER_AGENT, for example
+(config.SEC_USER_AGENT or the environment variable SEC_USER_AGENT, for example
 "Your Name your.name@example.com"), and we must stay below 10 requests per
-second. Without it, this step stops with an error and the update goes on
-with Yahoo figures only.
+second. Without it, we download nothing from the SEC and use only the
+cached files of the last update.
 
 HOW TO READ THIS FILE
     Start at the bottom: download_sec_financials() is the main function. For
@@ -251,7 +251,7 @@ def file_age_days(path):
     return (time.time() - path.stat().st_mtime) / (24 * 3600)
 
 
-def load_ticker_to_cik(session, force_refresh=False):
+def load_ticker_to_cik(session, force_refresh=False, offline=False):
     """Dictionary {ticker: CIK} of all companies listed in the US.
 
     The SEC writes share classes with a dash like Yahoo ("BRK-B"), so the
@@ -259,7 +259,11 @@ def load_ticker_to_cik(session, force_refresh=False):
     download fails, an older cached list is used.
     """
     path = config.SEC_CACHE_DIR / "company_tickers.json"
-    if force_refresh or not path.exists() or file_age_days(path) >= config.SEC_CACHE_MAX_AGE_DAYS:
+    if offline and not path.exists():
+        raise RuntimeError("No SEC contact is set and there is no cached SEC ticker list.")
+    if offline:
+        pass  # no contact set: we only use the cached list
+    elif force_refresh or not path.exists() or file_age_days(path) >= config.SEC_CACHE_MAX_AGE_DAYS:
         try:
             data = sec_get_json(session, config.SEC_TICKER_LIST_URL)
             if data:
@@ -712,17 +716,17 @@ def download_sec_financials(tickers, force_refresh=False, progress=None):
     }
     # A "session" keeps the connection open and sends our User-Agent (who we
     # are, required by the SEC) with every request.
-    user_agent = os.environ.get("SEC_USER_AGENT", "")
-    if user_agent == "":
-        raise RuntimeError(
-            "The SEC needs a contact for downloads. Set the environment variable "
-            "SEC_USER_AGENT to your name and email, then run the update again."
-        )
+    # Without a contact we may not download from the SEC. We then use only
+    # the cached files in data/sec_cache/ (the SEC data of the last update).
+    user_agent = os.environ.get("SEC_USER_AGENT", config.SEC_USER_AGENT)
+    offline = user_agent == ""
+    if offline:
+        logger.warning("SEC_USER_AGENT is not set: using only the cached SEC files, no downloads")
     session = requests.Session()
     session.headers.update({"User-Agent": user_agent, "Accept-Encoding": "gzip, deflate"})
 
     # Step 1: the SEC list ticker -> CIK.
-    ticker_to_cik = load_ticker_to_cik(session, force_refresh)
+    ticker_to_cik = load_ticker_to_cik(session, force_refresh, offline)
 
     tables = []
     consecutive_failures = 0
@@ -735,7 +739,12 @@ def download_sec_financials(tickers, force_refresh=False, progress=None):
 
         # Steps 2 + 3: take the company's facts from the cache or download them.
         company = None
-        if not force_refresh:
+        if offline:
+            company = load_cached_facts(cik)
+            if company is None:
+                result["failed"].append(ticker)
+                continue
+        elif not force_refresh:
             company = load_fresh_cache(cik)
         if company is not None:
             status = "cache"
