@@ -83,8 +83,11 @@ today.
     EV             = sum of FCF_t / (1 + WACC)^t  +  TV / (1 + WACC)^N
 
 Revenue grows at the ML forecast in the first years, then in equal steps
-towards g (15% with g = 2% gives 15, 15, 15, 10.7, 6.3%). EBITDA, D&A, capex
-and NWC change are constant shares of revenue.
+towards g (15% with g = 2% gives 15, 15, 15, 10.7, 6.3%). D&A, capex and NWC
+change are constant shares of revenue. Growth and EBITDA margin can also be
+set for every single year (`growth_path`, `margin_path`, the vertical sliders
+in the app); the margin of the last forecast year then also holds for the
+terminal value.
 
 | Assumption | Default |
 |---|---|
@@ -130,17 +133,31 @@ industry median EV/EBITDA.
 
 ## LBO (`lbo.py`)
 
-    debt at entry = 5 x EBITDA of the last fiscal year
-    each year:      interest = debt at start of year x (risk-free rate + 4%)
-                    FCF = EBITDA - interest - tax x max(EBIT - interest, 0) - capex - NWC increase
-                    100% of a positive FCF repays debt; a shortfall is borrowed
-    exit (year 5):  exit EV = entry multiple x EBITDA (or an own exit multiple)
-    IRR           = ((exit EV - debt + cash) / (entry EV - debt at entry))^(1/years) - 1
+Built like a paper LBO in an interview:
 
-The forecast is the DCF's. A bisection (100 halvings between just above 5x and
-100x EBITDA) finds the highest entry EV for each target IRR. Debt multiple,
-interest, cash sweep, holding period (3 to 10 years), target IRRs and exit
-multiple can be changed.
+    sources and uses   uses    = entry EV + transaction fees (2% of EV)
+                       sources = debt (5 x EBITDA of the last fiscal year) + equity of the fund
+                       (bought cash-free and debt-free: the old debt is repaid out of the price)
+    each year          interest = debt at start of year x (risk-free rate + 4%)
+                       taxes    = tax rate x max(EBIT - interest, 0)
+                       FCF      = EBITDA - interest - taxes - capex - NWC increase
+                       debt repaid = cash sweep x FCF (100% by default, can be set per year);
+                       the rest stays as cash; a negative FCF is covered by cash, then borrowed
+    exit               exit EV = exit multiple x EBITDA of the exit year (default: entry multiple)
+                       equity out = exit EV - debt + cash
+    returns            money multiple = equity out / equity in, IRR = multiple^(1/years) - 1
+    value creation     equity out - equity in = EBITDA growth x entry multiple
+                       + (exit multiple - entry multiple) x exit EBITDA
+                       + (debt at entry - net debt at exit) - fees
+
+The operating forecast is the DCF's, including the yearly growth and margins.
+How fast the debt falls is a result of the cash flow and the cash sweep, not
+an input: a scheduled repayment would change nothing while 100% of the cash
+flow is swept anyway. A bisection (100 halvings between the debt and 100x
+EBITDA) finds the highest entry EV for each target IRR. Debt multiple,
+interest, fees, cash sweep (per year), holding period (3 to 10 years), target
+IRRs and exit multiple can be changed. The LBO tab shows debt / EBITDA, net
+debt / EBITDA and the interest cover for every year.
 
 ## Warnings and financial companies
 
@@ -159,7 +176,7 @@ and EBITDA mean nothing; their valuation is outside the project.
 
 **Example** (Nestle, CHF bn, data of 30 Nov 2026): 52-week range 237.7 to 284.4
 (today 274.9), industry multiple 112.0 to 227.1, ML-adjusted 161.4 to 298.1,
-DCF 234.7 to 260.3, DCF with ML growth 198.4 to 334.1, LBO 100.1 to 107.6,
+DCF 234.7 to 260.3, DCF with ML growth 198.4 to 334.1, LBO 97.1 to 104.0,
 analyst targets 242.1 to 314.2. The computed WACC is 2.9% (risk-free 0.5%), so
 the Gordon terminal value would be 22.5x EBITDA; the cap of 14.0x holds in
 almost every cell of the table, which keeps the DCF bar narrow.
@@ -172,7 +189,8 @@ almost every cell of the table, which keeps the DCF bar narrow.
 - In low-rate currencies the computed WACC is very low and the DCF rests on the
   cap; the own WACC is the way out.
 - No size premium for small listed companies; NWC change in % of revenue, not
-  of the revenue increase; the LBO has no fees, minimum cash or dividends.
+  of the revenue increase; the LBO has one debt tranche, no minimum cash and
+  no dividends before the exit.
 
 ## How we got here
 

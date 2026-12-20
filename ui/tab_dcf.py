@@ -23,6 +23,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from ui.assumptions import assumption_sliders, single_box
+from ui.year_sliders import yearly_sliders
 from ui.style import ACCENT, GREY, LINE, hint, style_chart
 from ui.formatting import fmt_money, fmt_multiple, fmt_pct, is_number, money_scale
 
@@ -61,6 +62,7 @@ def render(company, bars, error):
     result = dcf_bar["details"]
     currency = company["financial_currency"]
     show_key_figures(result, currency)
+    show_yearly_sliders(result, company)
     show_value_chart(result, currency)
     show_forecast(result, currency)
     show_wacc(result, company)
@@ -87,6 +89,26 @@ def show_key_figures(result, currency):
         columns[1].metric("Equity value", fmt_money(bridge["equity_value"], currency))
     columns[2].metric("WACC", fmt_pct(result["wacc_parts"]["wacc"]))
     columns[3].metric("Terminal growth", fmt_pct(result["forecast"]["terminal_growth"]))
+
+
+# ---------------------------------------------------------------------------
+# 1a. Growth and margin year by year (vertical sliders)
+# ---------------------------------------------------------------------------
+
+def show_yearly_sliders(result, company):
+    """Two blocks side by side: the revenue growth and the EBITDA margin of every
+    forecast year, each with one vertical slider per year (ui/year_sliders.py)."""
+    forecast = result["forecast"]
+    years = forecast["forecast_years"]
+    model_margins = [forecast["drivers"]["ebitda_margin"]] * years
+    section_heading("**Growth and margin year by year**",
+                    help_text="Drag the sliders to change single years. The LBO tab uses the same values.")
+    left, right = st.columns(2, gap="large")
+    with left:
+        yearly_sliders(company, "growth_path", forecast["model_growth_path"], "dcf",
+                       year_zero=forecast["last_growth"])
+    with right:
+        yearly_sliders(company, "margin_path", model_margins, "dcf", year_zero=forecast["last_margin"])
 
 
 # ---------------------------------------------------------------------------

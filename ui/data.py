@@ -306,6 +306,9 @@ def assumption_defaults(inputs):
     """The default assumptions for completed inputs (listed or private company)."""
     forecast = dcf.operating_forecast(inputs)
     defaults = dict(forecast["drivers"])          # EBITDA margin, D&A, capex, NWC, tax rate
+    # The margin of every single year is not a baseline of its own: without the
+    # user's yearly sliders every year has the EBITDA margin above.
+    defaults.pop("margin_path")
     defaults["terminal_growth"] = forecast["terminal_growth"]
     defaults["start_growth"] = forecast["start_growth"]           # the ML growth forecast
     defaults["forecast_years"] = dcf.FORECAST_YEARS
@@ -327,6 +330,7 @@ def assumption_defaults(inputs):
     defaults["debt_to_equity"] = inputs["debt_to_equity"]
     defaults["lbo_interest_rate"] = inputs["risk_free_rate"] + lbo.DEBT_SPREAD
     defaults["cash_sweep"] = lbo.CASH_SWEEP
+    defaults["transaction_fees"] = lbo.TRANSACTION_FEES
     defaults["lbo_exit_multiple"] = None          # None = the fund sells at the multiple it paid
     defaults["wacc"] = None                       # None = computed from beta, risk premium, debt, ...
     return defaults

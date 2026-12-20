@@ -10,6 +10,10 @@ numpy==2.5.4
 requests==2.34.2
 lxml==6.1.3            # pandas.read_html needs it (index member lists from Wikipedia)
 streamlit==1.67.0
+# The vertical sliders on the DCF and LBO tabs (ui/year_sliders.py). The slider
+# package imports the toggle package, so both are needed.
+streamlit-vertical-slider==2.5.5
+streamlit-toggle-switch==1.0.2
 plotly==7.1.0
 # The ML models in models/ were saved (pickled) with scikit-learn 1.9.1: another
 # version may not load them or may give other numbers. So this pin matters most.

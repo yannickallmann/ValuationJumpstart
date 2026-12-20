@@ -110,6 +110,11 @@ def render(company, bars=None):
     result["growth_years"] = path_values["growth_years"]
     result["path"] = dcf.fade_growth_path(path_values["start_growth"], path_values["terminal_growth"],
                                           path_values["forecast_years"], path_values["growth_years"])
+    # The growth of every single year, if the user set it with the vertical sliders
+    # on the DCF or LBO tab (the same path the valuation uses).
+    own_path = current_value(company, "growth_path")
+    if own_path is not None:
+        result["path"] = dcf.fit_path(own_path, path_values["forecast_years"])
 
     # 3. The chart, then 4. the two folded boxes.
     analysts = analyst_line(company["ticker"], inputs)

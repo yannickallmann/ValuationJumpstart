@@ -182,6 +182,11 @@ ASSUMPTIONS = [
      "about": ("Lenders usually provide about 5 times EBITDA in a leveraged buyout. The fund pays the rest of "
                "the price with its own money (equity)."),
      "help": "How much debt the private-equity fund uses to pay for the company."},
+    {"key": "transaction_fees", "group": "LBO", "label": "Transaction fees, % of the price",
+     "unit": "pct", "source": "Typical: 2% of the price", "from_ml": False, "low": 0.0, "high": 5.0, "step": 0.25,
+     "about": ("Banks, lawyers and advisors charge about 1% to 3% of the price in a buyout. The fund pays the "
+               "fees with its equity on top of the price, so they lower its return."),
+     "help": "Fees of the deal (banks, lawyers, advisors), paid by the fund on top of the price."},
     {"key": "target_irr_low_value", "group": "LBO", "label": "Target IRR, demanding fund",
      "unit": "pct", "source": "Typical private-equity target", "from_ml": False, "low": 10.0, "high": 40.0, "step": 0.5,
      "about": ("Private-equity funds typically aim for a yearly return (IRR) of 20% to 25%. A demanding fund "
@@ -206,7 +211,8 @@ ASSUMPTIONS = [
      "unit": "pct", "source": "Typical: all free cash flow", "from_ml": False, "low": 0.0, "high": 100.0, "step": 5.0,
      "about": ("In a typical buyout, all free cash flow left after interest and taxes repays debt until the "
                "fund sells. Nothing is paid out to the fund before."),
-     "help": "Share of the free cash flow that repays the debt each year. The rest stays in the company."},
+     "help": "Share of the free cash flow that repays the debt each year. The rest stays in the company. "
+             "On the LBO tab it can be set for every year on its own."},
     {"key": "lbo_exit_multiple", "group": "LBO", "label": "Exit multiple, x EBITDA",
      "unit": "x", "source": "Empty: sold at the multiple the fund paid", "from_ml": False, "low": 2.0, "high": 30.0,
      "step": 0.5, "start": 10.0,
@@ -352,6 +358,24 @@ def assumption_tag(company, assumption, baselines, place):
 # Step 2 of the flow: all assumptions on one page
 # ---------------------------------------------------------------------------
 
+# The yearly paths (the vertical sliders, ui/year_sliders.py) that are built
+# from one assumption. When the user changes that assumption, their own path is
+# dropped, so the yearly values follow the new value again.
+PATHS_BUILT_FROM = {
+    "start_growth": ["growth_path"],
+    "growth_years": ["growth_path"],
+    "ebitda_margin": ["margin_path"],
+    "cash_sweep": ["sweep_path"],
+}
+
+
+def drop_paths_built_from(company, key):
+    """Forget the user's yearly path(s) that are built from the assumption key."""
+    overrides = overrides_of(company)
+    for path_key in PATHS_BUILT_FROM.get(key, []):
+        overrides.pop(path_key, None)
+
+
 def set_own_value(company, assumption, shown_value):
     """Store a value the user chose (in the unit the user sees). The baseline itself is not stored."""
     baselines = company_baselines(company)
@@ -368,6 +392,7 @@ def set_own_value(company, assumption, shown_value):
         overrides.pop(assumption["key"], None)
     else:
         overrides[assumption["key"]] = from_shown(shown_value, assumption)
+    drop_paths_built_from(company, assumption["key"])
 
 
 def current_value(company, key):
@@ -409,6 +434,7 @@ def box_changed(company, assumption):
 def reset_one(company, assumption):
     """The Reset button of one box: back to the baseline."""
     overrides_of(company).pop(assumption["key"], None)
+    drop_paths_built_from(company, assumption["key"])
 
 
 def reset_all(company):
@@ -531,6 +557,7 @@ def slider_changed(company, assumption, baseline_shown, slider_key):
     # Fewer forecast years: the years at the first growth cannot be more than that.
     if assumption["key"] == "forecast_years" and overrides.get("growth_years", 0) > value:
         overrides["growth_years"] = int(value)
+    drop_paths_built_from(company, assumption["key"])
 
 
 def reset_sliders(company, keys):
@@ -540,6 +567,7 @@ def reset_sliders(company, keys):
     overrides = overrides_of(company)
     for key in keys:
         overrides.pop(key, None)
+        drop_paths_built_from(company, key)
 
 
 def slider_format(assumption):

@@ -176,14 +176,15 @@ CAPEX_MAX_TIMES_DEPRECIATION = 1.5
 def forecast_cash_flows(base_revenue, growth_path, drivers):
     """Revenue, EBITDA, ..., free cash flow for each forecast year.
 
-    drivers: dict with ebitda_margin, da_pct_revenue, capex_pct_revenue,
-    nwc_change_pct_revenue, tax_rate. Returns a list of dicts (one per year).
+    drivers: dict with margin_path (the EBITDA margin of each year), da_pct_revenue,
+    capex_pct_revenue, nwc_change_pct_revenue, tax_rate. Returns a list of dicts (one per year).
     """
     rows = []
     revenue = base_revenue
+    margin_path = fit_path(drivers["margin_path"], len(growth_path))
     for year, growth in enumerate(growth_path, start=1):
         revenue = revenue * (1 + growth)
-        ebitda = revenue * drivers["ebitda_margin"]
+        ebitda = revenue * margin_path[year - 1]
         depreciation = revenue * drivers["da_pct_revenue"]
         ebit = ebitda - depreciation
         # Taxes on the operating profit (EBIT), as if the company had no debt:
@@ -196,10 +197,22 @@ def forecast_cash_flows(base_revenue, growth_path, drivers):
         free_cash_flow = ebitda - taxes - capex - nwc_increase
         rows.append({
             "year": year, "growth": growth, "revenue": revenue, "ebitda": ebitda,
+            "ebitda_margin": margin_path[year - 1],
             "depreciation_amortization": depreciation, "ebit": ebit, "taxes": taxes,
             "capex": capex, "nwc_increase": nwc_increase, "free_cash_flow": free_cash_flow,
         })
     return rows
+
+
+def fit_path(values, years):
+    """A list of yearly values with exactly `years` entries: cut off, or made
+    longer by repeating the last value. Example: [5%, 4%] for 4 years ->
+    [5%, 4%, 4%, 4%]. Used for the paths the user sets year by year, which can be
+    shorter than the forecast (e.g. the LBO holds the company 7 years)."""
+    values = list(values)
+    while len(values) < years:
+        values.append(values[-1])
+    return values[:years]
 
 
 def fade_growth_path(start_growth, terminal_growth, forecast_years=FORECAST_YEARS, growth_years=GROWTH_YEARS):
@@ -284,7 +297,8 @@ def operating_forecast(inputs, assumptions=None):
     # terminal growth. Listed companies use exactly the inputs of the ML
     # training (growth_model_inputs). The user can change the starting growth,
     # the number of forecast years and how long the starting growth lasts, or
-    # give the whole path.
+    # set the growth of every single year (assumption "growth_path", the
+    # vertical sliders on the DCF and LBO tabs).
     growth_inputs = inputs.get("growth_model_inputs")
     if growth_inputs is None:
         growth_inputs = inputs
@@ -292,21 +306,41 @@ def operating_forecast(inputs, assumptions=None):
     forecast_years = int(assumptions.get("forecast_years", FORECAST_YEARS))
     growth_years = min(int(assumptions.get("growth_years", GROWTH_YEARS)), forecast_years)
     start_growth = assumptions.get("start_growth", growth_forecast["growth_3y"])
+    model_growth_path = fade_growth_path(start_growth, terminal_growth, forecast_years, growth_years)
     if "growth_path" in assumptions:
-        growth_path = list(assumptions["growth_path"])
+        growth_path = fit_path(assumptions["growth_path"], forecast_years)
     else:
-        growth_path = fade_growth_path(start_growth, terminal_growth, forecast_years, growth_years)
+        growth_path = model_growth_path
 
-    # f) The yearly table.
+    # f) The EBITDA margin of every year: the same margin each year, unless the
+    # user set the margin year by year (assumption "margin_path"). The margin of
+    # the last year also stands for all years after it (terminal value).
+    if "margin_path" in assumptions:
+        drivers["margin_path"] = fit_path(assumptions["margin_path"], forecast_years)
+    else:
+        drivers["margin_path"] = fit_path([drivers["ebitda_margin"]], forecast_years)
+
+    # g) The yearly table.
     base_revenue = revenues[-1]
     rows = forecast_cash_flows(base_revenue, growth_path, drivers)
+
+    # h) Year 0 (the last fiscal year), the starting point of the yearly sliders.
+    last_growth = np.nan
+    if len(revenues) >= 2 and revenues[-2] > 0:
+        last_growth = revenues[-1] / revenues[-2] - 1
+    last_margin = np.nan
+    if revenues[-1] > 0 and not np.isnan(ebitdas[-1]):
+        last_margin = ebitdas[-1] / revenues[-1]
     return {
+        "last_growth": last_growth,
+        "last_margin": last_margin,
         "base_revenue": base_revenue,
         "drivers": drivers,
         "limited": limited,
         "average_margin": average_margin,
         "growth_forecast": growth_forecast,
         "growth_path": growth_path,
+        "model_growth_path": model_growth_path,
         "start_growth": start_growth,
         "forecast_years": len(growth_path),
         "growth_years": growth_years,
@@ -364,10 +398,11 @@ def run_dcf(inputs, assumptions=None):
     terminal_growth = forecast["terminal_growth"]
     tax_rate = drivers["tax_rate"]
     result = {"forecast": forecast, "warnings": warnings}
-    if np.isnan(drivers["ebitda_margin"]) or drivers["ebitda_margin"] <= 0:
-        result["error"] = ("The average EBITDA margin of the last 3 years is not positive. With a "
-                           "constant margin the company would never produce cash, so we don't think a "
-                           "DCF makes sense here.")
+    # The margin of the last forecast year also holds for all years after it (terminal value).
+    last_margin = drivers["margin_path"][-1]
+    if np.isnan(last_margin) or last_margin <= 0:
+        result["error"] = ("The EBITDA margin is not positive. With this margin the company would never "
+                           "produce cash, so we don't think a DCF makes sense here.")
         return result
     if forecast["growth_forecast"]["warning"]:
         warnings.append(forecast["growth_forecast"]["warning"])

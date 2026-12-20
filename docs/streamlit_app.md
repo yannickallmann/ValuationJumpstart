@@ -57,14 +57,18 @@ The tabs of a listed company:
   bars of the football field.
 * **DCF.** Sliders for terminal growth, EBITDA margin, unlevered beta and
   equity risk premium. Then key figures (EV, value per share against the
-  price, WACC, terminal growth), a chart of the cash flows and their present
+  price, WACC, terminal growth), the revenue growth and the EBITDA margin
+  year by year (see [Yearly sliders](#yearly-sliders)), a chart of the cash flows and their present
   values, the forecast table, the WACC build-up with a box for an own WACC,
   the equity bridge, the sensitivity table (WACC x terminal growth, coloured
   as a heat map) and the cross-checks.
-* **LBO.** Eight sliders (debt at entry, interest rate, cash sweep, holding
-  period, both target IRRs, starting growth, terminal growth), then the highest
-  price for each target IRR, the deal at the middle price and the debt
-  schedule year by year.
+* **LBO.** Six sliders (debt at entry, interest rate, transaction fees,
+  holding period, both target IRRs), then the highest price for each target
+  IRR. Below: growth, margin and cash sweep year by year (yearly sliders; the
+  chart of the cash sweep shows the resulting debt / EBITDA), next to it a
+  waterfall of where the fund's return comes from (EBITDA growth, multiple
+  change, debt paydown, fees). Then sources and uses, exit and returns at the
+  middle price, and the full debt schedule with the leverage ratios.
 * **Football field.** All bars from low to high with a tick at the base case
   and the values at both ends, today's enterprise value as a dashed line
   ("Market today"), the warnings of the bars below the chart and a short
@@ -137,6 +141,22 @@ group has a "Reset to baseline" button. Page and sliders write to the same
 place (`st.session_state["assumptions"][ticker]`), which holds only the own
 values, so they always agree. Only these own values go to the valuation.
 
+### Yearly sliders
+
+Growth, EBITDA margin and the LBO cash sweep can be set for every single year
+(`ui/year_sliders.py`). One block is a chart (years 0 to N; dashed: our model,
+indigo: the values used now) above one vertical slider per year, with year 0
+as the actual value of the last fiscal year. The path is stored like any own
+value (`growth_path`, `margin_path`, `sweep_path`). Growth and margin are
+shared by the DCF and LBO tabs; the Growth tab draws the same path. Changing
+the single value an own path is built from (starting growth, years at this
+growth, EBITDA margin, cash sweep) drops the own path again.
+
+The sliders come from the package `streamlit-vertical-slider`. We call its
+inner component function, because its wrapper treats a value of 0 as "no
+value" and has no change callback. With the callback a moved slider changes
+the valuation in the same run, like every other slider.
+
 Two assumptions are empty by default and change the method when set:
 
 * **WACC.** Empty means computed from its parts. A typed value replaces the
@@ -174,6 +194,7 @@ company and set of assumptions.
 | `ui/data.py` | Loading and caching of data, ML results and the valuation bars |
 | `ui/data_update.py` | The Data box in the sidebar |
 | `ui/assumptions.py` | List of assumptions with source tags, the assumptions page, the sliders, `current_value` |
+| `ui/year_sliders.py` | The yearly sliders: growth, EBITDA margin and cash sweep per year |
 | `ui/formatting.py` | Numbers as text (`fmt_money`, `fmt_pct`, `fmt_multiple`, ...); missing values become "n/a" |
 | `ui/pick_company.py` | Region filter and company list; `company_of(ticker)` |
 | `ui/private_company.py` | The private company form, `stored_private_company()`, the Inputs tab |
