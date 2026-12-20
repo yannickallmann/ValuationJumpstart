@@ -24,8 +24,8 @@ The universe: S&P 500, 400 and 600 (US large, mid and small caps), STOXX Europe 
 (all Swiss listed companies), plus two lists from Yahoo's stock screener: European shares
 above 500 million euros on 16 exchanges (the mid and small caps that the STOXX 600 leaves
 out) and US shares above 5 billion dollars that are in no S&P index (recent IPOs, companies
-without profits, partnerships). The current database (update of 30 Nov 2026) has 3,243
-companies: US 1,653, Europe 1,386, Switzerland 204. 846 European and 152 US companies come
+without profits, partnerships). The current database (update of 20 Dec 2026) has 3,255
+companies: US 1,651, Europe 1,400, Switzerland 204. 860 European and 149 US companies come
 only from the screeners.
 
 ## How to run
@@ -163,7 +163,7 @@ ml_peer_adjustment.md), relevered with `beta.relever_beta()`. 94% of the compani
 
 ## Files in data/current
 
-### companies.csv (one row per company, 3,243 rows)
+### companies.csv (one row per company, 3,255 rows)
 
 | Column | Meaning |
 |---|---|

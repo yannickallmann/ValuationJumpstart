@@ -56,7 +56,7 @@ The universe was skewed: in Europe it only held the large companies of the
 STOXX 600, while the US had large, mid and small caps, and the S&P indices
 leave out large recent IPOs and companies without profits. We added both
 groups with Yahoo's stock screener, which brought the database to about 3,200
-companies (3,243 in the current version). At the same time the risk-free
+companies (3,255 in the current version). At the same time the risk-free
 rate became the bond yield of the company's reporting currency.
 
 Data checks grew with every problem we found. Single bad values (a market cap
@@ -79,7 +79,7 @@ kept the interest rate as a feature (today the rate of the company's
 reporting currency). A test input with one year of history gave
 a forecast of 71%, so the model now needs at least two years of revenue and
 otherwise returns the sector median with a warning. On the strict test it
-beats the sector median by about 1.3 pp (9.95 pp against 11.27 pp), but not
+beats the sector median by about 0.6 pp (10.01 pp against 10.62 pp), but not
 for the few Swiss companies, which stay the weak spot.
 
 **Peer models.** The first version took one snapshot of today's multiples
@@ -89,20 +89,20 @@ panel data: one row per company and fiscal year (about 18,000 EV/EBITDA rows
 today) instead of one date, plus EV/Revenue for loss-making companies.
 Second, the business description as TF-IDF, compressed with SVD. As a
 regression feature it added nothing, but for finding peers it helped a lot.
-Third, similarity peers: the 8 to 12 companies closest (10 for EV/EBITDA) in a mix of description
+Third, similarity peers: the 10 to 12 companies closest (12 for EV/EBITDA) in a mix of description
 and financial figures (size, margin, growth, debt), instead of the whole
-industry. On the strict test the EV/EBITDA error fell from 6.89x (industry
-median) to 6.08x (similarity peer median) and 5.98x (with the Ridge
+industry. On the strict test the EV/EBITDA error fell from 6.81x (industry
+median) to 6.02x (similarity peer median) and 5.90x (with the Ridge
 adjustment). For the unlevered beta (one value per company, so only a company
-split) the gain is small: 0.223 to 0.202.
+split) the gain is small: 0.227 to 0.207.
 
 **Why simple linear models stayed.** Gradient boosting is slightly more
-accurate as the adjustment (5.95x instead of 5.98x), and we also tried a
+accurate as the adjustment (5.84x instead of 5.90x), and we also tried a
 neural network. We kept Ridge for the multiples because its adjustment can
 be split into one bar per feature group, which the app shows as a waterfall
 from the peer median to the adjusted multiple. A user can see why the model
 moved the multiple and disagree with it. The growth model is the exception:
-there boosting was clearly better than Ridge (8.35 pp against 9.59 pp on new
+there boosting was clearly better than Ridge (8.45 pp against 9.69 pp on new
 companies), so it stayed.
 
 **A stricter test design.** At first we tested with a company split (the test
@@ -112,8 +112,8 @@ multiples were high or low then. A time split has the opposite leak, the same
 companies appear before and after. The main test is now the combination:
 train on some companies' years up to 2018, test on the other companies'
 years from 2021, and fit everything (text model, scalers, peer weights, model
-settings) on the training part only. The same Ridge model scores 5.44x on the
-company split and 5.98x on the strict test. The ranking of the methods did
+settings) on the training part only. The same Ridge model scores 5.40x on the
+company split and 5.90x on the strict test. The ranking of the methods did
 not change, so our choices held, but the first numbers were too optimistic.
 
 ## Valuation

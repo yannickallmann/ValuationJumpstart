@@ -174,11 +174,11 @@ debt / EBITDA and the interest cover for every year.
 For financial companies debt and deposits are raw material, not financing, so EV
 and EBITDA mean nothing; their valuation is outside the project.
 
-**Example** (Nestle, CHF bn, data of 30 Nov 2026): 52-week range 237.7 to 284.4
-(today 274.9), industry multiple 112.0 to 227.1, ML-adjusted 161.4 to 298.1,
-DCF 234.7 to 260.3, DCF with ML growth 198.4 to 334.1, LBO 97.1 to 104.0,
-analyst targets 242.1 to 314.2. The computed WACC is 2.9% (risk-free 0.5%), so
-the Gordon terminal value would be 22.5x EBITDA; the cap of 14.0x holds in
+**Example** (Nestle, CHF bn, data of 20 Dec 2026): 52-week range 237.8 to 285.9
+(today 275.8), industry multiple 121.5 to 237.4, ML-adjusted 166.3 to 309.5,
+DCF 254.5 to 278.5, DCF with ML growth 215.6 to 325.8, LBO 108.9 to 117.2,
+analyst targets 242.2 to 314.2. The computed WACC is 3.0% (risk-free 0.5%), so
+the Gordon terminal value would be 22.7x EBITDA; the cap of 13.3x holds in
 almost every cell of the table, which keeps the DCF bar narrow.
 
 ## Known limitations

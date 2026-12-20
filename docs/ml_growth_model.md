@@ -11,7 +11,7 @@ multiples.
 | `ml/train_growth_model.py` | Trains, tests and saves the model (`train_and_save()` or `python -m ml.train_growth_model`, about 2 minutes) |
 | `ml/predict_growth.py` | `predict_growth(inputs)`, `inputs_from_database(ticker)`, `growth_path(...)` |
 | `models/growth_model.joblib` | Final model, two quantile models for the range, sector medians for the fallback |
-| `models/growth_model_report.json` | All numbers of the last training run (30 Nov 2026) |
+| `models/growth_model_report.json` | All numbers of the last training run (20 Dec 2026) |
 
 ## What the model predicts
 
@@ -56,9 +56,9 @@ One row is one company and one base year t for which the revenue of t to t+3 is 
 
 | | Rows | Companies |
 |---|---:|---:|
-| All | 17,057 | 2,689 |
-| US | 15,769 | 1,401 |
-| Europe | 1,129 | 1,129 |
+| All | 17,040 | 2,692 |
+| US | 15,745 | 1,397 |
+| Europe | 1,136 | 1,136 |
 | Switzerland | 159 | 159 |
 
 Base years run from 2006 to 2023. US companies have 10 to 15 years from the SEC and give many
@@ -69,15 +69,15 @@ row per company (base year 2021 to 2023, mostly 2022) and no past growth feature
 
 * **Company split** (main test): 80% of the companies for training, 20% for testing
   (`GroupShuffleSplit`, seed 42). All rows of a company are on the same side, so the model cannot
-  learn Apple 2015 and be tested on Apple 2016. Test set: 3,559 rows of 538 companies (218
-  European, 27 Swiss).
+  learn Apple 2015 and be tested on Apple 2016. Test set: 3,357 rows of 539 companies (232
+  European, 34 Swiss).
 * **Time split**: train on base years up to 2016 (their targets end by 2019), test on base years
   from 2019. This is a forecaster at the end of 2019 who has to predict COVID and the inflation
   years. Training is US only here, because all Yahoo rows are recent.
 * **Strictest split** (company and time): train on the training companies' years up to 2016,
   test on the test companies' years from 2019. The company split shows the model the same market
   phase through other companies, the time split shows it the same companies; this split leaks
-  neither. Test set: 1,381 rows of 537 companies. The training saves it as `strict_split` in the
+  neither. Test set: 1,342 rows of 539 companies. The training saves it as `strict_split` in the
   report, and the Growth tab shows it first (`ui/tab_growth.growth_test_text`).
 
 Settings are tuned with a 3-fold cross-validation grouped by company inside the training set;
@@ -98,10 +98,10 @@ Every training compares it with Ridge regression, keeps the one with the lower c
 and refits it on all rows.
 
 **Forecast range.** Two more boosting models with quantile loss predict the 10% and 90% quantile.
-On their own only 74% of the test values fell inside, so we widen the range on both sides by a
+On their own only 75% of the test values fell inside, so we widen the range on both sides by a
 margin measured in a cross-validation on the training set (conformalized quantile regression).
-With the margin of 1.7 pp, **81%** of the test values are inside (goal 80%), and the range is
-26.5 pp wide on average.
+With the margin of 1.8 pp, **81%** of the test values are inside (goal 80%), and the range is
+26.4 pp wide on average.
 
 ## Results
 
@@ -109,23 +109,23 @@ MAE in pp, from `models/growth_model_report.json`. Lower is better.
 
 | Method | Company split | US | Europe | Switzerland | Time split | Strictest split |
 |---|---:|---:|---:|---:|---:|---:|
-| **Gradient boosting (absolute error)** | **8.35** | 8.26 | 8.66 | 16.87 | **9.63** | **9.95** |
-| Ridge regression | 9.59 | 9.48 | 9.82 | 21.74 | 10.16 | 10.41 |
-| Baseline: sector median | 10.62 | 10.58 | 10.29 | 18.20 | 10.68 | 11.27 |
-| Baseline: past 3y CAGR continues | 12.65 | 12.76 | 10.29 | 18.20 | 13.50 | 13.68 |
-| Baseline: last year's growth continues | 15.57 | 15.90 | 10.29 | 18.20 | 17.71 | 18.00 |
+| **Gradient boosting (absolute error)** | **8.45** | 8.37 | 9.05 | 11.30 | **9.57** | **10.01** |
+| Ridge regression | 9.69 | 9.56 | 10.85 | 14.16 | 10.18 | 10.75 |
+| Baseline: sector median | 10.30 | 10.27 | 10.50 | 11.44 | 10.63 | 10.62 |
+| Baseline: past 3y CAGR continues | 12.87 | 13.06 | 10.50 | 11.44 | 13.41 | 13.90 |
+| Baseline: last year's growth continues | 16.12 | 16.59 | 10.50 | 11.44 | 17.57 | 18.28 |
 
-On new companies the model is 2.3 pp (21%) better than the best baseline, the sector median. In
-the strictest split the gap shrinks to 1.3 pp (12%): part of the company-split advantage comes
+On new companies the model is 1.9 pp (18%) better than the best baseline, the sector median. In
+the strictest split the gap shrinks to 0.6 pp (6%): part of the company-split advantage comes
 from knowing the market phase of the test years. "Last year's growth continues" is by far the
 worst rule, because growth is noisy and **mean-reverting**: high growth usually slows down, low
 growth recovers. The model learns this, which is the main reason it wins. A typical error is
 still 8 to 10 pp, so the app always shows the range. On its own training rows the model is off
-by 7.1 pp (test 8.4 pp), so it memorizes part of the training data.
+by 7.0 pp (test 8.5 pp), so it memorizes part of the training data.
 
 **What the model looks at.** Permutation importance (how much the test MAE rises, in pp, when one
-feature is shuffled): size 1.73, `growth_1y` 0.66, `risk_free_rate` 0.52, `ebitda_margin` 0.40,
-`sector` 0.32, `growth_prev` 0.28, all others 0.15 or less. Ridge agrees: larger companies,
+feature is shuffled): size 1.71, `risk_free_rate` 0.51, `growth_1y` 0.47, `sector` 0.31,
+`ebitda_margin` 0.25, `cagr_3y_past` and `growth_prev` 0.16, all others 0.11 or less. Ridge agrees: larger companies,
 utilities and high-margin companies grow slower.
 
 ## How the app uses it
@@ -155,9 +155,9 @@ they are not in the training data. All values are clipped to -50% to +100%.
   growth and all come from 2021 to 2023, so geography and the post-COVID period cannot be
   separated. The model applies rules learned mostly from US companies to everyone, and the
   interest rate of the currency partly acts as a region signal.
-* **Switzerland is the weak spot.** Only 159 companies, 27 of them in the test set. The model
-  beats the sector median in the company split (16.9 vs 18.2 pp) but loses in the time split
-  (15.2 vs 12.0) and the strictest split (19.5 vs 17.9). Swiss forecasts need care.
+* **Switzerland is the weak spot.** Only 159 companies, 34 of them in the test set. The model
+  beats the sector median in the company split (11.3 vs 11.4 pp) but loses in the time split
+  (15.9 vs 12.1) and the strictest split (14.5 vs 11.5). Swiss forecasts need care.
 * **Survivorship bias.** The companies are today's index members. Firms that shrank, failed or
   were taken over are missing, so forecasts are probably a bit optimistic.
 * **Data gaps.** Interest rates start in 2010 (8% of the rows have no rate), FX uses today's rate
